@@ -2,7 +2,7 @@ import * as Arr from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Predicate from "effect/Predicate"
 import * as Result from "effect/Result"
-import { isHex } from "viem"
+import { type Hash, isAddress, isHash as isViemHash, isHex } from "viem"
 
 import type * as Indexer from "../../Indexer.ts"
 import * as IndexerError from "../../IndexerError.ts"
@@ -20,6 +20,8 @@ const isIndexedAgents = (u: unknown): u is Indexer.IndexedAgents =>
 const isIndexedClaim = (u: unknown): u is Indexer.IndexedClaim =>
   Predicate.hasProperty(u, "ubid") && isHex(u.ubid) && Predicate.hasProperty(u, "fileUrl")
   && Predicate.isString(u.fileUrl)
+
+const isHash = (u: unknown): u is Hash => Predicate.isString(u) && isViemHash(u)
 
 const isText = (u: unknown): u is string | null => u === null || Predicate.isString(u)
 
@@ -41,9 +43,23 @@ const isIndexedPage = (u: unknown): u is Indexer.IndexedPage =>
   Predicate.hasProperty(u, "agents") && Arr.isArray(u.agents) && Arr.every(u.agents, isIndexedAgent)
   && Predicate.hasProperty(u, "cursor") && isText(u.cursor)
 
+const isIndexedReview = (u: unknown): u is Indexer.IndexedReview =>
+  Predicate.hasProperty(u, "id") && isHash(u.id) && Predicate.hasProperty(u, "author")
+  && Predicate.isString(u.author) && isAddress(u.author, { strict: false }) && Predicate.hasProperty(u, "type")
+  && Predicate.isNumber(u.type) && Predicate.hasProperty(u, "data") && isHex(u.data)
+  && Predicate.hasProperty(u, "blockNumber") && Predicate.isBigInt(u.blockNumber)
+  && Predicate.hasProperty(u, "logIndex") && Predicate.isNumber(u.logIndex)
+  && Predicate.hasProperty(u, "transactionHash") && isHash(u.transactionHash) && Predicate.hasProperty(u, "date")
+  && Predicate.isDate(u.date) && Predicate.hasProperty(u, "isRevoked") && Predicate.isBoolean(u.isRevoked)
+
+const isIndexedReviews = (u: unknown): u is Indexer.IndexedReviews =>
+  Predicate.hasProperty(u, "reviews") && Arr.isArray(u.reviews) && Arr.every(u.reviews, isIndexedReview)
+  && Predicate.hasProperty(u, "cursor") && isText(u.cursor)
+
 const checks: Readonly<Record<Indexer.Indexer.Method, (answer: unknown) => boolean>> = {
   getAgents: isIndexedAgents,
   getClaim: (answer) => answer === null || isIndexedClaim(answer),
+  getReviews: isIndexedReviews,
   search: isIndexedPage
 }
 

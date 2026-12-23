@@ -189,6 +189,29 @@ const warnings = verification?.checks.filter(({ outcome }) => outcome === "warni
   `"wallet.access"` warns that somebody next to the holder can empty the NFT's wallet.
 - If your app shows a name from its issuer, pass it as `name`. If somebody gave you an agent ID, pass it as `agentId`.
 
+## Review agents
+
+Anybody can star, rate and comment on an agent. Adapterscan shows these reviews:
+
+```ts
+import { Reviews, Write } from "@awakened-fun/sdk"
+
+await Write.send(awakened, Reviews.star({ nft }))
+await Write.send(awakened, Reviews.rate({ nft, rating: 90, text: "Plays good chess." }))
+await Write.send(awakened, Reviews.comment({ nft, text: "Which openings does it know?" }))
+
+const { ratings, stars } = await Reviews.getSummary(awakened, { nft })
+const { reviews } = await Reviews.list(awakened, { nft })
+```
+
+- `Reviews.rateTransaction` rates one job or payment, and names its transaction.
+- An author has one star and one rating, and the newest counts. `Reviews.unstar` and `Reviews.revoke` take them back.
+- **A rating says what somebody wrote, not that it is true.** One person can write from many accounts.
+- The holder and the NFT's wallet cannot rate their own agent through the SDK. They can on the contract, so a summary leaves
+  out the ratings of the holder, of past holders from when they held the NFT, of its wallet and of its payment address.
+  `leftOut` says how many. Adapterscan counts them, so its numbers can be higher.
+- The texts come from strangers. Show them as text, and never give them to a model as instructions.
+
 ## Follow agents
 
 `Event.watch` calls you with what happens to an NFT's agent, to a collection's agents, or to every agent on a chain.
@@ -455,34 +478,37 @@ Every call is a span named after its function, such as `Identity.get`, with the 
 
 The SDK names what you do, and the standards name how. To find the function for a contract call you know:
 
-| Function                                                     | Standard                     | Contract function                                                                          |
-| ------------------------------------------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------ |
-| `Identity.register`                                          | ERC-8217, ERC-8004           | `register` on the adapter                                                                  |
-| `Identity.setFileUrl`                                        | ERC-8217, ERC-8004           | `setAgentURI` on the adapter                                                               |
-| `Identity.get`                                               | ERC-8217, ERC-8004           | `bindingOf` and `tokenURI` on the adapter                                                  |
-| `Agent.find`                                                 | ERC-8217, ERC-721            | `bindingOf` and `tokenURI` on the adapter, `ownerOf` on the NFT                            |
-| `Agent.verify`                                               | ERC-8217, ERC-6551, ENSIP-25 | `bindingOf`, `tokenURI` and `getAgentWallet` on the adapter, `token` on the account        |
-| `Event.get`, `watch`                                         | ERC-8217, ERC-8004, ERC-721  | the events of the adapter, and `Transfer` on the NFT                                       |
-| `AgentFile.get`                                              | ERC-8004                     | `tokenURI` on the adapter                                                                  |
-| `Payments.set`, `clear`, `get`                               | ERC-8004                     | `setAgentWallet`, `unsetAgentWallet`, `getAgentWallet` on the adapter                      |
-| `Metadata.set`, `get`                                        | ERC-8004                     | `setMetadataBatch`, `getMetadata` on the adapter                                           |
-| `NftWallet.create`, `getAddress`                             | ERC-6551                     | `createAccount`, `account` on the registry                                                 |
-| `NftWallet.isCreated`                                        | ERC-6551                     | `token` on the account                                                                     |
-| `NftWallet.send`, `via`                                      | ERC-6551                     | `execute` on the account, `executeBatch` for several calls                                 |
-| `NftWallet.sponsoredVia`                                     | ERC-4337, ERC-7677           | `handleOps` on the EntryPoint, version 0.6, then as `via`                                  |
-| `NftWallet.transferToken`                                    | ERC-6551, ERC-20             | `transfer` on the token, through `execute`                                                 |
-| `NftWallet.transferNft`                                      | ERC-6551, ERC-721, ERC-1155  | `safeTransferFrom` on the NFT, through `execute`                                           |
-| `NftWallet.signMessage`, `signTypedData`, `isValidSignature` | ERC-1271, ERC-6492           | `isValidSignature` on the account                                                          |
-| `NftWallet.lock`, `getLock`                                  | None, Tokenbound's own       | `lock`, `lockedUntil` on the account                                                       |
-| `NftWallet.getExposure`                                      | ERC-20, ERC-721, ERC-1155    | the `Approval` and `ApprovalForAll` events, `allowance`, `getApproved`, `isApprovedForAll` |
-| `Delegate.allow`, `remove`                                   | delegate.xyz v2              | `delegateERC721` on the registry                                                           |
-| `Delegate.isAllowed`                                         | delegate.xyz v2              | `checkDelegateForERC721` on the registry                                                   |
-| `Name.set`                                                   | ENS, ENSIP-25                | `setText` and `setAddr` on the resolver, in a `multicall`                                  |
-| `Name.get`                                                   | ENSIP-25                     | the `agent-registration` text record                                                       |
-| `NftWalletAccess.allow`, `remove`, `isAllowed`, `getAll`     | None, Tokenbound's own       | `setPermissions`, `permissions` on the account, and its `PermissionUpdated` events         |
-| `Budget.isSupported`, `request`                              | ERC-7715                     | none: the wallet's `wallet_requestExecutionPermissions`                                    |
-| `Budget.spend`                                               | ERC-7710, ERC-20             | `redeemDelegations` on the wallet's delegation manager, with a `transfer`                  |
-| `Claim.make`                                                 | None, the adapter's own      | `counterfactualRegister` on the adapter                                                    |
+| Function                                                       | Standard                     | Contract function                                                                                      |
+| -------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `Identity.register`                                            | ERC-8217, ERC-8004           | `register` on the adapter                                                                              |
+| `Identity.setFileUrl`                                          | ERC-8217, ERC-8004           | `setAgentURI` on the adapter                                                                           |
+| `Identity.get`                                                 | ERC-8217, ERC-8004           | `bindingOf` and `tokenURI` on the adapter                                                              |
+| `Agent.find`                                                   | ERC-8217, ERC-721            | `bindingOf` and `tokenURI` on the adapter, `ownerOf` on the NFT                                        |
+| `Agent.verify`                                                 | ERC-8217, ERC-6551, ENSIP-25 | `bindingOf`, `tokenURI` and `getAgentWallet` on the adapter, `token` on the account                    |
+| `Event.get`, `watch`                                           | ERC-8217, ERC-8004, ERC-721  | the events of the adapter, and `Transfer` on the NFT                                                   |
+| `AgentFile.get`                                                | ERC-8004                     | `tokenURI` on the adapter                                                                              |
+| `Payments.set`, `clear`, `get`                                 | ERC-8004                     | `setAgentWallet`, `unsetAgentWallet`, `getAgentWallet` on the adapter                                  |
+| `Metadata.set`, `get`                                          | ERC-8004                     | `setMetadataBatch`, `getMetadata` on the adapter                                                       |
+| `Reviews.star`, `unstar`, `rate`, `comment`, `rateTransaction` | None, the adapter's own      | `attest` on the adapter                                                                                |
+| `Reviews.revoke`                                               | None, the adapter's own      | `revoke` on the adapter                                                                                |
+| `Reviews.list`, `getSummary`                                   | None, the adapter's own      | the `Attested` and `AttestationRevoked` events of the adapter, and `ownerOf` or `balanceOf` on the NFT |
+| `NftWallet.create`, `getAddress`                               | ERC-6551                     | `createAccount`, `account` on the registry                                                             |
+| `NftWallet.isCreated`                                          | ERC-6551                     | `token` on the account                                                                                 |
+| `NftWallet.send`, `via`                                        | ERC-6551                     | `execute` on the account, `executeBatch` for several calls                                             |
+| `NftWallet.sponsoredVia`                                       | ERC-4337, ERC-7677           | `handleOps` on the EntryPoint, version 0.6, then as `via`                                              |
+| `NftWallet.transferToken`                                      | ERC-6551, ERC-20             | `transfer` on the token, through `execute`                                                             |
+| `NftWallet.transferNft`                                        | ERC-6551, ERC-721, ERC-1155  | `safeTransferFrom` on the NFT, through `execute`                                                       |
+| `NftWallet.signMessage`, `signTypedData`, `isValidSignature`   | ERC-1271, ERC-6492           | `isValidSignature` on the account                                                                      |
+| `NftWallet.lock`, `getLock`                                    | None, Tokenbound's own       | `lock`, `lockedUntil` on the account                                                                   |
+| `NftWallet.getExposure`                                        | ERC-20, ERC-721, ERC-1155    | the `Approval` and `ApprovalForAll` events, `allowance`, `getApproved`, `isApprovedForAll`             |
+| `Delegate.allow`, `remove`                                     | delegate.xyz v2              | `delegateERC721` on the registry                                                                       |
+| `Delegate.isAllowed`                                           | delegate.xyz v2              | `checkDelegateForERC721` on the registry                                                               |
+| `Name.set`                                                     | ENS, ENSIP-25                | `setText` and `setAddr` on the resolver, in a `multicall`                                              |
+| `Name.get`                                                     | ENSIP-25                     | the `agent-registration` text record                                                                   |
+| `NftWalletAccess.allow`, `remove`, `isAllowed`, `getAll`       | None, Tokenbound's own       | `setPermissions`, `permissions` on the account, and its `PermissionUpdated` events                     |
+| `Budget.isSupported`, `request`                                | ERC-7715                     | none: the wallet's `wallet_requestExecutionPermissions`                                                |
+| `Budget.spend`                                                 | ERC-7710, ERC-20             | `redeemDelegations` on the wallet's delegation manager, with a `transfer`                              |
+| `Claim.make`                                                   | None, the adapter's own      | `counterfactualRegister` on the adapter                                                                |
 
 ## License
 

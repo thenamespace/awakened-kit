@@ -28,3 +28,15 @@ export const currentBlock = (reader: Reader): Effect.Effect<bigint, ReadError> =
     // Some nodes give a pending block no number.
     Effect.flatMap(({ number }) => number === null ? latestBlock(reader) : Effect.succeed(number))
   )
+
+/**
+ * The first block that can have events of the chain's agent contracts, for a history that ends at `newest`.
+ *
+ * @internal
+ */
+export const firstBlock = ({ awakened, chainId }: Reader, newest: bigint): bigint => {
+  const { startBlock = BigInt(0) } = awakened.deployments[chainId] ?? {}
+
+  // A local copy of a chain counts its blocks from 0, and an empty range would read as "nothing happened".
+  return startBlock <= newest ? startBlock : BigInt(0)
+}

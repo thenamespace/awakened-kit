@@ -1,6 +1,6 @@
 import * as Arr from "effect/Array"
 import * as Effect from "effect/Effect"
-import { decodeEventLog, encodeFunctionData, isAddressEqual, type TransactionReceipt } from "viem"
+import { encodeFunctionData, isAddressEqual, parseEventLogs, type TransactionReceipt } from "viem"
 
 import * as AgentError from "../../AgentError.ts"
 import type * as Identity from "../../Identity.ts"
@@ -48,19 +48,15 @@ export const registrationIn = (plans: ReadonlyArray<Plan.Plan>, nft: Nft.Nft): R
 }
 
 // The adapter says which agent it made: another registration can land first and take the ID that was guessed.
-const agentIdIn = (receipts: ReadonlyArray<TransactionReceipt>, { contracts, nft }: NftContext): bigint | undefined => {
-  for (const log of Arr.flatMap(receipts, (receipt) => receipt.logs)) {
-    if (!isAddressEqual(log.address, contracts.adapter)) continue
-
-    const { args, eventName } = decodeEventLog({ abi: adapterAbi, topics: log.topics, data: log.data, strict: false })
-    if (
-      eventName === "AgentBound" && args.tokenId === nft.tokenId && args.boundAddress !== undefined
-      && isAddressEqual(args.boundAddress, nft.address)
-    ) return args.agentId
-  }
-
-  return undefined
-}
+const agentIdIn = (receipts: ReadonlyArray<TransactionReceipt>, { contracts, nft }: NftContext): bigint | undefined =>
+  // The adapter has more events than these, and one of another write can come first.
+  parseEventLogs({
+    abi: adapterAbi,
+    eventName: "AgentBound",
+    args: { boundAddress: nft.address },
+    logs: Arr.flatMap(receipts, (receipt) => receipt.logs)
+  }).find(({ address, args }) => args.tokenId === nft.tokenId && isAddressEqual(address, contracts.adapter))
+    ?.args.agentId
 
 /** @internal */
 export const register = (

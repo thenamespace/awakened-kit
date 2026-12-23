@@ -116,6 +116,27 @@ export class NotHolder extends Data.TaggedError("NotHolder")<
 }
 
 /**
+ * The sender would rate an agent of its own: it holds the NFT, or is the NFT's wallet. Nothing was sent.
+ *
+ * **Details**
+ *
+ * Code `OWN_AGENT`. Retrying fails the same way until somebody else holds the NFT. The contracts would take the rating,
+ * because they only know the adapter as the agent's owner.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class OwnAgent extends Data.TaggedError("OwnAgent")<AwakenedError.ReasonFields & { readonly sender: Address }> {
+  readonly code = "OWN_AGENT"
+  readonly isRetryable: boolean = false
+  readonly hint: string = "Only somebody else can rate an agent. The holder can answer with `Reviews.comment`."
+  override get message(): string {
+    return internal.withDetail(`${this.sender} cannot rate its own agent`, this.detail)
+  }
+}
+
+/**
  * The contract is not an ERC-721, ERC-1155 or ERC-6909 token, so the NFT cannot have an agent. CryptoPunks are one
  * example: a wrapped one works.
  *
@@ -293,6 +314,7 @@ export type Reason =
   | NotRegistered
   | AgentIdTaken
   | NotHolder
+  | OwnAgent
   | TokenNotSupported
   | TokenNotFound
   | NoSingleOwner

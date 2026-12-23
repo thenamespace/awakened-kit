@@ -17,11 +17,20 @@ export const adapterAbi = parseAbi([
   "function getMetadata(uint256 agentId, string metadataKey) view returns (bytes)",
   "function setMetadataBatch(uint256 agentId, MetadataEntry[] metadata)",
   "function isController(uint256 agentId, address account) view returns (bool)",
+  "function attest(uint8 attestationType, bytes32 ubid, bytes32 variant, bytes data)",
+  "function revoke(bytes32 attestationId)",
   "event AgentBound(uint256 indexed agentId, uint8 indexed standard, address indexed boundAddress, uint256 tokenId, address registeredBy)",
   "event AgentURISet(uint256 indexed agentId, string newURI, address indexed updatedBy)",
   "event AgentWalletSet(uint256 indexed agentId, address indexed newWallet, address indexed updatedBy)",
   "event AgentWalletUnset(uint256 indexed agentId, address indexed updatedBy)",
   "event MetadataSet(uint256 indexed agentId, string metadataKey, bytes metadataValue, address indexed updatedBy)"
+])
+
+// Not with the adapter's other events: these are about a UBID, and `Event` reads those of an agent.
+/** @internal */
+export const attestationAbi = parseAbi([
+  "event Attested(address indexed attester, uint8 indexed attestationType, bytes32 indexed ubid, bytes32 attestationId, bytes32 variant, bytes data)",
+  "event AttestationRevoked(bytes32 indexed attestationId, address indexed revoker)"
 ])
 
 /** @internal */

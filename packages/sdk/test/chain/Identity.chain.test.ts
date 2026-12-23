@@ -5,7 +5,7 @@ import {
   Indexer,
   Write as PromiseWrite
 } from "@awakened-fun/sdk"
-import { Awakened, Identity, Write } from "@awakened-fun/sdk/effect"
+import { Awakened, Identity, Reviews, Write } from "@awakened-fun/sdk/effect"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"
@@ -214,6 +214,20 @@ DevnetTest.layer(Local, { isolate: true })("Identity.register", (it) => {
 })
 
 DevnetTest.layer(Local, { isolate: true })("Identity.get", (it) => {
+  it.effect("returns the agent it made when another write of the adapter comes first", () =>
+    Effect.gen(function*() {
+      const { account, layer } = yield* withWallet({ atomic: true })
+      yield* holdNft(account.address)
+      const reviewed = { ...nft, tokenId: moreTokenIds[0] }
+
+      const { value: [, { agentId }] } = yield* Write.send([
+        Reviews.star({ nft: reviewed }),
+        Identity.register({ nft, fileUrl })
+      ]).pipe(Effect.provide(layer))
+
+      assert.strictEqual(agentId, newestAgentId + 1n)
+    }))
+
   it.effect("returns the newest of an NFT's agents, and the others apart", () =>
     Effect.gen(function*() {
       const { layer } = yield* withWallet()

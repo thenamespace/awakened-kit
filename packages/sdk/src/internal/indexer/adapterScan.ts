@@ -5,7 +5,7 @@ import * as Predicate from "effect/Predicate"
 import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
 import * as Str from "effect/String"
-import { getAddress, type Hex, isAddress, isAddressEqual, isHash } from "viem"
+import { type Address, getAddress, type Hex, isAddress, isAddressEqual, isHash, isHex } from "viem"
 
 import type * as AdapterScan from "../../AdapterScan.ts"
 import * as Deployments from "../../Deployments.ts"
@@ -29,6 +29,27 @@ const Hash = Schema.String.pipe(Schema.refine((text): text is Hex => isHash(text
 const decodeClaims = Schema.decodeUnknownResult(
   Schema.Struct({
     items: Schema.Array(Schema.Struct({ ubid: Hash, claimed: Schema.Boolean, agentURI: Schema.NullOr(Schema.String) }))
+  })
+)
+
+const Account = Schema.String.pipe(Schema.refine((text): text is Address => isAddress(text, { strict: false })))
+const Bytes = Schema.String.pipe(Schema.refine((text): text is Hex => isHex(text)))
+const decodeAttestations = Schema.decodeUnknownResult(
+  Schema.Struct({
+    items: Schema.Array(Schema.Struct({
+      attestationId: Hash,
+      attester: Account,
+      attestationType: Schema.Number,
+      data: Bytes,
+      order: Schema.Struct({
+        blockNumber: Schema.String.check(Schema.isPattern(/^\d{1,20}$/u)),
+        logIndex: Schema.Number,
+        timestamp: Schema.Number
+      }),
+      transactionHash: Hash,
+      revoked: Schema.Boolean
+    })),
+    total: Schema.Number
   })
 )
 
@@ -61,6 +82,17 @@ const imageOf = (image: string | null | undefined, baseUrl: string): string | nu
 
 const unsupported = (detail: string) =>
   new IndexerError.IndexerError({ reason: new IndexerError.IndexerUnsupported({ indexer: id, detail }) })
+
+// It takes an offset it cannot read for 0, and pages would start again without end.
+const offsetOf = (cursor: string | undefined) =>
+  cursor === undefined || /^\d{1,9}$/u.test(cursor) ? Effect.succeed(Number(cursor ?? 0)) : Effect.fail(
+    new IndexerError.IndexerError({
+      reason: new IndexerError.IndexerRequestRejected({ indexer: id, detail: "`cursor` is not one of its own" })
+    })
+  )
+
+const nextCursor = (offset: number, count: number, total: number): string | null =>
+  count > 0 && offset + count < total ? `${offset + count}` : null
 
 /** @internal */
 export const make = (options: AdapterScan.Options): Indexer.Indexer => {
@@ -123,15 +155,36 @@ export const make = (options: AdapterScan.Options): Indexer.Indexer => {
 
       return row === undefined ? null : { ubid: row.ubid, fileUrl: row.agentURI ?? "" }
     }),
+    getReviews: Effect.fnUntraced(function*({ cursor, limit, ubid }, context) {
+      const chain = yield* chainOf(context)
+      const offset = yield* offsetOf(cursor)
+      const { items, total } = yield* get(
+        config,
+        { route: "/attestations", query: { chain, ubid, limit: `${limit}`, offset: `${offset}` } },
+        decodeAttestations
+      )
+
+      return {
+        reviews: Arr.map(
+          items,
+          ({ attestationId, attestationType, attester, data, order, revoked, transactionHash }) => ({
+            id: attestationId,
+            author: getAddress(attester),
+            type: attestationType,
+            data,
+            blockNumber: BigInt(order.blockNumber),
+            logIndex: order.logIndex,
+            transactionHash,
+            date: new Date(order.timestamp * 1000),
+            isRevoked: revoked
+          })
+        ),
+        cursor: nextCursor(offset, items.length, total)
+      }
+    }),
     search: Effect.fnUntraced(function*({ collection, cursor, holder, limit, text, ...query }) {
       const chain = Arr.join(yield* Effect.forEach(query.chains, chainOf), ",")
-      // It takes an offset it cannot read for 0, and pages would start again without end.
-      if (cursor !== undefined && !/^\d{1,9}$/u.test(cursor)) {
-        return yield* new IndexerError.IndexerError({
-          reason: new IndexerError.IndexerRequestRejected({ indexer: id, detail: "`cursor` is not one of its own" })
-        })
-      }
-      const offset = Number(cursor ?? 0)
+      const offset = yield* offsetOf(cursor)
       const { items, total } = yield* get(
         config,
         {
@@ -148,8 +201,6 @@ export const make = (options: AdapterScan.Options): Indexer.Indexer => {
         },
         decodePage
       )
-      const next = offset + items.length
-
       return {
         agents: Arr.flatMap(items, ({ agentIds, boundAddress, card, chain, tokenId }) => {
           const chainId = chainIds.get(chain)
@@ -165,7 +216,7 @@ export const make = (options: AdapterScan.Options): Indexer.Indexer => {
             }
           }]
         }),
-        cursor: items.length > 0 && next < total ? `${next}` : null
+        cursor: nextCursor(offset, items.length, total)
       }
     })
   })

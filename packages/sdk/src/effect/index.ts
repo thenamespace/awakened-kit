@@ -162,6 +162,12 @@ export * as PlanError from "./PlanError.ts"
  * @stability unstable
  * @since 0.1.0
  */
+export * as Reviews from "./Reviews.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
 export * as Verification from "./Verification.ts"
 
 /**

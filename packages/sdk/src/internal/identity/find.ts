@@ -11,7 +11,7 @@ import { fromRead, type ReadError } from "../errors/fromViem.ts"
 import { makeScanner, scanLogs } from "../event/scan.ts"
 import { callIndexer } from "../indexer/call.ts"
 import type { NftContext } from "../nft/reader.ts"
-import { latestBlock } from "../rpc/block.ts"
+import { firstBlock, latestBlock } from "../rpc/block.ts"
 import { call, readContract, readContractOrUndefined } from "../rpc/readContract.ts"
 
 // Registering mints an ERC-721 token, so the simulation runs from an address that has no code to refuse it.
@@ -114,7 +114,6 @@ const fromIndexer = Effect.fnUntraced(function*(context: NftContext) {
 // Every agent the adapter bound to a token of the NFT's contract. Only the contract is indexed in the event.
 const fromLogs = Effect.fnUntraced(function*({ contracts, nft, reader }: NftContext) {
   const toBlock = reader.blockNumber ?? (yield* latestBlock(reader))
-  const { startBlock = BigInt(0) } = reader.awakened.deployments[nft.chainId] ?? {}
   const topics = encodeEventTopics({
     abi: adapterAbi,
     eventName: "AgentBound",
@@ -123,8 +122,7 @@ const fromLogs = Effect.fnUntraced(function*({ contracts, nft, reader }: NftCont
   const logs = yield* scanLogs(
     makeScanner(reader, maxLogRequests),
     [{ address: [contracts.adapter], topics: Arr.map(topics, (topic) => isHex(topic) ? topic : null) }],
-    // A local copy of a chain counts its blocks from 0, and an empty range would read as "no agent".
-    { fromBlock: startBlock <= toBlock ? startBlock : BigInt(0), toBlock }
+    { fromBlock: firstBlock(reader, toBlock), toBlock }
   )
 
   return Arr.flatMap(logs, (log) => {

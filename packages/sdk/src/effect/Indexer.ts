@@ -12,6 +12,33 @@ import { callIndexer } from "../internal/indexer/call.ts"
 import { Awakened } from "./Awakened.ts"
 
 /**
+ * An attestation about an NFT's agent; see `Indexer.IndexedReview` in the Promise API.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type IndexedReview = Root.IndexedReview
+
+/**
+ * A page of the attestations about an agent; see `Indexer.IndexedReviews` in the Promise API.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type IndexedReviews = Root.IndexedReviews
+
+/**
+ * Whose reviews to get; see `Indexer.ReviewsQuery` in the Promise API.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type ReviewsQuery = Root.ReviewsQuery
+
+/**
  * An indexer the client looks agents up with; see `Indexer.Indexer` in the Promise API.
  *
  * @stability unstable

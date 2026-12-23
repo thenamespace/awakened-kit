@@ -15,6 +15,7 @@ Initial release.
 - `@awakened-fun/sdk/Budget` lets an agent spend an amount of a token each day from the holder's own wallet, when the wallet
   can do that (ERC-7715).
 - `Agent.verify` checks that an agent's ID, file, wallet, name and payment address belong together.
+- `Reviews` stars, rates and comments on agents, and counts the reviews without those of the agent's own holder.
 - `Agent.find` and `Agent.findAll` search agents by holder, collection, words or ID. `AdapterScan` is the ready indexer,
   and `Indexer` makes one of your own.
 - `Event.get` and `Event.watch` report what happens to agents: a registration, a new file, payment address, value or

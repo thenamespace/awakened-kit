@@ -1,4 +1,5 @@
 import { AdapterScan, Agent, Awakened, type AwakenedError, ConfigError, Indexer } from "@awakened-fun/sdk"
+import { callIndexer } from "@awakened-fun/sdk/internal/indexer/call"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { http } from "viem"
@@ -91,5 +92,38 @@ describe("Indexer", () => {
       const indexer = Indexer.fromPromise({ id: "own", search: () => Promise.resolve(page as never) })
 
       assert.strictEqual((yield* failedSearch(indexer)).code, "INDEXER_RESPONSE_INVALID")
+    }))
+
+  it.effect("refuses a review whose block is no bigint", () =>
+    Effect.gen(function*() {
+      const hash = `0x${"ab".repeat(32)}`
+      const review = {
+        id: hash,
+        author: nft.address,
+        type: 4,
+        data: "0x486921",
+        logIndex: 0,
+        transactionHash: hash,
+        date: new Date(0),
+        isRevoked: false
+      }
+      const answer = (blockNumber: unknown) =>
+        callIndexer(
+          Awakened.make({
+            chain: mainnet,
+            transports: { [mainnet.id]: http("http://127.0.0.1:9") },
+            indexer: Indexer.fromPromise({
+              id: "own",
+              getReviews: () => Promise.resolve({ reviews: [{ ...review, blockNumber }], cursor: null } as never)
+            })
+          }),
+          "getReviews",
+          { nft, ubid: "0x00", limit: 1, cursor: undefined },
+          1,
+          {}
+        )
+
+      assert.strictEqual((yield* answer(1n)).reviews.length, 1)
+      assert.strictEqual((yield* Effect.flip(answer(1))).code, "INDEXER_RESPONSE_INVALID")
     }))
 })

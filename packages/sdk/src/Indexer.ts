@@ -130,6 +130,58 @@ export interface IndexedPage {
 }
 
 /**
+ * An attestation about an NFT's agent, as the adapter's `Attested` event has it.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface IndexedReview {
+  readonly id: Hex
+  readonly author: Address
+  /** The adapter's number of the type: 2 is a star, 3 a rating, 4 a comment, and 5 is about a transaction. */
+  readonly type: number
+  /** What it says, encoded as its type says. The SDK reads it and leaves out what makes no sense. */
+  readonly data: Hex
+  readonly blockNumber: bigint
+  readonly logIndex: number
+  readonly transactionHash: Hex
+  readonly date: Date
+  /** Whether its author revoked it. A revoke by anybody else does not count. */
+  readonly isRevoked: boolean
+}
+
+/**
+ * A page of the attestations about an agent, the newest first.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface IndexedReviews {
+  readonly reviews: ReadonlyArray<IndexedReview>
+  /** What the next page is asked with, in a form of the indexer's own. `null` on the last page. */
+  readonly cursor: string | null
+}
+
+/**
+ * Whose reviews to get.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface ReviewsQuery {
+  readonly nft: Nft.Nft
+  /** The hash that names the NFT's agent (ERC-8217). Attestations are about it. */
+  readonly ubid: Hex
+  /** The most reviews to answer with, from 1 to 200. */
+  readonly limit: number
+  /** The `cursor` of the page before, or `undefined` for the first. */
+  readonly cursor: string | undefined
+}
+
+/**
  * What to search for. An agent has to match every filter that is given; without one, all agents do.
  *
  * @stability unstable
@@ -168,6 +220,7 @@ export declare namespace Indexer {
   export interface Queries {
     readonly getAgents: { readonly nft: Nft.Nft }
     readonly getClaim: { readonly nft: Nft.Nft }
+    readonly getReviews: ReviewsQuery
     readonly search: SearchQuery
   }
 
@@ -182,6 +235,7 @@ export declare namespace Indexer {
     readonly getAgents: IndexedAgents
     /** `null` when nobody claimed the NFT. */
     readonly getClaim: IndexedClaim | null
+    readonly getReviews: IndexedReviews
     /** The newest agents first. The SDK checks each one on the chain and leaves out those that do not match. */
     readonly search: IndexedPage
   }

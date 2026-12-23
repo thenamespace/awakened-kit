@@ -1,6 +1,7 @@
 import { AdapterScan, Awakened as PromiseAwakened, Deployments, type Nft } from "@awakened-fun/sdk"
 import { Awakened, Indexer } from "@awakened-fun/sdk/effect"
 import * as Claim from "@awakened-fun/sdk/effect/Claim"
+import { callIndexer } from "@awakened-fun/sdk/internal/indexer/call"
 import { afterAll, afterEach, assert, beforeAll, describe, it } from "@effect/vitest"
 import { Effect, Fiber, Layer, Queue } from "effect"
 import { TestClock } from "effect/testing"
@@ -177,5 +178,54 @@ describe("AdapterScan", () => {
       server.use(adapterScan(page()))
 
       assert.deepStrictEqual([claimed, registered, yield* claim], [{ ubid, fileUrl }, null, null])
+    }))
+
+  it.effect("reads the reviews of an NFT page by page, newest first", () =>
+    Effect.gen(function*() {
+      const requests: Array<string> = []
+      const ubid = "0x81857ade3fe8c82429a4a1a4aab4c904939d3d625760a96be453c726e888c21f"
+      // As Adapterscan answered on 2026-12-24, without the fields the SDK does not read.
+      const attestation = {
+        attestationId: "0x67d4a02ee18bece5d1ecbd0c99d6eaed2720ec31a7c080866da48f997941684a",
+        attester: "0x56609a8e0601b9afabc90923bf20df0523993ca6",
+        attestationType: 3,
+        data: "0x5a",
+        order: { blockNumber: "24999999", logIndex: 7, timestamp: 1777000000 },
+        transactionHash: "0x816b7cf88134dcf43aed9923d03b83d7809d122d6ccc989511f368cdd878381a",
+        revoked: true
+      } as const
+      server.use(http.get("https://adapterscan.com/api/attestations", ({ request }) => {
+        requests.push(new URL(request.url).search)
+
+        return HttpResponse.json({ items: [attestation], total: 2, offset: requests.length - 1, limit: 1 })
+      }))
+      const getReviews = (cursor: string | undefined) =>
+        Effect.flatMap(Awakened.Awakened, (awakened) =>
+          callIndexer(awakened, "getReviews", { nft: kitty, ubid, limit: 1, cursor }, 1, {})).pipe(
+            Effect.provide(clientWith())
+          )
+
+      const first = yield* getReviews(undefined)
+      const second = yield* getReviews(first.cursor ?? undefined)
+
+      assert.deepStrictEqual(first, {
+        reviews: [{
+          id: attestation.attestationId,
+          author: "0x56609a8e0601B9aFAbC90923bF20DF0523993cA6",
+          type: 3,
+          data: "0x5a",
+          blockNumber: 24999999n,
+          logIndex: 7,
+          transactionHash: attestation.transactionHash,
+          date: new Date("2026-04-24T03:06:40.000Z"),
+          isRevoked: true
+        }],
+        cursor: "1"
+      })
+      assert.strictEqual(second.cursor, null)
+      assert.deepStrictEqual(requests, [
+        `?chain=mainnet&ubid=${ubid}&limit=1&offset=0`,
+        `?chain=mainnet&ubid=${ubid}&limit=1&offset=1`
+      ])
     }))
 })

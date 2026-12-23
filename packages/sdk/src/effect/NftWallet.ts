@@ -217,6 +217,53 @@ export declare namespace via {
 export const via: (options: Selection) => Write.Write.Via<via.ErrorType> = Root.via
 
 /**
+ * Types of `NftWallet.sponsoredVia`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace sponsoredVia {
+  /**
+   * What the holder signed; see `NftWallet.sponsoredVia.Operation` in the Promise API.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export type Operation = Root.sponsoredVia.Operation
+
+  /**
+   * Options for `NftWallet.sponsoredVia`; see `NftWallet.sponsoredVia.Options` in the Promise API.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export type Options = Root.sponsoredVia.Options
+
+  /**
+   * What `NftWallet.sponsoredVia` adds to the errors of a write; see `NftWallet.sponsoredVia.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.sponsoredVia.ErrorType
+}
+
+/**
+ * Makes any write come from the NFT's wallet while somebody else pays the gas; see `NftWallet.sponsoredVia` in the
+ * Promise API.
+ *
+ * @stability unstable
+ * @category routes
+ * @since 0.1.0
+ */
+export const sponsoredVia: (
+  options: sponsoredVia.Options
+) => Write.Write.Via<sponsoredVia.ErrorType> = Root.sponsoredVia
+
+/**
  * Types of `NftWallet.signMessage`.
  *
  * @stability unstable

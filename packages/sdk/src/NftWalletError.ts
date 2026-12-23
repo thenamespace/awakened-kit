@@ -1,5 +1,5 @@
 /**
- * Failures of an NFT's own wallet: it is locked, it lacks a feature, or a transfer would lose an NFT
+ * Failures of an NFT's own wallet: it is locked, it lacks a feature, a bundler refuses it, or a transfer would lose an NFT
  * for good.
  *
  * @stability unstable
@@ -89,13 +89,38 @@ export class NotSupportedByWallet extends Data.TaggedError("NotSupportedByWallet
 }
 
 /**
+ * The bundler, or its paymaster, refused to send for the NFT's wallet. Nothing was sent.
+ *
+ * **Details**
+ *
+ * Code `BUNDLER_REFUSED`. `cause` is their answer: often the paymaster does not pay for this wallet, or the wallet has to
+ * pay and has too little ETH.
+ *
+ * Some bundlers refuse the wallet of every NFT. Tokenbound's wallet works with version 0.6 of the EntryPoint only. It also
+ * reads who holds the NFT while it is checked, which the shared rules of bundlers (ERC-7562) forbid.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class BundlerRefused extends Data.TaggedError("BundlerRefused")<AwakenedError.ReasonFields> {
+  readonly code = "BUNDLER_REFUSED"
+  readonly isRetryable: boolean = false
+  readonly hint: string =
+    "Read `cause`. If the bundler takes no EntryPoint 0.6 or follows ERC-7562, use another one, or send with `relay`."
+  override get message(): string {
+    return internal.withDetail("The bundler or its paymaster refused to send for the NFT's wallet", this.detail)
+  }
+}
+
+/**
  * Every reason an `NftWalletError` has.
  *
  * @stability unstable
  * @category models
  * @since 0.1.0
  */
-export type Reason = NftWalletLocked | NotSupportedByWallet | OwnershipCycle
+export type Reason = BundlerRefused | NftWalletLocked | NotSupportedByWallet | OwnershipCycle
 
 /**
  * The NFT's wallet cannot do this. `isRetryable` says whether the same call can succeed later.

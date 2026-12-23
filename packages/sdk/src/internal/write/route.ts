@@ -1,3 +1,4 @@
+import * as Clock from "effect/Clock"
 import * as Duration from "effect/Duration"
 import * as Effect from "effect/Effect"
 import * as Inspectable from "effect/Inspectable"
@@ -14,6 +15,7 @@ import type * as Write from "../../Write.ts"
 import { clientOf, stateOf } from "../awakened/awakened.ts"
 import { isAwakenedError } from "../errors/awakenedError.ts"
 import type { Explainer } from "./explain.ts"
+import type { Signer } from "./signer.ts"
 
 // The public interface declares the same key (`Write.ts`).
 const TypeId = "~@awakened-fun/sdk/Write/Via" as const
@@ -32,8 +34,14 @@ export interface Route<E> {
   readonly prepare?:
     | ((plan: Plan.Plan, context: Write.Write.Via.Context, awakened: Awakened.Awakened) => Effect.Effect<Plan.Plan, E>)
     | undefined
+  /** `signer` is the write's own, with the call's local account when it has one. */
   readonly send?:
-    | ((step: Plan.Step, context: Write.Write.Via.Context, awakened: Awakened.Awakened) => Effect.Effect<string, E>)
+    | ((
+      step: Plan.Step,
+      context: Write.Write.Via.Context,
+      awakened: Awakened.Awakened,
+      signer: Signer
+    ) => Effect.Effect<string, E>)
     | undefined
   readonly status?:
     | ((
@@ -42,6 +50,8 @@ export interface Route<E> {
       awakened: Awakened.Awakened
     ) => Effect.Effect<Write.Write.Via.Status, E>)
     | undefined
+  /** How long a step may take to land, in milliseconds, for a send without a `timeout`. Without one it waits for ever. */
+  readonly timeout?: number | undefined
   /** Explains a revert of a plan the route rewrote, when the write's own explainers do not know why. */
   readonly explain?: ReadonlyArray<Explainer<E | Write.Write.SendError>> | undefined
 }
@@ -136,7 +146,8 @@ export const context = Effect.fnUntraced(function*(
 /**
  * Follows a step a route sent, by the reference it returned, until it lands: its transactions, or `undefined` when it
  * failed before landing and can be sent again. A failure with transactions fails as `TransactionReverted`. A route
- * without `status` is trusted to have landed the step when `send` returned, with no hashes to show.
+ * without `status` is trusted to have landed the step when `send` returned, with no hashes to show. It fails as
+ * `ReceiptTimeout` after `timeout` milliseconds, the send's or the route's own; a resume follows the step again.
  *
  * @internal
  */
@@ -144,11 +155,15 @@ export const follow = Effect.fnUntraced(function*(
   via: Write.Write.Via<unknown>,
   context: Write.Write.Via.Context,
   awakened: Awakened.Awakened,
-  reference: string
+  reference: string,
+  timeout: number | undefined
 ): Effect.fn.Return<ReadonlyArray<Hex> | undefined, Write.Write.SendError> {
-  const { status } = routeOf(via)
+  const route = routeOf(via)
+  const { status } = route
   if (status === undefined) return []
 
+  const limit = timeout ?? route.timeout
+  const until = limit === undefined ? undefined : (yield* Clock.currentTimeMillis) + limit
   for (;;) {
     const outcome = yield* status(reference, context, awakened)
     if (outcome.status === "success") return outcome.hashes
@@ -158,6 +173,13 @@ export const follow = Effect.fnUntraced(function*(
 
       return yield* new ChainError.ChainError({
         reason: new ChainError.TransactionReverted({ hash, detail: `the ${via.id} route says: ${outcome.reason}` }),
+        chainId: context.chainId
+      })
+    }
+
+    if (until !== undefined && (yield* Clock.currentTimeMillis) >= until) {
+      return yield* new ChainError.ChainError({
+        reason: new ChainError.ReceiptTimeout({ detail: `the ${via.id} route still waits for ${reference}` }),
         chainId: context.chainId
       })
     }

@@ -497,7 +497,7 @@ export declare namespace send {
      * @default 1
      */
     readonly confirmations?: number | undefined
-    /** How long to wait for each receipt or bundle, in milliseconds. */
+    /** How long to wait for each receipt, bundle or step of a route, in milliseconds. */
     readonly timeout?: number | undefined
     /**
      * From a Safe, how long to wait for its owners to sign and execute each Safe transaction, in milliseconds. A send

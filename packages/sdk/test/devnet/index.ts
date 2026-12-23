@@ -1,4 +1,5 @@
 import { Chain, Devnet, Source } from "devnet/effect"
+import { aa } from "devnet/modules/aa"
 import { canonical } from "devnet/modules/canonical"
 import { safe } from "devnet/modules/safe"
 import { tokens } from "devnet/modules/tokens"
@@ -21,5 +22,7 @@ export class Local extends Devnet.make("awakened").add({
 }).enable(
   canonical({ chains, include: ["multicall3"] }),
   tokens({ chains, tokens: { USDC: { decimals: 6 } } }),
-  safe({ chains: ["ethereum"], versions: ["1.4.1"] })
+  safe({ chains: ["ethereum"], versions: ["1.4.1"] }),
+  // The version the NFT's wallet accepts.
+  aa({ chains: ["ethereum"], entryPoints: ["0.6"], accounts: ["simple"] })
 ) {}

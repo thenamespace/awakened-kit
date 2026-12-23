@@ -260,6 +260,29 @@ const isAgent = await NftWallet.isValidSignature(awakened, { nft, hash: hashMess
 `NftWallet.signTypedData` signs EIP-712 data. **A signature can move money**: a permit or an order spends what the wallet
 has. Tell the holder that they sign for the NFT's wallet, because their own wallet app cannot.
 
+### Pay the gas for your users
+
+`NftWallet.sponsoredVia` sends any write from the NFT's wallet while your app pays. The holder signs, and needs no ETH:
+
+```ts
+const via = NftWallet.sponsoredVia({
+  nft,
+  relay: async (operation) => {
+    const response = await fetch("/api/sponsor", { method: "POST", body: stringify(operation) })
+    const { hash } = await response.json()
+
+    return hash
+  }
+})
+await Write.send(awakened, write, { via })
+```
+
+Your server sends `operation` to `handleOps` on `Deployments.ethereum.contracts.entryPoint`, with viem's `entryPoint06Abi`.
+Check who asks and what the operation does first: your server decides what it pays for.
+
+An ERC-4337 service can do that for you: pass viem's `createBundlerClient({ transport, paymaster })` as `bundler`. Some refuse
+the wallets of NFTs, because they break a rule of ERC-7562, and the send fails with `BundlerRefused`. So try yours first.
+
 ### Lock it for a sale
 
 Whoever buys the NFT gets the wallet too. A lock promises that the holder does not empty it first:
@@ -391,6 +414,7 @@ The SDK names what you do, and the standards name how. To find the function for 
 | `NftWallet.create`, `getAddress`                             | ERC-6551                     | `createAccount`, `account` on the registry                                                 |
 | `NftWallet.isCreated`                                        | ERC-6551                     | `token` on the account                                                                     |
 | `NftWallet.send`, `via`                                      | ERC-6551                     | `execute` on the account, `executeBatch` for several calls                                 |
+| `NftWallet.sponsoredVia`                                     | ERC-4337, ERC-7677           | `handleOps` on the EntryPoint, version 0.6, then as `via`                                  |
 | `NftWallet.transferToken`                                    | ERC-6551, ERC-20             | `transfer` on the token, through `execute`                                                 |
 | `NftWallet.transferNft`                                      | ERC-6551, ERC-721, ERC-1155  | `safeTransferFrom` on the NFT, through `execute`                                           |
 | `NftWallet.signMessage`, `signTypedData`, `isValidSignature` | ERC-1271, ERC-6492           | `isValidSignature` on the account                                                          |

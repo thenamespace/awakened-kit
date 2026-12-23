@@ -204,7 +204,7 @@ export const sendPlan = Effect.fnUntraced(
 
       const reference = progress.references[step.id]
       if (reference !== undefined && route !== undefined) {
-        return yield* follow(route.via, route.context, awakened, reference)
+        return yield* follow(route.via, route.context, awakened, reference, options.timeout)
       }
 
       return bundle === undefined ? undefined : yield* followBundle(transport, bundle, proposal)
@@ -366,10 +366,10 @@ export const sendPlan = Effect.fnUntraced(
         }
 
         if (route !== undefined && first.from !== "signer") {
-          const reference = yield* route.send(first, route.context, awakened)
+          const reference = yield* route.send(first, route.context, awakened, signer)
           yield* save({ references: { ...progress.references, [first.id]: reference } })
           yield* emit({ step: first, status: "submitted", reference })
-          const routed = yield* follow(route.via, route.context, awakened, reference)
+          const routed = yield* follow(route.via, route.context, awakened, reference, options.timeout)
           if (routed === undefined) {
             return yield* new PlanError.PlanError({
               reason: new PlanError.RouteFailed({ via: route.via.id, detail: "the step failed before it landed" }),

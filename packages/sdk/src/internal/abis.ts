@@ -67,6 +67,13 @@ export const accountAbi = parseAbi([
   "function lockedUntil() view returns (uint256)"
 ])
 
+// The ERC-4337 EntryPoint, version 0.6.
+/** @internal */
+export const entryPointAbi = parseAbi([
+  "function getNonce(address sender, uint192 key) view returns (uint256 nonce)",
+  "event UserOperationEvent(bytes32 indexed userOpHash, address indexed sender, address indexed paymaster, uint256 nonce, bool success, uint256 actualGasCost, uint256 actualGasUsed)"
+])
+
 // How tokens of every standard move. ERC-20 shares the first two with ERC-721.
 /** @internal */
 export const tokenTransferAbi = parseAbi([

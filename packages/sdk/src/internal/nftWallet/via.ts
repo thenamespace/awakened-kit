@@ -7,13 +7,11 @@ import type * as Plan from "../../Plan.ts"
 import * as PlanError from "../../PlanError.ts"
 import type * as Write from "../../Write.ts"
 import { type NftContext, nftContext } from "../nft/reader.ts"
-import { make as makeRoute } from "../write/route.ts"
+import { make as makeRoute, type Route } from "../write/route.ts"
 import { contextOf, walletAddress } from "./address.ts"
 import { type ControlledWallet, requireWallet } from "./control.ts"
 import { refuseCycle } from "./cycle.ts"
 import { batches, executeCalls, explainExecution } from "./execute.ts"
-
-const id = "NftWallet.via"
 
 // The wallet has the same address on every chain, and only the NFT's chain knows the holder it obeys.
 const requireChain = ({ nft, reader }: NftContext, chainId: number) =>
@@ -61,9 +59,14 @@ const executionOf = (
   }
 }
 
-/** @internal */
-export const via = (options: NftWallet.Selection): Write.Write.Via<NftWallet.send.ErrorType | PlanError.PlanError> =>
-  makeRoute<NftWallet.send.ErrorType | PlanError.PlanError>({
+/**
+ * How the route `id` makes a write come from the NFT's wallet: it puts the calls of the plan into executions the holder can
+ * send. A route that sends them itself adds its own `send`.
+ *
+ * @internal
+ */
+export const throughWallet = (id: string, options: NftWallet.Selection) =>
+  ({
     id,
     explain: [explainExecution],
     sender: Effect.fnUntraced(function*({ chainId }, awakened: Awakened.Awakened) {
@@ -101,4 +104,8 @@ export const via = (options: NftWallet.Selection): Write.Write.Via<NftWallet.sen
         )
       }
     })
-  })
+  }) satisfies Route<NftWallet.via.ErrorType>
+
+/** @internal */
+export const via = (options: NftWallet.Selection): Write.Write.Via<NftWallet.via.ErrorType> =>
+  makeRoute<NftWallet.via.ErrorType>(throughWallet("NftWallet.via", options))

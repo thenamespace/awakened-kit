@@ -12,6 +12,7 @@
  * @since 0.1.0
  */
 import type { Account, Address, Hex, SignableMessage, TypedData, TypedDataDefinition } from "viem"
+import type { BundlerClient } from "viem/account-abstraction"
 
 import type * as AgentError from "./AgentError.ts"
 import type * as Awakened from "./Awakened.ts"
@@ -25,6 +26,7 @@ import * as exposure from "./internal/nftWallet/exposure.ts"
 import * as locking from "./internal/nftWallet/lock.ts"
 import * as sending from "./internal/nftWallet/send.ts"
 import * as signing from "./internal/nftWallet/signature.ts"
+import * as sponsoring from "./internal/nftWallet/sponsoredVia.ts"
 import * as route from "./internal/nftWallet/via.ts"
 import { run } from "./internal/run.ts"
 import type * as Nft from "./Nft.ts"
@@ -486,11 +488,143 @@ export declare namespace via {
  * ```
  *
  * @see send
+ * @see sponsoredVia
  * @stability unstable
  * @category routes
  * @since 0.1.0
  */
 export const via: (options: Selection) => Write.Write.Via<via.ErrorType> = route.via
+
+/**
+ * Types of `NftWallet.sponsoredVia`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace sponsoredVia {
+  /**
+   * What the holder signed: an ERC-4337 operation for version 0.6 of the EntryPoint, as `handleOps` takes it.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Operation {
+    /** The NFT's wallet. */
+    readonly sender: Address
+    readonly nonce: bigint
+    /** Creates the wallet, or `0x` when it exists. */
+    readonly initCode: Hex
+    /** What the wallet does: a call of `execute` or `executeBatch`. */
+    readonly callData: Hex
+    readonly callGasLimit: bigint
+    readonly verificationGasLimit: bigint
+    readonly preVerificationGas: bigint
+    readonly maxFeePerGas: bigint
+    readonly maxPriorityFeePerGas: bigint
+    readonly paymasterAndData: Hex
+    readonly signature: Hex
+  }
+
+  /**
+   * Options for `NftWallet.sponsoredVia`: which wallet, and who sends for it. Only Tokenbound's own wallet can be sponsored.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export type Options =
+    & Pick<Selection, "nft" | "salt">
+    & { readonly implementation?: undefined }
+    & (
+      | {
+        /** viem's `createBundlerClient`, with the `paymaster` that pays. Without one, the NFT's wallet pays. */
+        readonly bundler: BundlerClient
+        readonly relay?: undefined
+      }
+      | {
+        /** Sends the operation in a transaction that somebody else pays, and returns its hash. */
+        readonly relay: (operation: Operation) => Promise<Hex>
+        readonly bundler?: undefined
+      }
+    )
+
+  /**
+   * What `NftWallet.sponsoredVia` adds to the errors of a write.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = via.ErrorType | WalletError.WalletError
+}
+
+/**
+ * Makes any write come from the NFT's wallet while somebody else pays the gas: pass it as `via`. The holder signs, and
+ * needs no ETH.
+ *
+ * **When to use**
+ *
+ * Use when your app pays for its users. With `relay` your own server sends the transaction. With `bundler` an ERC-4337
+ * service does.
+ *
+ * **Details**
+ *
+ * - The write becomes an ERC-4337 operation of the NFT's wallet, for `handleOps` on version 0.6 of the EntryPoint. The
+ *   holder signs its hash with `personal_sign`. An operation creates the wallet when nobody did yet.
+ * - The rules are those of `NftWallet.via`, and they are checked before the holder signs.
+ * - `relay` gets the signed operation with its fees at 0. Send it to `handleOps`, from any account. A rejection becomes
+ *   `PlanError` (`RouteFailed`), with yours as its cause.
+ * - It fails with `NftWalletError` (`BundlerRefused`) when the bundler or its paymaster says no, and with `ChainError`
+ *   (`ReceiptTimeout`) when the operation has not landed after two minutes, or `timeout`. `Write.resume` waits again.
+ *
+ * **Gotchas**
+ *
+ * - A bundler that follows ERC-7562 to the letter refuses the wallet of every NFT, and some take no EntryPoint 0.6: see
+ *   `NftWalletError.BundlerRefused`. Try yours first, or use `relay`.
+ * - Your server decides what it pays for. Check `sender`, `initCode` and `callData`, and who asks, before you send an
+ *   operation.
+ * - An operation stays valid until the wallet uses its nonce. One that your server refused can still be sent by whoever has
+ *   it, and it does what the holder signed.
+ * - The holder sees a hash, not what it does. Say so in your app.
+ * - A bundler's estimate leaves out the gas of a Safe's signatures. When a Safe holds the NFT, use `relay`.
+ *
+ * **Example** (Paying from your own server)
+ *
+ * ```ts
+ * import { Identity, NftWallet, Write } from "@awakened-fun/sdk"
+ * import { stringify } from "viem"
+ *
+ * const via = NftWallet.sponsoredVia({
+ *   nft,
+ *   relay: async (operation) => {
+ *     const response = await fetch("/api/sponsor", { method: "POST", body: stringify(operation) })
+ *     const { hash } = await response.json()
+ *
+ *     return hash
+ *   }
+ * })
+ * await Write.send(awakened, Identity.register({ nft: hat, fileUrl }), { via })
+ * ```
+ *
+ * **Example** (Paying through a bundler)
+ *
+ * ```ts
+ * import { NftWallet, Write } from "@awakened-fun/sdk"
+ * import { http } from "viem"
+ * import { createBundlerClient } from "viem/account-abstraction"
+ *
+ * const bundler = createBundlerClient({ transport: http(bundlerUrl), paymaster: true })
+ * await Write.send(awakened, write, { via: NftWallet.sponsoredVia({ nft, bundler }) })
+ * ```
+ *
+ * @see via
+ * @stability unstable
+ * @category routes
+ * @since 0.1.0
+ */
+export const sponsoredVia: (options: sponsoredVia.Options) => Write.Write.Via<sponsoredVia.ErrorType> =
+  sponsoring.sponsoredVia
 
 /**
  * Types of `NftWallet.signMessage`.

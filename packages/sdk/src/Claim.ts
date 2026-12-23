@@ -87,7 +87,7 @@ export declare namespace make {
  *
  * **Details**
  *
- * It fails with `AgentError` (`NotHolder`) unless the sender holds the NFT or is a helper of the holder.
+ * It fails with `AgentError` (`NotHolder`) unless the sender holds the NFT or is a delegate of the holder.
  *
  * **Example** (Claiming an identity)
  *

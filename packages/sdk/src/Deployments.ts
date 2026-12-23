@@ -56,7 +56,7 @@ export interface Contracts {
   readonly accountImplementation: Address
   /** The ERC-8004 reputation registry, for reviews. */
   readonly reputationRegistry?: Address | undefined
-  /** delegate.xyz's registry, version 2, for helpers that act for the holder. */
+  /** delegate.xyz's registry, version 2, for delegates that act for the holder. */
   readonly delegateRegistry?: Address | undefined
   /** Seaport 1.6, for selling and buying the NFT. */
   readonly seaport?: Address | undefined

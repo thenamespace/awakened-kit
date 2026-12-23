@@ -5,21 +5,21 @@ import * as AgentError from "../../AgentError.ts"
 import type * as Awakened from "../../Awakened.ts"
 import type * as AwakenedError from "../../AwakenedError.ts"
 import * as ConfigError from "../../ConfigError.ts"
-import type * as Helper from "../../Helper.ts"
+import type * as Delegate from "../../Delegate.ts"
 import * as InputError from "../../InputError.ts"
 import type * as Write from "../../Write.ts"
 import { delegateRegistryAbi } from "../abis.ts"
 import { nftContext } from "../nft/reader.ts"
-import { helperRights, readToken } from "../nft/token.ts"
+import { delegateRights, readToken } from "../nft/token.ts"
 import { requireSingleOwner } from "../nftWallet/address.ts"
 import { make as makePlan } from "../plan/plan.ts"
 import { readContract } from "../rpc/readContract.ts"
 import { make as makeWrite } from "../write/write.ts"
 
-// A helper has no meaning without delegate.xyz on the chain, or for a token that many hold.
-const helperContext = Effect.fnUntraced(function*(
+// A delegate has no meaning without delegate.xyz on the chain, or for a token that many hold.
+const delegateContext = Effect.fnUntraced(function*(
   awakened: Awakened.Awakened,
-  { address, nft }: Helper.Selection,
+  { address, nft }: Delegate.Selection,
   where: AwakenedError.Context
 ) {
   const context = yield* nftContext(awakened, nft, where)
@@ -43,42 +43,45 @@ const helperContext = Effect.fnUntraced(function*(
 })
 
 /** @internal */
-export const isAllowed = Effect.fn("Helper.isAllowed")(function*(
+export const isAllowed = Effect.fn("Delegate.isAllowed")(function*(
   awakened: Awakened.Awakened,
-  options: Helper.Selection
-): Effect.fn.Return<boolean, Helper.ErrorType> {
-  const { delegateRegistry, holder, nft, reader } = yield* helperContext(awakened, options, {
-    operation: "Helper.isAllowed"
+  options: Delegate.Selection
+): Effect.fn.Return<boolean, Delegate.ErrorType> {
+  const { delegateRegistry, holder, nft, reader } = yield* delegateContext(awakened, options, {
+    operation: "Delegate.isAllowed"
   })
 
   return yield* readContract(reader, {
     address: delegateRegistry,
     abi: delegateRegistryAbi,
     functionName: "checkDelegateForERC721",
-    args: [options.address, holder, nft.address, nft.tokenId, helperRights]
+    args: [options.address, holder, nft.address, nft.tokenId, delegateRights]
   })
 })
 
 const delegate = (
-  options: Helper.Selection,
+  options: Delegate.Selection,
   { enable, id, operation, verb }: {
     readonly operation: string
     readonly id: string
     readonly verb: string
     readonly enable: boolean
   }
-): Write.Write<void, Helper.ErrorType> =>
-  makeWrite<void, Helper.ErrorType>({
+): Write.Write<void, Delegate.ErrorType> =>
+  makeWrite<void, Delegate.ErrorType>({
     operation,
     options,
     plan: Effect.fnUntraced(function*({ account, awakened, sender }) {
-      const { delegateRegistry, holder, nft, reader } = yield* helperContext(awakened, options, { operation, account })
+      const { delegateRegistry, holder, nft, reader } = yield* delegateContext(awakened, options, {
+        operation,
+        account
+      })
       // delegate.xyz takes a delegation from anybody and it counts for the holder's only, so this would land and do
       // nothing.
       const from: Address | undefined = yield* sender(nft.chainId)
       if (from !== undefined && !isAddressEqual(from, holder)) {
         return yield* new AgentError.AgentError({
-          reason: new AgentError.NotHolder({ sender: from, holder, detail: "a helper cannot choose others" }),
+          reason: new AgentError.NotHolder({ sender: from, holder, detail: "a delegate cannot choose others" }),
           ...reader.context,
           account: from
         })
@@ -96,7 +99,7 @@ const delegate = (
             data: encodeFunctionData({
               abi: delegateRegistryAbi,
               functionName: "delegateERC721",
-              args: [options.address, nft.address, nft.tokenId, helperRights, enable]
+              args: [options.address, nft.address, nft.tokenId, delegateRights, enable]
             }),
             value: BigInt(0)
           }]
@@ -107,9 +110,9 @@ const delegate = (
   })
 
 /** @internal */
-export const allow = (options: Helper.Selection): Write.Write<void, Helper.ErrorType> =>
-  delegate(options, { operation: "Helper.allow", id: "allowHelper", verb: "Let", enable: true })
+export const allow = (options: Delegate.Selection): Write.Write<void, Delegate.ErrorType> =>
+  delegate(options, { operation: "Delegate.allow", id: "allowDelegate", verb: "Let", enable: true })
 
 /** @internal */
-export const remove = (options: Helper.Selection): Write.Write<void, Helper.ErrorType> =>
-  delegate(options, { operation: "Helper.remove", id: "removeHelper", verb: "No longer let", enable: false })
+export const remove = (options: Delegate.Selection): Write.Write<void, Delegate.ErrorType> =>
+  delegate(options, { operation: "Delegate.remove", id: "removeDelegate", verb: "No longer let", enable: false })

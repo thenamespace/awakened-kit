@@ -85,7 +85,7 @@ export class AgentIdTaken extends Data.TaggedError("AgentIdTaken")<AwakenedError
 }
 
 /**
- * The sender does not hold the NFT, and is no helper its holder allowed. Nothing was sent.
+ * The sender does not hold the NFT, and is no delegate its holder allowed. Nothing was sent.
  *
  * **Details**
  *
@@ -104,7 +104,7 @@ export class NotHolder extends Data.TaggedError("NotHolder")<
 > {
   readonly code = "NOT_HOLDER"
   readonly isRetryable: boolean = false
-  readonly hint: string = "Send from the account that holds the NFT, or from a helper it allowed."
+  readonly hint: string = "Send from the account that holds the NFT, or from a delegate it allowed."
   override get message(): string {
     return internal.withDetail(
       this.holder === undefined
@@ -162,7 +162,7 @@ export class TokenNotFound
 }
 
 /**
- * The NFT cannot have a wallet or a helper, because many people can hold it at once: it is an ERC-1155 or ERC-6909 token.
+ * The NFT cannot have a wallet or a delegate, because many people can hold it at once: it is an ERC-1155 or ERC-6909 token.
  * Its agent works without them.
  *
  * **Details**
@@ -178,10 +178,10 @@ export class NoSingleOwner
 {
   readonly code = "NO_SINGLE_OWNER"
   readonly isRetryable: boolean = false
-  readonly hint: string = "Leave the wallet and helpers out, and pass `to` when you set the payment address."
+  readonly hint: string = "Leave the wallet and delegates out, and pass `to` when you set the payment address."
   override get message(): string {
     return internal.withDetail(
-      `An ${this.standard.toUpperCase()} token can have many holders, so it has no wallet and no helpers`,
+      `An ${this.standard.toUpperCase()} token can have many holders, so it has no wallet and no delegates`,
       this.detail
     )
   }

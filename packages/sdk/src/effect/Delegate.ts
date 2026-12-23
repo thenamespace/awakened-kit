@@ -7,13 +7,13 @@
  */
 import * as Effect from "effect/Effect"
 
-import * as Root from "../Helper.ts"
-import * as internal from "../internal/helper/helper.ts"
+import * as Root from "../Delegate.ts"
+import * as internal from "../internal/delegate/delegate.ts"
 import type * as Write from "../Write.ts"
 import { Awakened } from "./Awakened.ts"
 
 /**
- * A helper of an NFT's agent; see `Helper.Selection` in the Promise API.
+ * A delegate of an NFT's agent; see `Delegate.Selection` in the Promise API.
  *
  * @stability unstable
  * @category models
@@ -22,7 +22,7 @@ import { Awakened } from "./Awakened.ts"
 export type Selection = Root.Selection
 
 /**
- * What the functions of `Helper` fail with; see `Helper.ErrorType` in the Promise API.
+ * What the functions of `Delegate` fail with; see `Delegate.ErrorType` in the Promise API.
  *
  * @stability unstable
  * @category errors
@@ -31,7 +31,7 @@ export type Selection = Root.Selection
 export type ErrorType = Root.ErrorType
 
 /**
- * Lets an account manage the agent; see `Helper.allow` in the Promise API.
+ * Lets an account manage the agent; see `Delegate.allow` in the Promise API.
  *
  * @stability unstable
  * @category writing
@@ -40,7 +40,7 @@ export type ErrorType = Root.ErrorType
 export const allow: (options: Root.Selection) => Write.Write<void, ErrorType> = Root.allow
 
 /**
- * Takes the permission of `Helper.allow` back; see `Helper.remove` in the Promise API.
+ * Takes the permission of `Delegate.allow` back; see `Delegate.remove` in the Promise API.
  *
  * @stability unstable
  * @category writing
@@ -49,7 +49,7 @@ export const allow: (options: Root.Selection) => Write.Write<void, ErrorType> = 
 export const remove: (options: Root.Selection) => Write.Write<void, ErrorType> = Root.remove
 
 /**
- * Whether an account is a helper of the NFT's current holder; see `Helper.isAllowed` in the Promise API.
+ * Whether an account is a delegate of the NFT's current holder; see `Delegate.isAllowed` in the Promise API.
  *
  * @stability unstable
  * @category reading

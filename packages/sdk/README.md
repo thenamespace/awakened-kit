@@ -85,17 +85,17 @@ const asleep = answers.filter(({ agent }) => agent?.identity === null)
 
 | Step                   | Function                   | Needs                                          |
 | ---------------------- | -------------------------- | ---------------------------------------------- |
-| Give it an ID          | `Identity.register`        | The NFT's holder, or a helper                  |
+| Give it an ID          | `Identity.register`        | The NFT's holder, or a delegate                |
 | Create its wallet      | `NftWallet.create`         | Nothing. Anybody can pay for it                |
 | Get paid               | `Payments.set`             | An agent. The receiving address signs for free |
 | Name it                | `Name.issue` or `Name.set` | An agent                                       |
 | Store values onchain   | `Metadata.set`             | An agent                                       |
-| Let a server manage it | `Helper.allow`             | The NFT's holder                               |
+| Let a server manage it | `Delegate.allow`           | The NFT's holder                               |
 
 - **The link is permanent.** The agent moves with the NFT when it is sold, and nobody can remove it. So
   `Identity.register` refuses an NFT that has an agent, and fails when it cannot find out.
 - Whoever holds the NFT manages the agent. An ERC-1155 or ERC-6909 token can have many holders: any of them manages the
-  agent, and it gets no wallet and no helpers.
+  agent, and it gets no wallet and no delegates.
 - A CryptoPunk is no ERC-721 token. Wrap it first.
 - After a sale, the payment address stays. The NFT's own wallet goes to the new holder with the NFT. Any other address is
   still the old holder's, so send `Payments.set` again.

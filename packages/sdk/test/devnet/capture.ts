@@ -144,7 +144,7 @@ export class CaptureSource extends Devnet.make("awakened-capture-source").add({
       const awakenedHolder = await holderOf(awakenedKitty)
       const nameHolder = await holderOf(wrappedName)
       const agentId = 57013n
-      const helper = keccak256(toBytes("adapter8004.manage"))
+      const rights = keccak256(toBytes("adapter8004.manage"))
 
       return [
         ...apeSamples.flat(),
@@ -219,12 +219,12 @@ export class CaptureSource extends Devnet.make("awakened-capture-source").add({
         sample(contracts.delegateRegistry, {
           abi,
           functionName: "delegateERC721",
-          args: [receiver, nft.address, nft.tokenId, helper, true]
+          args: [receiver, nft.address, nft.tokenId, rights, true]
         }, holder),
         sample(contracts.delegateRegistry, {
           abi,
           functionName: "checkDelegateForERC721",
-          args: [receiver, holder, nft.address, nft.tokenId, helper]
+          args: [receiver, holder, nft.address, nft.tokenId, rights]
         }),
         ...[ensName.name, ensV2Name.name, "nobody-registered-this-name.eth"].flatMap(ensSamples),
         // A name nobody made, which the parent's resolver answers for.

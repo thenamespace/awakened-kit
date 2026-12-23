@@ -103,7 +103,7 @@ export interface CheckedRequest {
   readonly label: string
   readonly nft: Nft.Nft
   readonly agentId: bigint
-  /** Who asked: it holds the NFT, or is a helper of the holder. */
+  /** Who asked: it holds the NFT, or is a delegate of the holder. */
   readonly account: Address
   /** What to write on the name, read from the chain. */
   readonly records: Records
@@ -593,7 +593,7 @@ export declare namespace checkRequest {
  * **Details**
  *
  * - It checks who asks, with the request's signature or the `account` you signed in, and that this account holds the NFT
- *   or is a helper of the holder.
+ *   or is a delegate of the holder.
  * - It checks that the agent is the NFT's, and reads the records from the chain. The request's own records are ignored.
  * - A request that proves nothing rejects with `NameError` (`RequestInvalid`), and one of somebody who does not hold the
  *   NFT with `AgentError` (`NotHolder`).

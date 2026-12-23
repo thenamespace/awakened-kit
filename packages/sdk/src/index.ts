@@ -58,13 +58,13 @@ export * as ConfigError from "./ConfigError.ts"
  * @stability unstable
  * @since 0.1.0
  */
-export * as Deployments from "./Deployments.ts"
+export * as Delegate from "./Delegate.ts"
 
 /**
  * @stability unstable
  * @since 0.1.0
  */
-export * as Helper from "./Helper.ts"
+export * as Deployments from "./Deployments.ts"
 
 /**
  * @stability unstable

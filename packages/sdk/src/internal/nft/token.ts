@@ -29,11 +29,11 @@ export const standardIds = { erc721: 0, erc1155: 1, erc6909: 2 } as const satisf
 const interfaceIds = [["erc721", "0x80ac58cd"], ["erc1155", "0xd9b67a26"], ["erc6909", "0x0f632fb3"]] as const
 
 /**
- * The rights a helper has on delegate.xyz: the adapter asks for exactly these.
+ * The rights a delegate has on delegate.xyz: the adapter asks for exactly these.
  *
  * @internal
  */
-export const helperRights = keccak256(stringToBytes("adapter8004.manage"))
+export const delegateRights = keccak256(stringToBytes("adapter8004.manage"))
 
 const standardOf = Effect.fnUntraced(function*({ nft: { address }, reader }: NftContext) {
   // One request each, not one for all: an old contract burns all the gas of a call it does not know.
@@ -77,7 +77,7 @@ export const readToken = Effect.fnUntraced(function*(
 })
 
 /**
- * Fails with `NotHolder` unless `sender` may give the NFT an agent, by the adapter's rules: the holder or its helper for
+ * Fails with `NotHolder` unless `sender` may give the NFT an agent, by the adapter's rules: the holder or its delegate for
  * ERC-721, and anybody with a balance for the others.
  *
  * @internal
@@ -97,7 +97,7 @@ export const requireHolder = Effect.fnUntraced(function*(
       address: contracts.delegateRegistry,
       abi: delegateRegistryAbi,
       functionName: "checkDelegateForERC721",
-      args: [sender, token.holder, address, tokenId, helperRights]
+      args: [sender, token.holder, address, tokenId, delegateRights]
     }))
   if (allowed) return
 

@@ -1,5 +1,5 @@
 /**
- * Another account that manages the agent for the holder, such as a server's. The holder keeps the NFT, and the helper
+ * Another account that manages the agent for the holder, such as a server's. The holder keeps the NFT, and the delegate
  * can never move it.
  *
  * **Details**
@@ -10,7 +10,7 @@
  *
  * **Gotchas**
  *
- * A helper can change the agent's file and payment address. Allow only an account you trust with both.
+ * A delegate can change the agent's file and payment address. Allow only an account you trust with both.
  *
  * @stability unstable
  * @since 0.1.0
@@ -22,13 +22,13 @@ import type * as Awakened from "./Awakened.ts"
 import type * as ChainError from "./ChainError.ts"
 import type * as ConfigError from "./ConfigError.ts"
 import type * as InputError from "./InputError.ts"
-import * as internal from "./internal/helper/helper.ts"
+import * as internal from "./internal/delegate/delegate.ts"
 import { run } from "./internal/run.ts"
 import type * as Nft from "./Nft.ts"
 import type * as Write from "./Write.ts"
 
 /**
- * A helper of an NFT's agent.
+ * A delegate of an NFT's agent.
  *
  * @stability unstable
  * @category models
@@ -36,12 +36,12 @@ import type * as Write from "./Write.ts"
  */
 export interface Selection {
   readonly nft: Nft.Nft
-  /** The helper's account. */
+  /** The delegate's account. */
   readonly address: Address
 }
 
 /**
- * What the functions of `Helper` fail with. Sending a write adds `Write.Write.SendError`.
+ * What the functions of `Delegate` fail with. Sending a write adds `Write.Write.SendError`.
  *
  * @stability unstable
  * @category errors
@@ -58,15 +58,15 @@ export type ErrorType =
  *
  * **Details**
  *
- * Only the holder can send it: anybody else fails with `AgentError` (`NotHolder`), helpers too. The NFT needs no agent
- * yet, and the helper can then register it.
+ * Only the holder can send it: anybody else fails with `AgentError` (`NotHolder`), delegates too. The NFT needs no agent
+ * yet, and the delegate can then register it.
  *
  * **Example** (Allowing a server)
  *
  * ```ts
- * import { Helper, Write } from "@awakened/sdk"
+ * import { Delegate, Write } from "@awakened/sdk"
  *
- * await Write.send(awakened, Helper.allow({ nft, address: server }))
+ * await Write.send(awakened, Delegate.allow({ nft, address: server }))
  * ```
  *
  * @stability unstable
@@ -76,19 +76,19 @@ export type ErrorType =
 export const allow: (options: Selection) => Write.Write<void, ErrorType> = internal.allow
 
 /**
- * Takes the permission of `Helper.allow` back.
+ * Takes the permission of `Delegate.allow` back.
  *
  * **Gotchas**
  *
- * An account the holder gave its whole wallet on delegate.xyz stays a helper: `Helper.isAllowed` says so, and only
+ * An account the holder gave its whole wallet on delegate.xyz stays a delegate: `Delegate.isAllowed` says so, and only
  * delegate.xyz's own app ends that.
  *
- * **Example** (Removing a helper)
+ * **Example** (Removing a delegate)
  *
  * ```ts
- * import { Helper, Write } from "@awakened/sdk"
+ * import { Delegate, Write } from "@awakened/sdk"
  *
- * await Write.send(awakened, Helper.remove({ nft, address: server }))
+ * await Write.send(awakened, Delegate.remove({ nft, address: server }))
  * ```
  *
  * @stability unstable
@@ -98,14 +98,14 @@ export const allow: (options: Selection) => Write.Write<void, ErrorType> = inter
 export const remove: (options: Selection) => Write.Write<void, ErrorType> = internal.remove
 
 /**
- * Types of `Helper.isAllowed`.
+ * Types of `Delegate.isAllowed`.
  *
  * @stability unstable
  * @since 0.1.0
  */
 export declare namespace isAllowed {
   /**
-   * Options for `Helper.isAllowed`.
+   * Options for `Delegate.isAllowed`.
    *
    * @stability unstable
    * @category models
@@ -118,14 +118,14 @@ export declare namespace isAllowed {
 }
 
 /**
- * Whether an account is a helper of the NFT's current holder. It is `false` for the holder, who needs no permission.
+ * Whether an account is a delegate of the NFT's current holder. It is `false` for the holder, who needs no permission.
  *
  * **Example** (Checking a server's own account)
  *
  * ```ts
- * import { Helper } from "@awakened/sdk"
+ * import { Delegate } from "@awakened/sdk"
  *
- * const canManage = await Helper.isAllowed(awakened, { nft, address: server })
+ * const canManage = await Delegate.isAllowed(awakened, { nft, address: server })
  * ```
  *
  * @stability unstable

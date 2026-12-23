@@ -104,7 +104,7 @@ export declare namespace register {
  * - The write returns the agent's ID, read from the transaction.
  * - Before anything is sent, it looks for an agent the NFT already has. One found fails with `AgentError`
  *   (`AlreadyRegistered`), and a lookup that fails stops the write.
- * - It fails with `AgentError` (`NotHolder`) when the sender does not hold the NFT and is no helper, and with
+ * - It fails with `AgentError` (`NotHolder`) when the sender does not hold the NFT and is no delegate, and with
  *   `TokenNotSupported` for a contract that is no NFT.
  *
  * **Gotchas**

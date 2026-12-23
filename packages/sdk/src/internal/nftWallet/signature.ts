@@ -42,6 +42,17 @@ const keySignature = (signature: Hex, hash: Hex, signer: Address): Effect.Effect
 const contractSignature = (signature: Hex, signer: Address): Hex =>
   concatHex([pad(signer), numberToHex(65, { size: 32 }), "0x00", signature])
 
+/**
+ * What an NFT's wallet accepts of a signature `signer` made over `hash`: a key's, or a contract's such as a Safe's.
+ *
+ * @internal
+ */
+export const acceptedSignature = (signature: Hex, hash: Hex, signer: Address): Effect.Effect<Hex> =>
+  Effect.map(
+    keySignature(signature, hash, signer),
+    (fromKey) => fromKey ?? contractSignature(signature, signer)
+  )
+
 const signWith = Effect.fnUntraced(function*(
   awakened: Awakened.Awakened,
   options: NftWallet.Selection & { readonly account?: Account | Address | undefined },
@@ -60,8 +71,7 @@ const signWith = Effect.fnUntraced(function*(
     try: () => sign(signer),
     catch: (cause) => fromViem(cause, { ...context.reader.context, account: signer.address, functionName })
   })
-  const accepted = (yield* keySignature(signature, hash, signer.address)) ??
-    contractSignature(signature, signer.address)
+  const accepted = yield* acceptedSignature(signature, hash, signer.address)
   if (isCreated) return accepted
 
   // ERC-6492: whoever checks it creates the wallet first, in the same call.

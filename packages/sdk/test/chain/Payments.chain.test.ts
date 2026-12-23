@@ -7,7 +7,16 @@ import { Effect } from "effect"
 
 import { nft as ape, wrappedName } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { holdNft, other, registerElsewhere, sent, spender, withWallet, withWalletDuring } from "./clients.test-utils.ts"
+import {
+  holdNft,
+  other,
+  registerElsewhere,
+  sent,
+  spender,
+  withSafeWallet,
+  withWallet,
+  withWalletDuring
+} from "./clients.test-utils.ts"
 
 const nft = { chainId: 1, ...ape } as const
 const register = Identity.register({ nft, fileUrl: "https://example.com/momo.json" })
@@ -36,6 +45,20 @@ DevnetTest.layer(Local, { isolate: true })("Payments", (it) => {
       assert.deepStrictEqual([signed(wallet.requests).length, sent(wallet.requests)], [1, ["wallet_sendCalls"]])
       assert.deepStrictEqual([receiver.address, paid], [nftWallet, nftWallet])
       assert.isTrue(isCreated)
+    }))
+
+  it.effect("pays into the NFT's wallet when a Safe holds the NFT", () =>
+    Effect.gen(function*() {
+      const { layer, safe } = yield* withSafeWallet
+      yield* holdNft(safe.address)
+
+      const [paid, nftWallet] = yield* Effect.gen(function*() {
+        yield* Write.send([register, Payments.set({ nft })])
+
+        return [yield* Payments.get({ nft }), yield* NftWallet.getAddress({ nft })]
+      }).pipe(Effect.provide(layer))
+
+      assert.strictEqual(paid, nftWallet)
     }))
 
   it.effect("creates the NFT's wallet only when the send or somebody else has not", () =>

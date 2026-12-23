@@ -1,10 +1,11 @@
 import * as Effect from "effect/Effect"
-import type { Address, Hex } from "viem"
+import { type Address, hashTypedData, type Hex } from "viem"
 import { signTypedData } from "viem/actions"
 
 import type * as Payments from "../../Payments.ts"
 import { type CallError, fromViem } from "../errors/fromViem.ts"
 import type { NftContext } from "../nft/reader.ts"
+import { acceptedSignature } from "../nftWallet/signature.ts"
 import { blockTimestamp } from "../rpc/readContract.ts"
 import type { PlanContext } from "../write/write.ts"
 
@@ -32,6 +33,8 @@ export const askPermission = Effect.fnUntraced(function*(
   options: {
     readonly agentId: bigint
     readonly to: Address
+    /** Whether `to` is the NFT's own wallet, which reads signatures its own way. */
+    readonly isWallet: boolean
     readonly signer: Payments.Signer | undefined
     readonly wallet: PlanContext["signer"]
   }
@@ -56,23 +59,24 @@ export const askPermission = Effect.fnUntraced(function*(
     primaryType: "AgentWalletSet",
     message: { agentId, newWallet: to, owner: contracts.adapter, deadline }
   }
-  const { signer } = options
-  const sign = signer === undefined
-    ? Effect.map(
-      options.wallet(nft.chainId),
-      ({ account, wallet }) => () => signTypedData(wallet, { account, ...typedData })
-    )
-    : Effect.succeed(() => signer.signTypedData(typedData))
-  const signature = yield* Effect.flatMap(sign, (run) =>
+  const attempt = (sign: () => Promise<Hex>) =>
     Effect.tryPromise({
-      try: run,
+      try: sign,
       catch: (error) =>
         fromViem(error, {
           ...reader.context,
           contract: contracts.identityRegistry,
           functionName: "eth_signTypedData_v4"
         })
-    }))
+    })
+  const { signer } = options
+  if (signer !== undefined) return { deadline, signature: yield* attempt(() => signer.signTypedData(typedData)) }
 
-  return { deadline, signature }
+  const { account, address, wallet } = yield* options.wallet(nft.chainId)
+  const signature = yield* attempt(() => signTypedData(wallet, { account, ...typedData }))
+
+  return {
+    deadline,
+    signature: options.isWallet ? yield* acceptedSignature(signature, hashTypedData(typedData), address) : signature
+  }
 })

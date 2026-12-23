@@ -1,13 +1,13 @@
-import { type AwakenedError, Plan } from "@awakened/sdk"
+import type { AwakenedError } from "@awakened/sdk"
 import { Awakened, Delegate, NftWallet, Write } from "@awakened/sdk/effect"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"
-import { createWalletClient, custom, encodeAbiParameters, erc1271Abi, hashMessage, hashTypedData, type Hex } from "viem"
+import { createWalletClient, custom, erc1271Abi, hashMessage, hashTypedData, type Hex } from "viem"
 
 import { moreTokenIds, nft as ape } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { holdNft, local, other, withWallet } from "./clients.test-utils.ts"
+import { holdNft, other, withSafeWallet, withWallet } from "./clients.test-utils.ts"
 
 const nft = { chainId: 1, ...ape } as const
 const [second] = moreTokenIds
@@ -62,27 +62,8 @@ DevnetTest.layer(Local, { isolate: true })("NftWallet.signMessage", (it) => {
 
   it.effect("signs when a Safe holds the NFT", () =>
     Effect.gen(function*() {
-      const { ethereum, options } = yield* local
-      const [owner] = [ethereum.accounts[1]!]
-      const safe = yield* ethereum.safeWallet({ owners: [owner], threshold: 1, autoExecute: true })
+      const { layer, safe } = yield* withSafeWallet
       yield* holdNft(safe.address)
-      // A Safe's owners sign its message, as Safe{Wallet} asks them to.
-      const wallet = createWalletClient({
-        account: safe.address,
-        chain: ethereum.chain,
-        transport: custom({
-          request: (request: { readonly method: string; readonly params?: unknown }) =>
-            request.method === "personal_sign"
-              ? owner.signTypedData({
-                domain: { chainId: 1, verifyingContract: safe.address },
-                types: { SafeMessage: [{ name: "message", type: "bytes" }] },
-                primaryType: "SafeMessage",
-                message: { message: encodeAbiParameters([{ type: "bytes32" }], [hashMessage(message)]) }
-              })
-              : safe.provider.request(request as never)
-        })
-      })
-      const layer = Awakened.layer({ ...options, wallet, storage: Plan.memoryStorage() })
 
       const isValid = yield* Effect.gen(function*() {
         const signature = yield* NftWallet.signMessage({ nft, message })

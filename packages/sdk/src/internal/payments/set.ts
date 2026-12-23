@@ -110,6 +110,7 @@ export const set = (
       const { deadline, signature } = yield* askPermission(context, {
         agentId,
         to,
+        isWallet: receiver.isWallet,
         signer: options.signer,
         wallet: planContext.signer
       })

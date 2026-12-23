@@ -4,7 +4,18 @@ import { Devnet } from "devnet/effect"
 import type { DevnetWalletOptions } from "devnet/viem"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"
-import { type Address, createWalletClient, custom, encodeFunctionData, erc20Abi, http } from "viem"
+import {
+  type Address,
+  createWalletClient,
+  custom,
+  encodeAbiParameters,
+  encodeFunctionData,
+  erc20Abi,
+  hashMessage,
+  hashTypedData,
+  type Hex,
+  http
+} from "viem"
 import { privateKeyToAccount } from "viem/accounts"
 
 import {
@@ -141,6 +152,40 @@ export const withReadyWallet = Effect.fnUntraced(function*(upgrade: "accept" | "
   const layer = Awakened.layer({ ...setup.options, wallet: client, storage: Plan.memoryStorage() })
 
   return { ...setup, layer }
+})
+
+/**
+ * A client whose account is a Safe with one owner, who signs its messages as Safe{Wallet} asks them to.
+ *
+ * @internal
+ */
+export const withSafeWallet = Effect.gen(function*() {
+  const setup = yield* local
+  const { ethereum } = setup
+  const owner = ethereum.accounts[1]!
+  const safe = yield* ethereum.safeWallet({ owners: [owner], threshold: 1, autoExecute: true })
+  const sign = (hash: Hex) =>
+    owner.signTypedData({
+      domain: { chainId: ethereum.chainId, verifyingContract: safe.address },
+      types: { SafeMessage: [{ name: "message", type: "bytes" }] },
+      primaryType: "SafeMessage",
+      message: { message: encodeAbiParameters([{ type: "bytes32" }], [hash]) }
+    })
+  const wallet = createWalletClient({
+    account: safe.address,
+    chain: ethereum.chain,
+    transport: custom({
+      request: (request: { readonly method: string; readonly params?: any }) =>
+        request.method === "personal_sign"
+          ? sign(hashMessage({ raw: request.params[0] }))
+          : request.method === "eth_signTypedData_v4"
+          ? sign(hashTypedData(JSON.parse(request.params[1])))
+          : safe.provider.request(request as never)
+    })
+  })
+  const layer = Awakened.layer({ ...setup.options, wallet, storage: Plan.memoryStorage() })
+
+  return { ...setup, safe, layer }
 })
 
 /**

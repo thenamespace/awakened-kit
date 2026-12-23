@@ -34,6 +34,7 @@ Dependencies point inward: apps depend on packages, packages never depend on app
 | `pnpm format`         | Format with dprint (`format:check` only checks)                         |
 | `pnpm test`           | Run the unit and script tests once (`test:watch` for watch mode)        |
 | `pnpm test:chain`     | Run the chain tests: real contracts on local anvil chains (`devnet`)    |
+| `pnpm test:live`      | Read real agents on the three chains. Sends nothing; not part of CI     |
 | `pnpm build`          | `tsc -b`, then each package's build                                     |
 | `pnpm circular`       | Fail on import cycles between modules                                   |
 | `pnpm test:types`     | Type tests (`packages/*/typetest/*.tst.ts`) with tstyche                |
@@ -143,6 +144,7 @@ regressions; leave what the type checker proves to `typetest/`. The landmines te
 enforced: no test doubles (use real implementations, test layers, MSW for the network), no fixed
 sleeps (`TestClock`, or await a signal), no polling races, and no retries or raised timeouts.
 
+- `test/live/` reads real agents through public servers. Run it after a change to reads, `AdapterScan` or `Agent.verify`.
 - `test/unit/` needs no chain. `test/chain/*.chain.test.ts` runs on the chains `test/devnet/index.ts` declares, and
   needs anvil 1.10.1 or later (`foundryup --install v1.10.1`).
 - The agent contracts in those chains come from Ethereum: `test/devnet/captured/`, written by `pnpm devnet:capture` and

@@ -1,0 +1,42 @@
+import { AdapterScan } from "@awakened/sdk"
+import { Agent, Awakened } from "@awakened/sdk/effect"
+import { assert, layer } from "@effect/vitest"
+import { Effect } from "effect"
+import { mainnet } from "viem/chains"
+
+// Agents people made. An agent never moves to another NFT. What their holders can change is not asserted.
+const pinky = { chainId: 1, address: "0x06012c8cf97BEaD5deAe237070F9587f8E7A266d", tokenId: 92044n } as const
+const onBase = { chainId: 8453, address: "0x28aBE9CDB6E7ef0274166d411941b3A6fE6Ac7Ee", tokenId: 375n } as const
+const onRobinhood = { chainId: 4663, address: "0xd3C8CcD8e46B4856d2135ABF4d2F5e1eCAa40935", tokenId: 1n } as const
+
+const client = Awakened.layer({ chain: mainnet, indexer: AdapterScan.make() })
+
+layer(client, { excludeTestServices: true })("Agents on the real chains", (it) => {
+  it.effect("reads the agent of a CryptoKitty", () =>
+    Effect.gen(function*() {
+      const agent = yield* Agent.get({ nft: pinky })
+
+      assert.strictEqual(agent.identity?.agentId, 57013n)
+    }))
+
+  it.effect("finds it by its ID, and by its name", () =>
+    Effect.gen(function*() {
+      const byId = yield* Agent.find({ chainId: 1, agentId: 57013n })
+      const byName = yield* Agent.find({ text: "pinky", collection: pinky })
+
+      assert.deepStrictEqual(byId.items.map(({ nft }) => nft), [pinky])
+      assert.include(byName.items.map(({ agentId }) => agentId), 57013n)
+    }))
+
+  it.effect.each([
+    { chain: "Ethereum", nft: pinky, agentId: 57013n },
+    { chain: "Base", nft: onBase, agentId: 1241291n },
+    { chain: "Robinhood", nft: onRobinhood, agentId: 28673n }
+  ])("verifies an agent on $chain", ({ agentId, nft }) =>
+    Effect.gen(function*() {
+      const verification = yield* Agent.verify({ nft, agentId })
+
+      assert.strictEqual(verification?.agentId, agentId)
+      assert.deepInclude(verification?.checks[0], { id: "identity.bound", outcome: "passed" })
+    }))
+})

@@ -221,6 +221,7 @@ const awakenings = await Event.get(awakened, { chainId: 1, fromBlock: 26_690_000
 - An event counts once 2 blocks follow it. `confirmations` changes that.
 - A failed poll goes to `onError`, and the next one reads the same blocks again. To go on after a restart, store the last
   `blockNumber` and pass the one after it as `fromBlock`.
+- `Event.get` starts at `fromBlock`. Take it from a receipt, or count back from viem's `getBlockNumber`.
 - Transfers come for an NFT and for a collection, not for a whole chain.
 - Both read logs from your RPC. Public ones limit that, so use your own for long ranges.
 

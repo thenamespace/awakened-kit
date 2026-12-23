@@ -1,0 +1,134 @@
+import * as Effect from "effect/Effect"
+import { type Address, isAddressEqual } from "viem"
+
+import * as AgentError from "../../AgentError.ts"
+import type * as Nft from "../../Nft.ts"
+import type * as NftWallet from "../../NftWallet.ts"
+import * as NftWalletError from "../../NftWalletError.ts"
+import type * as Plan from "../../Plan.ts"
+import { accountAbi, nftAbi } from "../abis.ts"
+import type { ReadError } from "../errors/fromViem.ts"
+import type { NftContext } from "../nft/reader.ts"
+import { readToken } from "../nft/token.ts"
+import { blockTimestamp, probeContract } from "../rpc/readContract.ts"
+import { isWalletCreated, readAccountToken, requireSingleOwner, walletAddress } from "./address.ts"
+import { createCall, createsWallet } from "./create.ts"
+
+/**
+ * An NFT's wallet that its sender may use now.
+ *
+ * @internal
+ */
+export interface ControlledWallet {
+  readonly address: Address
+  /** The call that creates it, when nobody did yet. */
+  readonly setup: ReadonlyArray<Plan.Call>
+}
+
+// A wallet can hold the NFT of another wallet, and so on. More levels than this are not worth the reads.
+const maxDepth = 5
+
+/**
+ * The NFTs whose holders control `account`: the one it is the wallet of, the one whose wallet holds that, and so on. None
+ * for an account that is no NFT's wallet.
+ *
+ * @internal
+ */
+export const nftsAbove = Effect.fnUntraced(function*(
+  context: NftContext,
+  account: Address
+): Effect.fn.Return<{ readonly nfts: ReadonlyArray<Nft.Nft>; readonly root: Address }, ReadError> {
+  const nfts: Array<Nft.Nft> = []
+  let root = account
+  while (nfts.length < maxDepth) {
+    const nft = yield* readAccountToken(context, root)
+    if (nft === undefined || nft.chainId !== context.nft.chainId) break
+    nfts.push(nft)
+    const holder = yield* probeContract(context.reader, {
+      address: nft.address,
+      abi: nftAbi,
+      functionName: "ownerOf",
+      args: [nft.tokenId]
+    })
+    if (holder === undefined) break
+    root = holder
+  }
+
+  return { nfts, root }
+})
+
+const validSigner = "0x523e3260"
+
+// The wallet's own rules: the holder, the holder of the NFT whose wallet holds this one, and accounts they allowed.
+const mayUse = Effect.fnUntraced(function*(
+  context: NftContext,
+  wallet: { readonly address: Address; readonly isCreated: boolean },
+  holder: Address,
+  sender: Address
+): Effect.fn.Return<boolean, ReadError> {
+  if (isAddressEqual(holder, sender)) return true
+  if (!wallet.isCreated) return isAddressEqual((yield* nftsAbove(context, holder)).root, sender)
+
+  const answer = yield* probeContract(context.reader, {
+    address: wallet.address,
+    abi: accountAbi,
+    functionName: "isValidSigner",
+    args: [sender, "0x"]
+  })
+
+  return answer === validSigner
+})
+
+/**
+ * When the wallet's lock ends, or `undefined` when it is not locked, or is a kind that has no lock.
+ *
+ * @internal
+ */
+export const readLock = Effect.fnUntraced(function*(
+  { reader }: NftContext,
+  address: Address
+): Effect.fn.Return<Date | undefined, ReadError> {
+  const [until, now] = yield* Effect.all([
+    probeContract(reader, { address, abi: accountAbi, functionName: "lockedUntil" }),
+    blockTimestamp(reader)
+  ], { concurrency: "unbounded" })
+
+  return until === undefined || until <= now ? undefined : new Date(Number(until) * 1000)
+})
+
+/**
+ * The NFT's wallet, once `sender` may send from it. Fails with `NotHolder` or `NftWalletLocked`.
+ *
+ * @internal
+ */
+export const requireWallet = Effect.fnUntraced(function*(
+  context: NftContext,
+  options: NftWallet.Selection,
+  { earlier, sender }: { readonly earlier: ReadonlyArray<Plan.Plan>; readonly sender: Address | undefined }
+): Effect.fn.Return<ControlledWallet, AgentError.AgentError | NftWalletError.NftWalletError | ReadError> {
+  const { reader } = context
+  const [token, address] = yield* Effect.all([readToken(context), walletAddress(context, options)], {
+    concurrency: "unbounded"
+  })
+  yield* requireSingleOwner(context, token)
+  const isCreated = yield* isWalletCreated(context, address)
+  const { holder } = token
+  if (sender !== undefined && holder !== null && !(yield* mayUse(context, { address, isCreated }, holder, sender))) {
+    return yield* new AgentError.AgentError({
+      reason: new AgentError.NotHolder({ sender, holder, detail: "a delegate cannot use the wallet" }),
+      ...reader.context,
+      account: sender
+    })
+  }
+
+  const until = isCreated ? yield* readLock(context, address) : undefined
+  if (until !== undefined) {
+    return yield* new NftWalletError.NftWalletError({
+      reason: new NftWalletError.NftWalletLocked({ address, until }),
+      ...reader.context,
+      contract: address
+    })
+  }
+
+  return { address, setup: isCreated || createsWallet(earlier, address) ? [] : [createCall(context, options)] }
+})

@@ -20,6 +20,7 @@ import type { IndexerError } from "./IndexerError.ts"
 import type { InputError } from "./InputError.ts"
 import * as internal from "./internal/errors/awakenedError.ts"
 import type { NameError } from "./NameError.ts"
+import type { NftWalletError } from "./NftWalletError.ts"
 import type { PlanError } from "./PlanError.ts"
 import type { WalletError } from "./WalletError.ts"
 
@@ -56,6 +57,7 @@ export type AwakenedError =
   | IndexerError
   | InputError
   | NameError
+  | NftWalletError
   | PlanError
   | WalletError
 

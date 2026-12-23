@@ -58,7 +58,23 @@ export const accountRegistryAbi = parseAbi([
 
 /** @internal */
 export const accountAbi = parseAbi([
-  "function token() view returns (uint256 chainId, address tokenContract, uint256 tokenId)"
+  "struct Operation { address to; uint256 value; bytes data; uint8 operation; }",
+  "function token() view returns (uint256 chainId, address tokenContract, uint256 tokenId)",
+  "function isValidSigner(address signer, bytes context) view returns (bytes4 magicValue)",
+  "function execute(address to, uint256 value, bytes data, uint8 operation) payable returns (bytes)",
+  "function executeBatch(Operation[] operations) payable returns (bytes[])",
+  "function lockedUntil() view returns (uint256)"
+])
+
+// How tokens of every standard move. ERC-20 shares the first two with ERC-721.
+/** @internal */
+export const tokenTransferAbi = parseAbi([
+  "function transfer(address to, uint256 value)",
+  "function transferFrom(address from, address to, uint256 tokenId)",
+  "function safeTransferFrom(address from, address to, uint256 tokenId)",
+  "function safeTransferFrom(address from, address to, uint256 tokenId, bytes data)",
+  "function safeTransferFrom(address from, address to, uint256 id, uint256 amount, bytes data)",
+  "function transfer(address to, uint256 id, uint256 amount)"
 ])
 
 /** @internal */

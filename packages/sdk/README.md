@@ -225,6 +225,25 @@ const awakenings = await Event.get(awakened, { chainId: 1, fromBlock: 26_690_000
 - Transfers come for an NFT and for a collection, not for a whole chain.
 - Both read logs from your RPC. Public ones limit that, so use your own for long ranges.
 
+## Use the NFT's wallet
+
+The NFT's wallet pays from its own balance. The holder of the NFT sends the transaction and pays the gas:
+
+```ts
+import { NftWallet, Write } from "@awakened/sdk"
+
+await Write.send(awakened, NftWallet.send({ nft, to: friend, value: 10_000_000_000_000_000n }))
+await Write.send(awakened, NftWallet.transferToken({ nft, token: usdc, to: friend, amount: 5_000_000n }))
+await Write.send(awakened, NftWallet.transferNft({ nft, item: { address: hats, tokenId: 7n }, to: friend }))
+
+const { native, tokens } = await NftWallet.getBalances(awakened, { nft, tokens: [usdc] })
+```
+
+- `NftWallet.send` takes `calls` too, for any contracts. They are one transaction with every wallet.
+- A wallet nobody created yet is created first, in the same send.
+- Who holds the NFT controls the wallet. After a sale, that is the buyer, with everything in it. A delegate cannot use it.
+- An NFT inside its own wallet is lost for good, so a transfer that does that fails with `OwnershipCycle`.
+
 ## Send writes
 
 A write does nothing until you send it. Send several together, and they share one transaction when the wallet can do
@@ -329,6 +348,9 @@ The SDK names what you do, and the standards name how. To find the function for 
 | `Metadata.set`, `get`            | ERC-8004                     | `setMetadataBatch`, `getMetadata` on the adapter                                    |
 | `NftWallet.create`, `getAddress` | ERC-6551                     | `createAccount`, `account` on the registry                                          |
 | `NftWallet.isCreated`            | ERC-6551                     | `token` on the account                                                              |
+| `NftWallet.send`                 | ERC-6551                     | `execute` on the account, `executeBatch` for several calls                          |
+| `NftWallet.transferToken`        | ERC-6551, ERC-20             | `transfer` on the token, through `execute`                                          |
+| `NftWallet.transferNft`          | ERC-6551, ERC-721, ERC-1155  | `safeTransferFrom` on the NFT, through `execute`                                    |
 | `Delegate.allow`, `remove`       | delegate.xyz v2              | `delegateERC721` on the registry                                                    |
 | `Delegate.isAllowed`             | delegate.xyz v2              | `checkDelegateForERC721` on the registry                                            |
 | `Name.set`                       | ENS, ENSIP-25                | `setText` and `setAddr` on the resolver, in a `multicall`                           |

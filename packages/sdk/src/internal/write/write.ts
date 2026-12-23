@@ -80,7 +80,7 @@ export interface Definition<A, E extends AwakenedError.AwakenedError> {
    * Explains a revert of the write's plan, in simulation or when sent, before the generic explanations: tried in
    * order, the first `Some` wins (`internal/write/explain.ts`).
    */
-  readonly explain?: ReadonlyArray<Explainer<E>> | undefined
+  readonly explain?: ReadonlyArray<Explainer<E | Write.Write.SendError>> | undefined
 }
 
 const definitions = new WeakMap<Write.Write.Any, Definition<unknown, AwakenedError.AwakenedError>>()

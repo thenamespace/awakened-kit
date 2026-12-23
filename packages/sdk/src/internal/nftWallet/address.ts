@@ -80,7 +80,12 @@ export const requireSingleOwner = (
     })
   )
 
-const contextOf = Effect.fnUntraced(function*(
+/**
+ * The context of a read about the NFT's wallet, once it can have one.
+ *
+ * @internal
+ */
+export const contextOf = Effect.fnUntraced(function*(
   awakened: Awakened.Awakened,
   options: NftWallet.Selection,
   operation: string

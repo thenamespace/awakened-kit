@@ -9,7 +9,7 @@ import {
   type Hex,
   multicall3Abi
 } from "viem"
-import { call as viemCall, getBlock, readContract as viemReadContract } from "viem/actions"
+import { call as viemCall, getBalance, getBlock, readContract as viemReadContract } from "viem/actions"
 
 import { stateOf } from "../awakened/awakened.ts"
 import { fromRead, isRevert, isUnreadable, type ReadError } from "../errors/fromViem.ts"
@@ -155,4 +155,26 @@ export const blockTimestamp = (reader: Reader): Effect.Effect<bigint, ReadError>
     try: () => getBlock(reader.client, blockOf(reader)),
     catch: (cause) => fromRead(cause, { ...reader.context, functionName: "eth_getBlockByNumber" })
   }).pipe(Effect.map((block) => block.timestamp))
+}
+
+/**
+ * What an account has of the chain's own currency.
+ *
+ * @internal
+ */
+export const nativeBalance = (reader: Reader, address: Address): Effect.Effect<bigint, ReadError> => {
+  const multicall3 = reader.client.chain?.contracts?.multicall3?.address
+  if (multicall3 !== undefined) {
+    return readContract(reader, {
+      address: multicall3,
+      abi: multicall3Abi,
+      functionName: "getEthBalance",
+      args: [address]
+    })
+  }
+
+  return Effect.tryPromise({
+    try: () => getBalance(reader.client, { address, ...blockOf(reader) }),
+    catch: (cause) => fromRead(cause, { ...reader.context, functionName: "eth_getBalance" })
+  })
 }

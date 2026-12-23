@@ -138,6 +138,12 @@ export * as NftWallet from "./NftWallet.ts"
  * @stability unstable
  * @since 0.1.0
  */
+export * as NftWalletError from "./NftWalletError.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
 export * as Payments from "./Payments.ts"
 
 /**

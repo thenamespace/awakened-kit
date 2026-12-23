@@ -1,4 +1,4 @@
-import { Agent as PromiseAgent, AgentFile, AwakenedError, Indexer } from "@awakened/sdk"
+import { Agent as PromiseAgent, AgentFile, Indexer } from "@awakened/sdk"
 import { Agent, Awakened, Identity, Name, NftWallet, Payments, Write } from "@awakened/sdk/effect"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
@@ -117,8 +117,8 @@ DevnetTest.layer(Local, { isolate: true })("Agent.getMany", (it) => {
         ["erc721", undefined, false, false]
       ])
       assert.deepStrictEqual(
-        listed.map((agent) => AwakenedError.isAwakenedError(agent) ? agent.code : agent.identity?.agentId),
-        [57013n, "TOKEN_NOT_SUPPORTED"]
+        listed.map(({ agent, error }) => [agent?.identity?.agentId, error?.code]),
+        [[57013n, undefined], [undefined, "TOKEN_NOT_SUPPORTED"]]
       )
     }))
 })

@@ -75,7 +75,13 @@ import { Agent } from "@awakened/sdk"
 const { identity, name, paymentAddress, wallet } = await Agent.get(awakened, { nft })
 ```
 
-`identity` is `null` only when the NFT has no agent for certain. If the lookup fails, the call fails.
+`identity` is `null` only when the NFT has no agent for certain. If the lookup fails, the call fails. For a list, each
+NFT has its `agent` or its `error`:
+
+```ts
+const answers = await Agent.getMany(awakened, { nfts })
+const asleep = answers.filter(({ agent }) => agent?.identity === null)
+```
 
 | Step                   | Function                   | Needs                                          |
 | ---------------------- | -------------------------- | ---------------------------------------------- |
@@ -215,7 +221,7 @@ const program = Write.send(Write.fromCalls({ calls: [{ to, data }] })).pipe(
 Each function fails with exactly the errors it can have. A read never fails with `WalletError`, and
 `Identity.get.ErrorType` from `@awakened/sdk` names what `Identity.get` can fail with. Where the two APIs differ:
 
-- `Agent.getMany` answers with a `Result` for each NFT, and never fails itself.
+- `Agent.getMany` answers with a `Result` for each NFT, where the Promise API has `{ agent, error }`.
 - An issuer is made of effects. Its own error type stays: `Name.issue` with a `Name.Issuer<ApiDown>` can fail with
   `ApiDown`.
 

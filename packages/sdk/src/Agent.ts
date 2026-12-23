@@ -143,19 +143,35 @@ export declare namespace getMany {
     /** Aborts the reads: it rejects with `signal.reason` and stops their requests. */
     readonly signal?: AbortSignal | undefined
   }
+
+  /**
+   * What `Agent.getMany` answers for one NFT: its agent, or why it could not be read. The other one is `null`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export type Answer =
+    | { readonly agent: Agent; readonly error: null }
+    | { readonly agent: null; readonly error: get.ErrorType }
 }
 
 /**
- * Reads a list of NFTs and their agents, in the list's order. An NFT that cannot be read has its error in its place, so
- * one of them never hides the others.
+ * Reads a list of NFTs and their agents, in the list's order. Each NFT has an answer of its own, with its `agent` or its
+ * `error`, so one that cannot be read never hides the others.
+ *
+ * **Gotchas**
+ *
+ * `agent` is there for an NFT without an agent too: its `identity` is `null` then. Look at `error` before you call an NFT
+ * unregistered.
  *
  * **Example** (Listing the NFTs without an agent)
  *
  * ```ts
- * import { Agent, AwakenedError } from "@awakened/sdk"
+ * import { Agent } from "@awakened/sdk"
  *
- * const agents = await Agent.getMany(awakened, { nfts })
- * const asleep = agents.filter((agent) => !AwakenedError.isAwakenedError(agent) && agent.identity === null)
+ * const answers = await Agent.getMany(awakened, { nfts })
+ * const asleep = answers.filter(({ agent }) => agent?.identity === null)
  * ```
  *
  * @stability unstable
@@ -165,5 +181,10 @@ export declare namespace getMany {
 export const getMany = (
   awakened: Awakened.Awakened,
   options: getMany.Options
-): Promise<ReadonlyArray<Agent | get.ErrorType>> =>
-  run(Effect.map(internal.getMany(awakened, options), Arr.map(Result.merge)), options)
+): Promise<ReadonlyArray<getMany.Answer>> =>
+  run(Effect.map(internal.getMany(awakened, options), Arr.map(answerOf)), options)
+
+const answerOf: (result: Result.Result<Agent, get.ErrorType>) => getMany.Answer = Result.match({
+  onFailure: (error) => ({ agent: null, error }),
+  onSuccess: (agent) => ({ agent, error: null })
+})

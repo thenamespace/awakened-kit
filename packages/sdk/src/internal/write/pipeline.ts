@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect"
 import * as Result from "effect/Result"
-import { type Account, type Address, isAddressEqual } from "viem"
+import { type Address, isAddressEqual } from "viem"
 import { waitForTransactionReceipt } from "viem/actions"
 
 import type * as Awakened from "../../Awakened.ts"
@@ -9,7 +9,6 @@ import type * as Plan from "../../Plan.ts"
 import * as PlanError from "../../PlanError.ts"
 import type * as Write from "../../Write.ts"
 import { clientOf } from "../awakened/awakened.ts"
-import { addressOf } from "../awakened/wallet.ts"
 import { fromViem } from "../errors/fromViem.ts"
 import { make as makeReader, on } from "../rpc/reader.ts"
 import { explain } from "./explain.ts"
@@ -18,17 +17,7 @@ import { context as routeContext, routeOf } from "./route.ts"
 import { sendPlan } from "./send.ts"
 import { resolveSigner } from "./signer.ts"
 import { estimatePlan, simulatePlan, type Target } from "./simulate.ts"
-import { type Input, planInput, type Prepared } from "./tuple.ts"
-
-/**
- * The options every pipeline function takes.
- *
- * @internal
- */
-export interface PlanOptions {
-  readonly account?: Account | Address | undefined
-  readonly via?: Write.Write.Via<unknown> | undefined
-}
+import { accountOf, type Input, planInput, type PlanOptions, type Prepared } from "./tuple.ts"
 
 /**
  * How `send` and `resume` send.
@@ -45,8 +34,6 @@ export interface SendOptions extends PlanOptions {
   readonly maxBundleCalls?: number | undefined
   readonly paymaster?: Write.Write.Paymaster | undefined
 }
-
-const accountOf = (awakened: Awakened.Awakened, options: PlanOptions) => addressOf(options.account) ?? awakened.account
 
 const targetOf = (awakened: Awakened.Awakened, plan: Plan.Plan, account: Address | undefined) =>
   Effect.fromResult(
@@ -72,7 +59,7 @@ export const prepare = (
   input: Input,
   options: PlanOptions
 ): Effect.Effect<Plan.Plan, AwakenedError.AwakenedError> =>
-  Effect.map(planInput(awakened, input, accountOf(awakened, options), options.via), ({ plan }) => plan)
+  Effect.map(planInput(awakened, input, options), ({ plan }) => plan)
 
 /**
  * Simulates a write or a plan without sending it. A failing step's error is explained as a send's would be.
@@ -85,7 +72,7 @@ export const simulate = Effect.fnUntraced(function*(
   options: PlanOptions
 ): Effect.fn.Return<Plan.Simulation, AwakenedError.AwakenedError> {
   const account = accountOf(awakened, options)
-  const { explanation, plan } = yield* planInput(awakened, input, account, options.via)
+  const { explanation, plan } = yield* planInput(awakened, input, options)
   const { reader, target } = yield* targetOf(awakened, plan, account ?? plan.account)
   const simulation = yield* simulatePlan(target, plan)
   const steps = yield* Effect.forEach(simulation.steps, (step) =>
@@ -107,7 +94,7 @@ export const estimateGas = Effect.fnUntraced(function*(
   options: PlanOptions
 ): Effect.fn.Return<Plan.Estimate, AwakenedError.AwakenedError> {
   const account = accountOf(awakened, options)
-  const { explanation, plan } = yield* planInput(awakened, input, account, options.via)
+  const { explanation, plan } = yield* planInput(awakened, input, options)
   const { reader, target } = yield* targetOf(awakened, plan, account ?? plan.account)
 
   return yield* estimatePlan(target, plan).pipe(
@@ -213,7 +200,7 @@ export const send = (
   options: SendOptions
 ): Effect.Effect<Write.Write.Result<unknown>, AwakenedError.AwakenedError> =>
   Effect.flatMap(
-    planInput(awakened, input, accountOf(awakened, options), options.via),
+    planInput(awakened, input, options),
     (prepared) => sendPrepared(awakened, prepared, options)
   )
 

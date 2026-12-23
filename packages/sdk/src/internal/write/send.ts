@@ -219,11 +219,21 @@ export const sendPlan = Effect.fnUntraced(
     let bundleId: string | undefined
     let previous: { readonly steps: ReadonlyArray<Plan.Step>; readonly hashes: ReadonlyArray<Hex> } | undefined
     let current: ReadonlyArray<Plan.Step> = []
+    // Neither a receipt nor a wallet's bundle status says why a transaction failed: its calls run again say it, for the
+    // write's explainers.
+    const failed = (error: AwakenedError.AwakenedError, step: Plan.Step, calls: ReadonlyArray<Plan.Call>) =>
+      Effect.flatMap(simulateStep(target, { ...step, calls }), (cause) => Effect.fail(withRevertOf(error, cause)))
     const confirmPrevious = Effect.fnUntraced(function*(confirmations: number) {
       if (previous === undefined || previous.hashes.length === 0) return undefined
 
       const { steps, hashes: last } = previous
-      const confirmed = yield* receiptsOf(transport, last, confirmations)
+      const confirmed = yield* receiptsOf(transport, last, confirmations).pipe(
+        Effect.catchReason("ChainError", "TransactionReverted", (_, error) => {
+          const step = steps.at(-1)
+
+          return step === undefined ? Effect.fail(error) : failed(error, step, step.calls.slice(-1))
+        })
+      )
       receipts.push(...confirmed)
       // A sped-up transaction lands under its replacement's hash, and the node forgets the original: saving the
       // replacement lets a resume find the step landed instead of sending it again.
@@ -273,10 +283,8 @@ export const sendPlan = Effect.fnUntraced(
       // A Safe's wallet answers `wallet_sendCalls` with the `safeTxHash` of one Safe transaction for the bundle.
       const proposal = fromBlock !== undefined && isHash(id) ? { safeTxHash: id, fromBlock } : undefined
       if (proposal !== undefined) yield* proposed(members, proposal)
-      const failed = (error: AwakenedError.AwakenedError) =>
-        Effect.flatMap(simulateStep(target, { ...first, calls }), (cause) => Effect.fail(withRevertOf(error, cause)))
       const bundle = yield* followBundle(transport, id, proposal).pipe(
-        Effect.catchReason("ChainError", "TransactionReverted", (_, error) => failed(error))
+        Effect.catchReason("ChainError", "TransactionReverted", (_, error) => failed(error, first, calls))
       )
       if (bundle === undefined) {
         return yield* failed(
@@ -284,7 +292,9 @@ export const sendPlan = Effect.fnUntraced(
             reason: new ChainError.ContractReverted({ detail: `bundle ${id} failed before any transaction landed` }),
             ...context,
             step: first.id
-          })
+          }),
+          first,
+          calls
         )
       }
 

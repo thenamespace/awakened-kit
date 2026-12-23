@@ -6,9 +6,10 @@ import {
   type ContractFunctionName,
   type ContractFunctionReturnType,
   encodeFunctionData,
-  type Hex
+  type Hex,
+  multicall3Abi
 } from "viem"
-import { call as viemCall, readContract as viemReadContract } from "viem/actions"
+import { call as viemCall, getBlock, readContract as viemReadContract } from "viem/actions"
 
 import type * as AwakenedError from "../../AwakenedError.ts"
 import { stateOf } from "../awakened/awakened.ts"
@@ -138,3 +139,21 @@ export const call = (
       }),
     catch: (cause) => new ReadFailure({ cause })
   }).pipe(Effect.map((result) => result.data))
+
+/**
+ * The timestamp of the block a read runs at, so a deadline follows chain time. With Multicall3 it joins the batch of the
+ * other reads.
+ *
+ * @internal
+ */
+export const blockTimestamp = (reader: Reader): Effect.Effect<bigint, AwakenedError.AwakenedError> => {
+  const multicall3 = reader.client.chain?.contracts?.multicall3?.address
+  if (multicall3 !== undefined) {
+    return readContract(reader, { address: multicall3, abi: multicall3Abi, functionName: "getCurrentBlockTimestamp" })
+  }
+
+  return Effect.tryPromise({
+    try: () => getBlock(reader.client, blockOf(reader)),
+    catch: (cause) => fromViem(cause, { ...reader.context, functionName: "eth_getBlockByNumber" })
+  }).pipe(Effect.map((block) => block.timestamp))
+}

@@ -4,6 +4,7 @@ import * as Order from "effect/Order"
 import { type Address, decodeEventLog, encodeEventTopics, encodeFunctionData, isAddressEqual, isHex } from "viem"
 import { getBlockNumber } from "viem/actions"
 
+import * as AgentError from "../../AgentError.ts"
 import type * as AwakenedError from "../../AwakenedError.ts"
 import * as ConfigError from "../../ConfigError.ts"
 import * as IndexerError from "../../IndexerError.ts"
@@ -70,10 +71,8 @@ const newestFirst = Order.mapInput(Order.flip(Order.BigInt), (agent: BoundAgent)
  * **Details**
  *
  * The standard is not compared. Another app can have registered the token under another one, and it is the same NFT.
- *
- * @internal
  */
-export const confirm = (
+const confirm = (
   { contracts, nft, reader }: NftContext,
   agentIds: Iterable<bigint>
 ): Effect.Effect<ReadonlyArray<BoundAgent>, AwakenedError.AwakenedError> =>
@@ -172,4 +171,24 @@ export const findAgents = Effect.fnUntraced(function*(
     : fromIndexer(context)
 
   return yield* confirm(context, agentIds)
+})
+
+/**
+ * The NFT's agent: the given one, or its newest. `undefined` when the NFT has none. A given agent of another NFT fails
+ * with `NotRegistered`.
+ *
+ * @internal
+ */
+export const findAgent = Effect.fnUntraced(function*(
+  context: NftContext,
+  given: bigint | undefined
+): Effect.fn.Return<BoundAgent | undefined, AwakenedError.AwakenedError> {
+  if (given === undefined) return (yield* findAgents(context))[0]
+
+  const [agent] = yield* confirm(context, [given])
+
+  return agent ?? (yield* new AgentError.AgentError({
+    reason: new AgentError.NotRegistered({ agentId: given }),
+    ...context.reader.context
+  }))
 })

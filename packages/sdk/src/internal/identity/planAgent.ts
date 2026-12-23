@@ -10,7 +10,7 @@ import { type NftContext, nftContext } from "../nft/reader.ts"
 import { probeContract, readContractOrUndefined } from "../rpc/readContract.ts"
 import type { Explainer } from "../write/explain.ts"
 import type { PlanContext } from "../write/write.ts"
-import { confirm, findAgents } from "./find.ts"
+import { findAgent } from "./find.ts"
 import { registrationIn } from "./register.ts"
 
 /**
@@ -57,10 +57,10 @@ export const planAgent = Effect.fnUntraced(function*(
   const registration = given === undefined ? registrationIn(earlier, nft) : undefined
   if (registration !== undefined) return { context, agentId: registration.value.agentId }
 
-  const [agent] = yield* given === undefined ? findAgents(context) : confirm(context, [given])
+  const agent = yield* findAgent(context, given)
   if (agent === undefined) {
     return yield* new AgentError.AgentError({
-      reason: new AgentError.NotRegistered({ agentId: given }),
+      reason: new AgentError.NotRegistered({}),
       ...reader.context
     })
   }

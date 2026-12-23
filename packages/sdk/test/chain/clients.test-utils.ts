@@ -191,24 +191,27 @@ export const registerElsewhere = Effect.gen(function*() {
 })
 
 /**
- * A wallet whose first approval comes too late: somebody else registers an agent while it is open. The test's account
- * holds the NFT.
+ * A browser wallet of the test's account that `event` happens in front of, once: after the wallet was asked for `method`
+ * and before it answers.
  *
  * @internal
  */
-export const overtaken = Effect.gen(function*() {
-  const setup = yield* withWallet({ atomic: true })
-  yield* holdNft(setup.account.address)
-  const run = Effect.runPromiseWith(yield* Effect.context<Effect.Services<typeof registerElsewhere>>())
-  let late = true
+export const withWalletDuring = Effect.fnUntraced(function*<E, R>(
+  method: string,
+  event: Effect.Effect<unknown, E, R>,
+  options?: DevnetWalletOptions
+) {
+  const setup = yield* withWallet(options)
+  const run = Effect.runPromiseWith(yield* Effect.context<R>())
+  let isFirst = true
   const client = createWalletClient({
     account: setup.account.address,
     chain: setup.ethereum.chain,
     transport: custom({
       request: async (request: { readonly method: string; readonly params?: unknown }) => {
-        if (late && request.method === "wallet_sendCalls") {
-          late = false
-          await run(registerElsewhere)
+        if (isFirst && request.method === method) {
+          isFirst = false
+          await run(event)
         }
 
         return setup.wallet.provider.request(request as never)

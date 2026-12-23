@@ -22,7 +22,7 @@ import {
   wrappedName
 } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { holdNft, overtaken, registerElsewhere, sent, withWallet } from "./clients.test-utils.ts"
+import { holdNft, registerElsewhere, sent, withWallet, withWalletDuring } from "./clients.test-utils.ts"
 
 const { adapter } = Deployments.ethereum.contracts
 const fileUrl = "https://example.com/momo.json"
@@ -253,14 +253,21 @@ DevnetTest.layer(Local, { isolate: true })("Identity.setFileUrl", (it) => {
       assert.deepStrictEqual(codes, ["NOT_REGISTERED", "NOT_REGISTERED", "NOT_HOLDER"])
     }))
 
-  it.effect("says so when somebody else took the expected agent ID, and changes nothing", () =>
+  it.effect("says so when somebody else took the expected agent ID, changes nothing, and works again", () =>
     Effect.gen(function*() {
-      const { layer } = yield* overtaken
-      const send = Write.send([Identity.register({ nft, fileUrl }), Identity.setFileUrl({ nft, fileUrl })])
+      const { account, layer } = yield* withWalletDuring("wallet_sendCalls", registerElsewhere, { atomic: true })
+      yield* holdNft(account.address)
+      const send = Write.send([Identity.register({ nft, fileUrl }), Identity.setFileUrl({ nft, fileUrl })]).pipe(
+        Effect.provide(layer)
+      )
 
-      const refused = yield* code(send).pipe(Effect.provide(layer))
+      const refused = yield* code(send)
+      const before = yield* Identity.get({ nft }).pipe(Effect.provide(layer))
+      const { value: [{ agentId }] } = yield* send
 
+      const after = yield* Identity.get({ nft }).pipe(Effect.provide(layer))
       assert.strictEqual(refused, "AGENT_ID_TAKEN")
-      assert.isNull(yield* Identity.get({ nft }).pipe(Effect.provide(layer)))
+      assert.isNull(before)
+      assert.strictEqual(after?.agentId, agentId)
     }))
 })

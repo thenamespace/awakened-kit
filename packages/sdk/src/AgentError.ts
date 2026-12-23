@@ -188,6 +188,53 @@ export class NoSingleOwner
 }
 
 /**
+ * The address that should receive the agent's payments did not agree to it with a valid signature. Nothing was sent.
+ *
+ * **Details**
+ *
+ * Code `SIGNATURE_REQUIRED`. Retrying fails the same way. The sender signs for its own address, and the NFT's holder for
+ * the NFT's wallet. Any other address needs `signer`. `address` is missing when the send sets several.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class SignatureRequired
+  extends Data.TaggedError("SignatureRequired")<AwakenedError.ReasonFields & { readonly address?: Address | undefined }>
+{
+  readonly code = "SIGNATURE_REQUIRED"
+  readonly isRetryable: boolean = false
+  readonly hint: string = "Pass an account that can sign for the address as `signer`."
+  override get message(): string {
+    return internal.withDetail(
+      `${this.address ?? "The payment address"} has to sign before it can receive the agent's payments`,
+      this.detail
+    )
+  }
+}
+
+/**
+ * The signature for the payment address was too old when the transaction ran: the contract takes it for 4 minutes.
+ * Nothing changed.
+ *
+ * **Details**
+ *
+ * Code `SIGNATURE_EXPIRED`. Retrying can succeed: it asks for a new signature.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class SignatureExpired extends Data.TaggedError("SignatureExpired")<AwakenedError.ReasonFields> {
+  readonly code = "SIGNATURE_EXPIRED"
+  readonly isRetryable: boolean = true
+  readonly hint: string = "Send again, and approve both prompts within 4 minutes."
+  override get message(): string {
+    return internal.withDetail("The signature for the payment address expired", this.detail)
+  }
+}
+
+/**
  * The text is not an ERC-8004 agent file: it is not JSON, or a field has the wrong type.
  *
  * **Details**
@@ -224,6 +271,8 @@ export type Reason =
   | TokenNotSupported
   | TokenNotFound
   | NoSingleOwner
+  | SignatureRequired
+  | SignatureExpired
   | FileInvalid
 
 /**

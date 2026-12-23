@@ -16,7 +16,20 @@ const operation = "NftWallet.create"
 
 const wallets = new WeakMap<Plan.Plan, Address>()
 
-const createCall = (context: NftContext, options: NftWallet.Selection): Plan.Call => ({
+/**
+ * Whether one of `plans` creates the wallet, for the writes after it in the same send.
+ *
+ * @internal
+ */
+export const createsWallet = (plans: ReadonlyArray<Plan.Plan>, address: Address): boolean =>
+  plans.some((plan) => wallets.get(plan) === address)
+
+/**
+ * The call that creates the NFT's wallet. On a wallet that exists it changes nothing.
+ *
+ * @internal
+ */
+export const createCall = (context: NftContext, options: NftWallet.Selection): Plan.Call => ({
   to: context.contracts.accountRegistry,
   data: encodeFunctionData({
     abi: accountRegistryAbi,

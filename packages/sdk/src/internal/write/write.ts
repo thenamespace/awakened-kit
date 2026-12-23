@@ -10,6 +10,7 @@ import type * as Plan from "../../Plan.ts"
 import type * as Write from "../../Write.ts"
 import type { Reader } from "../rpc/reader.ts"
 import type { Explainer } from "./explain.ts"
+import type { Signer } from "./signer.ts"
 
 // The public interface declares the same key (`Write.ts`).
 const TypeId = "~@awakened/sdk/Write" as const
@@ -28,6 +29,8 @@ export interface PlanContext {
    * `account`. The route is asked only when a planner asks, and once per chain and send.
    */
   readonly sender: (chainId: number) => Effect.Effect<Address | undefined, AwakenedError.AwakenedError>
+  /** The wallet that sends, switched to a chain, for a write that needs a signature first. Planning then opens it. */
+  readonly signer: (chainId: number) => Effect.Effect<Signer, AwakenedError.AwakenedError>
   /** Whether a route sends the plan's steps: steps the signer must send itself need `from: "signer"`. */
   readonly routed: boolean
   /** Reads on the client's main chain at its latest block. `on(reader, chainId)` reads another. */

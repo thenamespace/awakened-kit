@@ -29,7 +29,7 @@
   },
   "The whole package without wagmi": {
     "source": "export * from \"@awakened/sdk\"",
-    "bytes": 69500,
+    "bytes": 72000,
     "forbidden": [
       "wagmi",
       "wagmi/actions",

@@ -1,23 +1,43 @@
 import * as Cache from "effect/Cache"
 import * as Effect from "effect/Effect"
-import type { Address } from "viem"
+import type { Account, Address } from "viem"
 
 import type * as Awakened from "../../Awakened.ts"
 import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as Plan from "../../Plan.ts"
 import * as PlanError from "../../PlanError.ts"
 import type * as Write from "../../Write.ts"
+import { addressOf } from "../awakened/wallet.ts"
 import { merge } from "../plan/plan.ts"
 import { isPlan } from "../plan/schema.ts"
 import { make as makeReader } from "../rpc/reader.ts"
 import type { Explanation } from "./explain.ts"
 import { context as routeContext, routeOf } from "./route.ts"
+import { resolveSigner } from "./signer.ts"
 import { type Confirmed, definitionOf } from "./write.ts"
 
 /**
  * What the pipeline takes: a write, writes to send as one plan, or a plan prepared before.
  */
 export type Input = Write.Write.Any | Plan.Plan | ReadonlyArray<Write.Write.Any>
+
+/**
+ * The options every pipeline function takes.
+ *
+ * @internal
+ */
+export interface PlanOptions {
+  readonly account?: Account | Address | undefined
+  readonly via?: Write.Write.Via<unknown> | undefined
+}
+
+/**
+ * The account a plan is prepared for: the call's, then the client's.
+ *
+ * @internal
+ */
+export const accountOf = (awakened: Awakened.Awakened, options: PlanOptions): Address | undefined =>
+  addressOf(options.account) ?? awakened.account
 
 /**
  * A plan ready to simulate or send, the value its writes return, and how its reverts are explained.
@@ -35,7 +55,7 @@ export interface Prepared {
 }
 
 /**
- * Plans the input for `account`, through `via` when given. A tuple runs every planner in order, each with the
+ * Plans the input for `options.account`, through `options.via` when given. A tuple runs every planner in order, each with the
  * plans before it, then merges the plans (`Plan.merge`), and its value is the tuple of each write's value. A plan is taken as
  * it is.
  *
@@ -49,11 +69,12 @@ export interface Prepared {
 export const planInput = Effect.fnUntraced(function*(
   awakened: Awakened.Awakened,
   input: Input,
-  account: Address | undefined,
-  via: Write.Write.Via<unknown> | undefined
+  options: PlanOptions
 ): Effect.fn.Return<Prepared, AwakenedError.AwakenedError> {
   if (isPlan(input)) return { plan: input, value: undefined, explanation: { explainers: [] } }
 
+  const { via } = options
+  const account = accountOf(awakened, options)
   const tuple = Array.isArray(input)
   const writes: ReadonlyArray<Write.Write.Any> = tuple ? input : [input]
   const definitions = writes.map(definitionOf)
@@ -70,7 +91,14 @@ export const planInput = Effect.fnUntraced(function*(
   })
   const routedSender = (chainId: number) => Cache.get(senders, chainId)
 
-  const context = { awakened, account, sender: routedSender, routed: route?.send !== undefined, reader }
+  const context = {
+    awakened,
+    account,
+    sender: routedSender,
+    signer: (chainId: number) => resolveSigner(awakened, chainId, options.account),
+    routed: route?.send !== undefined,
+    reader
+  }
   const plans: Array<Plan.Plan> = []
   for (const definition of definitions) plans.push(yield* definition.plan({ ...context, earlier: [...plans] }))
   const [first, ...rest] = plans

@@ -36,6 +36,31 @@ export class InvalidNft extends Data.TaggedError("InvalidNft")<
 }
 
 /**
+ * The value is not an ERC-7930 interoperable address the SDK can encode or decode.
+ *
+ * **Details**
+ *
+ * Code `INVALID_INTEROP_ADDRESS`. Retrying fails the same way.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class InvalidInteropAddress
+  extends Data.TaggedError("InvalidInteropAddress")<AwakenedError.ReasonFields & { readonly input: unknown }>
+{
+  readonly code = "INVALID_INTEROP_ADDRESS"
+  readonly isRetryable: boolean = false
+  readonly hint: string = "Pass ERC-7930 bytes, such as `0x00010000010114` followed by a 20-byte address."
+  override get message(): string {
+    return internal.withDetail(
+      `${internal.describeInput(this.input)} is not a valid ERC-7930 interoperable address`,
+      this.detail
+    )
+  }
+}
+
+/**
  * An argument other than an NFT is malformed, such as an unknown step id.
  *
  * **Details**
@@ -66,6 +91,7 @@ export class InvalidArgument extends Data.TaggedError("InvalidArgument")<
  */
 export type Reason =
   | InvalidNft
+  | InvalidInteropAddress
   | InvalidArgument
 
 /**

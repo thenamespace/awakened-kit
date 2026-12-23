@@ -48,6 +48,12 @@ export * as InputError from "./InputError.ts"
  * @stability unstable
  * @since 0.1.0
  */
+export * as InteropAddress from "./InteropAddress.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
 export * as Nft from "./Nft.ts"
 
 /**

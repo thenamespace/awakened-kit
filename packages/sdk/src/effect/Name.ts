@@ -45,6 +45,15 @@ export type Availability = Root.Availability
 export type Records = Root.Records
 
 /**
+ * What an app can add to a name's records; see `Name.Additions` in the Promise API.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type Additions = Root.Additions
+
+/**
  * What an issuer gets when it should issue a name; see `Name.Request` in the Promise API.
  *
  * @stability unstable

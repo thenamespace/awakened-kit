@@ -19,6 +19,7 @@ Initial release.
 - `Reputation` gives and reads feedback in ERC-8004's registry, the same way.
 - `Validation` reads the checks of an agent in an ERC-8004 validation registry, and answers one as its validator.
 - `@awakened-fun/sdk/Risk` reads the risk score of an agent from a provider you choose (ERC-8126).
+- `Endpoints` says where an agent can be reached, in its file and on its name, and asks a domain whether it knows the agent.
 - `Agent.find` and `Agent.findAll` search agents by holder, collection, words or ID. `AdapterScan` is the ready indexer,
   and `Indexer` makes one of your own.
 - `Event.get` and `Event.watch` report what happens to agents: a registration, a new file, payment address, value or

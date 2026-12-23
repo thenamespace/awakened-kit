@@ -155,6 +155,29 @@ write like the others, a transaction on Ethereum that waits for `Write.send`:
 await Write.send(awakened, Name.set({ nft, name: "momo.eth" }))
 ```
 
+### Where to reach it
+
+An agent can have an MCP server, an A2A agent card and a web page. Say so in its file and on its name:
+
+```ts
+import { AgentFile, Endpoints } from "@awakened-fun/sdk"
+
+const endpoints = { mcp: "https://momo.example/mcp", web: "https://momo.example" }
+
+AgentFile.make({ name, description, image, services: Endpoints.toServicesUnsafe(endpoints) })
+await Write.send(awakened, Name.set({ nft, name: "momo.eth", endpoints, context: "Ask me about chess." }))
+```
+
+`Name.issue` takes both too. To find those of any agent:
+
+```ts
+const published = await Endpoints.get(awakened, { nft })
+const isKnown = await Endpoints.check(awakened, { nft, url: "https://momo.example/mcp" })
+```
+
+`check` asks the domain: `true` when it names the agent, `false` when it names others, `null` when it does not say. Serve the
+agent's file at `/.well-known/agent-registration.json` too, and yours says yes.
+
 ## Find agents
 
 ```ts
@@ -582,6 +605,8 @@ The SDK names what you do, and the standards name how. To find the function for 
 | `NftWalletAccess.allow`, `remove`, `isAllowed`, `getAll`       | None, Tokenbound's own       | `setPermissions`, `permissions` on the account, and its `PermissionUpdated` events                     |
 | `Budget.isSupported`, `request`                                | ERC-7715                     | none: the wallet's `wallet_requestExecutionPermissions`                                                |
 | `Budget.spend`                                                 | ERC-7710, ERC-20             | `redeemDelegations` on the wallet's delegation manager, with a `transfer`                              |
+| `Endpoints.get`                                                | ERC-8004, ENSIP-26           | `tokenURI` on the adapter, and the `agent-endpoint[…]` and `agent-context` text records                |
+| `Endpoints.check`                                              | ERC-8004                     | none: the domain's `/.well-known/agent-registration.json`                                              |
 | `Claim.make`                                                   | None, the adapter's own      | `counterfactualRegister` on the adapter                                                                |
 
 ## License

@@ -21,7 +21,7 @@ const operation = "Name.issue"
 /** @internal */
 export const issue = Effect.fn("Name.issue")(function*<E>(
   awakened: Awakened.Awakened,
-  options: {
+  options: Name.Additions & {
     readonly nft: Nft.Nft
     readonly issuer: EffectName.Issuer<E>
     readonly label: string
@@ -38,7 +38,9 @@ export const issue = Effect.fn("Name.issue")(function*<E>(
     label,
     nft: { chainId: nft.chainId, address: nft.address, tokenId: `${nft.tokenId}` },
     agentId: `${agent.agentId}`,
-    records: yield* recordsOf(context, agent)
+    ...(options.endpoints === undefined ? {} : { endpoints: options.endpoints }),
+    ...(options.context === undefined ? {} : { context: options.context }),
+    records: yield* recordsOf(context, agent, options)
   }
   const signed = Effect.gen(function*() {
     const signer = yield* resolveSigner(awakened, nft.chainId, options.account)

@@ -13,6 +13,7 @@ import { readToken } from "../nft/token.ts"
 import { walletAddress } from "../nftWallet/address.ts"
 import { currentBlock } from "../rpc/block.ts"
 import { check, failed, passed, skipped, verdictOf } from "./check.ts"
+import { endpointCheck } from "./endpoint.ts"
 import { fileCheck, registrationCheck, uniqueCheck } from "./identity.ts"
 import { accessCheck, paymentsCheck, walletCheck } from "./money.ts"
 import { nameChecks } from "./name.ts"
@@ -26,7 +27,8 @@ const others: ReadonlyArray<Verification.CheckId> = [
   "name.record",
   "name.address",
   "name.claimed",
-  "payments.address"
+  "payments.address",
+  "endpoint.domain"
 ]
 
 /** @internal */
@@ -76,9 +78,10 @@ export const verify = Effect.fn("Agent.verify")(function*(
     return answer([binding, ...yield* Effect.forEach(others, (id) => check(id, skip))])
   }
 
+  const fileUrl = yield* Effect.cached(readFileUrl(context, agentId))
   const file = yield* Effect.cached(
     Effect.flatMap(
-      readFileUrl(context, agentId),
+      fileUrl,
       (url) => url.trim() === "" ? Effect.succeed(null) : loadFile(awakened, url, reader.context)
     )
   )
@@ -95,7 +98,8 @@ export const verify = Effect.fn("Agent.verify")(function*(
         walletCheck(context, wallet),
         accessCheck(context, wallet),
         ...nameChecks(context, { agentId, given, file, wallet }),
-        paymentsCheck(context, agentId, holder, wallet)
+        paymentsCheck(context, agentId, holder, wallet),
+        endpointCheck(context, agentId, fileUrl, file)
       ], { concurrency: "unbounded" }),
       binding
     )

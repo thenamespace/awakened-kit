@@ -68,6 +68,8 @@ export type Outcome = "passed" | "failed" | "warning" | "skipped" | "unknown"
  * - `"name.claimed"`: the agent's file has the name `Agent.verify` was given.
  * - `"payments.address"`: the agent is paid at its holder's address or the NFT's wallet (ERC-8004 `getAgentWallet`). After
  *   a sale it can still be the seller's.
+ * - `"endpoint.domain"`: the domains in the file's endpoints name this agent too (ERC-8004). It is `"skipped"` when a domain
+ *   does not say which agents it has, because the standard does not ask it to.
  *
  * @stability unstable
  * @category models
@@ -84,6 +86,7 @@ export type CheckId =
   | "name.address"
   | "name.claimed"
   | "payments.address"
+  | "endpoint.domain"
 
 /**
  * One check and how it ended.

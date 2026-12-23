@@ -124,7 +124,7 @@ export const set = (options: Name.set.Options): Write.Write<void, Name.set.Error
       const { reader } = context
       const name = yield* checkName(options.name, reader.context)
       const agent = yield* requireAgent(context, options.agentId)
-      const wanted = yield* recordsOf(context, agent, earlier)
+      const wanted = yield* recordsOf(context, agent, options, earlier)
       const ens = yield* Effect.fromResult(ensContext(context))
       const resolver = yield* resolverOf(ens, name)
       const { kept, records } = options.replace === true

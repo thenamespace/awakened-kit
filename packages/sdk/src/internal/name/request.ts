@@ -29,18 +29,34 @@ const decode = Schema.decodeUnknownResult(Schema.Struct({
   label: Schema.String,
   nft: Schema.Struct({ chainId: Schema.Number, address: AddressText, tokenId: Digits }),
   agentId: Digits,
+  endpoints: Schema.optional(
+    Schema.Struct({
+      mcp: Schema.optional(Schema.String),
+      a2a: Schema.optional(Schema.String),
+      web: Schema.optional(Schema.String)
+    })
+  ),
+  context: Schema.optional(Schema.String),
   signature: Schema.optional(Schema.Struct({ account: AddressText, expiresAt: Schema.Number, value: Hex }))
 }))
 
 // The wallet shows this text, so it says what it allows.
-const messageOf = (request: Pick<Name.Request, "label" | "nft" | "agentId">, expiresAt: number): string =>
-  [
+const messageOf = (request: Omit<Name.Request, "records" | "signature">, expiresAt: number): string => {
+  const { context, endpoints = {} } = request
+
+  return [
     `Give my agent the name "${request.label}".`,
     "",
     `NFT: eip155:${request.nft.chainId}:${request.nft.address.toLowerCase()} #${request.nft.tokenId}`,
     `Agent: ${request.agentId}`,
+    ...(endpoints.mcp === undefined ? [] : [`MCP: ${endpoints.mcp}`]),
+    ...(endpoints.a2a === undefined ? [] : [`A2A: ${endpoints.a2a}`]),
+    ...(endpoints.web === undefined ? [] : [`Web: ${endpoints.web}`]),
+    // As JSON, so its lines cannot pass for others.
+    ...(context === undefined ? [] : [`Context: ${JSON.stringify(context)}`]),
     `Expires: ${new Date(expiresAt * 1000).toISOString()}`
   ].join("\n")
+}
 
 /**
  * The request with the sender's signature.
@@ -121,6 +137,6 @@ export const checkRequest = Effect.fn("Name.checkRequest")(function*(
     agentId: agent.agentId,
     label,
     account,
-    records: yield* recordsOf(context, agent)
+    records: yield* recordsOf(context, agent, request)
   }
 })

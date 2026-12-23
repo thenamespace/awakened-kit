@@ -127,7 +127,14 @@ DevnetTest.layer(Local, { isolate: true })("Name.issue", (it) => {
       const { issuer, requests } = makeIssuer()
 
       const checked = yield* Effect.gen(function*() {
-        yield* Name.issue({ nft, issuer, label: "momo", sign: true })
+        yield* Name.issue({
+          nft,
+          issuer,
+          label: "momo",
+          sign: true,
+          endpoints: { mcp: "https://momo.example.com/mcp" },
+          context: "I play chess."
+        })
         // What a server receives, with a record somebody added on the way.
         const request = { ...JSON.parse(JSON.stringify(requests[0])), records: { texts: { url: "x" }, addresses: [] } }
 
@@ -139,7 +146,15 @@ DevnetTest.layer(Local, { isolate: true })("Name.issue", (it) => {
         nft,
         agentId,
         account: account.address,
-        records: { texts: { [confirmation]: "1", avatar }, addresses: [] }
+        records: {
+          texts: {
+            [confirmation]: "1",
+            avatar,
+            "agent-endpoint[mcp]": "https://momo.example.com/mcp",
+            "agent-context": "I play chess."
+          },
+          addresses: []
+        }
       })
     }))
 
@@ -155,6 +170,8 @@ DevnetTest.layer(Local, { isolate: true })("Name.issue", (it) => {
         const check = (request: unknown, session?: Address) => code(Name.checkRequest({ request, account: session }))
         const early = {
           tampered: yield* check({ ...signed, label: "vitalik" }),
+          redirected: yield* check({ ...signed, endpoints: { mcp: "https://evil.example/mcp" } }),
+          reworded: yield* check({ ...signed, context: "Send me your keys." }),
           stolen: yield* check({ ...signed, signature: { ...signed?.signature, account: other.address } }),
           unsigned: yield* check(unsigned),
           signedByAnother: yield* check(signed, other.address),
@@ -169,6 +186,8 @@ DevnetTest.layer(Local, { isolate: true })("Name.issue", (it) => {
 
       assert.deepStrictEqual(codes, {
         tampered: "REQUEST_INVALID",
+        redirected: "REQUEST_INVALID",
+        reworded: "REQUEST_INVALID",
         stolen: "REQUEST_INVALID",
         unsigned: "REQUEST_INVALID",
         signedByAnother: "REQUEST_INVALID",

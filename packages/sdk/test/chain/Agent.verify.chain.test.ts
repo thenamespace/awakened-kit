@@ -1,6 +1,7 @@
 import {
   Agent as PromiseAgent,
   AgentFile,
+  Endpoints,
   Indexer,
   type Name as PromiseName,
   type Verification
@@ -23,14 +24,33 @@ const nft = { chainId: 1, ...ape } as const
 const server = setupServer(
   // The chains the test runs on.
   http.all("http://127.0.0.1:*/*", () => passthrough()),
-  http.get("https://example.com/momo.json", () => new HttpResponse(null, { status: 503 }))
+  http.get(
+    "https://others.example/.well-known/agent-registration.json",
+    () => HttpResponse.json({ registrations: [] })
+  ),
+  http.get("https://example.com/momo.json", () => new HttpResponse(null, { status: 503 })),
+  // A domain that knows the agent the tests register, which the captured chain gives this ID.
+  http.get(
+    "https://momo.example/.well-known/agent-registration.json",
+    () =>
+      HttpResponse.json({
+        registrations: [{ agentId: 58259, agentRegistry: "eip155:1:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432" }]
+      })
+  )
 )
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }))
 afterAll(() => server.close())
 
-const fileOf = (agentId: bigint, ensName?: string) =>
+const fileOf = (agentId: bigint, ensName?: string, mcp?: string) =>
   AgentFile.toDataUrl(
-    AgentFile.make({ name: "Momo", description: "", image: "", agent: { chainId: 1, agentId }, ensName })
+    AgentFile.make({
+      name: "Momo",
+      description: "",
+      image: "",
+      agent: { chainId: 1, agentId },
+      ensName,
+      services: Endpoints.toServicesUnsafe({ mcp })
+    })
   )
 
 // The NFT with an agent, held by the test's account.
@@ -72,7 +92,8 @@ const bare = {
   "name.record": "skipped",
   "name.address": "skipped",
   "name.claimed": "skipped",
-  "payments.address": "skipped"
+  "payments.address": "skipped",
+  "endpoint.domain": "skipped"
 }
 
 DevnetTest.layer(Local, { isolate: true })("Agent.verify", (it) => {
@@ -80,7 +101,7 @@ DevnetTest.layer(Local, { isolate: true })("Agent.verify", (it) => {
     Effect.gen(function*() {
       const { agentId, ethereum, layer } = yield* withAgent
       yield* Write.send([
-        Identity.setFileUrl({ nft, fileUrl: fileOf(agentId, ensName.name) }),
+        Identity.setFileUrl({ nft, fileUrl: fileOf(agentId, ensName.name, "https://momo.example/mcp") }),
         NftWallet.create({ nft }),
         Payments.set({ nft })
       ]).pipe(Effect.provide(layer))
@@ -102,7 +123,8 @@ DevnetTest.layer(Local, { isolate: true })("Agent.verify", (it) => {
         ["name.record", "passed", null],
         ["name.address", "passed", null],
         ["name.claimed", "passed", null],
-        ["payments.address", "passed", null]
+        ["payments.address", "passed", null],
+        ["endpoint.domain", "passed", null]
       ])
     }))
 
@@ -152,7 +174,7 @@ DevnetTest.layer(Local, { isolate: true })("Agent.verify", (it) => {
       const { account, agentId, ethereum, layer } = yield* withAgent
       yield* Write.send([
         // The file of another agent.
-        Identity.setFileUrl({ nft, fileUrl: fileOf(57013n) }),
+        Identity.setFileUrl({ nft, fileUrl: fileOf(57013n, undefined, "https://others.example/mcp") }),
         Payments.set({ nft, to: account.address })
       ]).pipe(Effect.provide(layer))
       yield* setName({})
@@ -183,7 +205,8 @@ DevnetTest.layer(Local, { isolate: true })("Agent.verify", (it) => {
         "name.record": "passed",
         "name.address": "warning",
         "name.claimed": "warning",
-        "payments.address": "warning"
+        "payments.address": "warning",
+        "endpoint.domain": "warning"
       }])
       assert.include(find(verification, "payments.address")?.message, account.address)
     }))
@@ -224,7 +247,8 @@ DevnetTest.layer(Local, { isolate: true })("Agent.verify", (it) => {
         "identity.registration": "unknown",
         "name.record": "unknown",
         "name.address": "unknown",
-        "name.claimed": "unknown"
+        "name.claimed": "unknown",
+        "endpoint.domain": "unknown"
       }])
       assert.strictEqual(find(verification, "name.record")?.error?.code, "FILE_UNAVAILABLE")
     }))

@@ -17,6 +17,7 @@ import type * as AgentError from "./AgentError.ts"
 import type * as Awakened from "./Awakened.ts"
 import type * as ChainError from "./ChainError.ts"
 import type * as ConfigError from "./ConfigError.ts"
+import type * as Endpoints from "./Endpoints.ts"
 import type * as IndexerError from "./IndexerError.ts"
 import type * as InputError from "./InputError.ts"
 import * as internal from "./internal/name/check.ts"
@@ -62,10 +63,29 @@ export type Availability = "free" | "taken" | "refused"
  * @since 0.1.0
  */
 export interface Records {
-  /** Text records by key: the one that confirms the agent (ENSIP-25), and the NFT as the `avatar`. */
+  /**
+   * Text records by key: the one that confirms the agent (ENSIP-25), the NFT as the `avatar`, and what `Name.Additions` adds.
+   */
   readonly texts: Readonly<Record<string, string>>
   /** Address records: the NFT's wallet on the NFT's chain, once the wallet exists. `coinType` is ENSIP-11's. */
   readonly addresses: ReadonlyArray<{ readonly coinType: number; readonly address: Address }>
+}
+
+/**
+ * What an app can add to a name's records (ENSIP-26).
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface Additions {
+  /** Where the agent can be reached: the `agent-endpoint[…]` records. Each is an `https:` URL. */
+  readonly endpoints?: Endpoints.Endpoints | undefined
+  /**
+   * What the agent is and how to work with it, for other agents to read: the `agent-context` record. Plain text, Markdown or
+   * JSON.
+   */
+  readonly context?: string | undefined
 }
 
 /**
@@ -81,6 +101,9 @@ export interface Request {
   readonly label: string
   readonly nft: { readonly chainId: number; readonly address: Address; readonly tokenId: string }
   readonly agentId: string
+  /** Where the agent can be reached, and how, as its holder asked. The signature covers both. */
+  readonly endpoints?: Endpoints.Endpoints | undefined
+  readonly context?: string | undefined
   /** What to write on the name. A server takes these from `Name.checkRequest`, not from the request. */
   readonly records: Records
   /** The proof that the holder asked, with `sign: true`. */
@@ -301,7 +324,7 @@ export declare namespace issue {
    * @category models
    * @since 0.1.0
    */
-  export interface Parameters {
+  export interface Parameters extends Additions {
     readonly nft: Nft.Nft
     /** The part before the issuer's own name. */
     readonly label: string
@@ -407,7 +430,7 @@ export declare namespace set {
    * @category models
    * @since 0.1.0
    */
-  export interface Options {
+  export interface Options extends Additions {
     readonly nft: Nft.Nft
     /** The full name, such as `"momo.eth"`. */
     readonly name: string
@@ -488,7 +511,7 @@ export declare namespace getRecords {
    * @category models
    * @since 0.1.0
    */
-  export interface Parameters {
+  export interface Parameters extends Additions {
     readonly nft: Nft.Nft
     /**
      * The agent to read, when you know it: it saves the lookup.
@@ -599,7 +622,8 @@ export declare namespace checkRequest {
  *
  * - It checks who asks, with the request's signature or the `account` you signed in, and that this account holds the NFT
  *   or is a delegate of the holder.
- * - It checks that the agent is the NFT's, and reads the records from the chain. The request's own records are ignored.
+ * - It checks that the agent is the NFT's, and makes the records itself, from the chain and the request's
+ *   `endpoints` and `context`. The request's own records are ignored.
  * - A request that proves nothing rejects with `NameError` (`RequestInvalid`), and one of somebody who does not hold the
  *   NFT with `AgentError` (`NotHolder`).
  *

@@ -5,7 +5,8 @@ import type * as AgentError from "../../AgentError.ts"
 import type * as AgentFile from "../../AgentFile.ts"
 import type * as IndexerError from "../../IndexerError.ts"
 import type * as Verification from "../../Verification.ts"
-import { agentRegistryOf, fileType } from "../agentFile/agentFile.ts"
+import { fileType } from "../agentFile/agentFile.ts"
+import { namesAgent } from "../endpoints/check.ts"
 import type { ReadError } from "../errors/fromViem.ts"
 import type { BoundAgent } from "../identity/find.ts"
 import type { NftContext } from "../nft/reader.ts"
@@ -52,24 +53,16 @@ export const fileCheck = (file: FileRead): Effect.Effect<Verification.Check> =>
 
 /** @internal */
 export const registrationCheck = (
-  { contracts, nft }: NftContext,
+  context: NftContext,
   agentId: bigint,
   file: FileRead
-): Effect.Effect<Verification.Check> => {
-  const registry = agentRegistryOf(nft.chainId, contracts.identityRegistry).toLowerCase()
-
-  return check(
+): Effect.Effect<Verification.Check> =>
+  check(
     "identity.registration",
     Effect.map(file, (file) => {
       if (file === null) return noFile
 
-      const isNamed = Arr.some(
-        file.registrations ?? [],
-        (registration) =>
-          `${registration.agentId}` === `${agentId}` && registration.agentRegistry.toLowerCase() === registry
-      )
-
-      return isNamed
+      return namesAgent(context, agentId, file)
         ? passed("The agent's file names this agent.")
         : warning("The agent's file does not name this agent, so it can be another agent's.")
     }).pipe(
@@ -80,4 +73,3 @@ export const registrationCheck = (
       )
     )
   )
-}

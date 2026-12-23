@@ -2,9 +2,11 @@ import * as Effect from "effect/Effect"
 import * as Result from "effect/Result"
 
 import type * as Awakened from "../../Awakened.ts"
+import type * as InputError from "../../InputError.ts"
 import type * as Name from "../../Name.ts"
 import type * as Nft from "../../Nft.ts"
 import type * as Plan from "../../Plan.ts"
+import { textsOf } from "../endpoints/endpoints.ts"
 import type { ReadError } from "../errors/fromViem.ts"
 import { type BoundAgent, requireAgent } from "../identity/find.ts"
 import { encode } from "../interopAddress/interopAddress.ts"
@@ -48,16 +50,18 @@ const avatarOf = (nft: Nft.Nft, standard: number): string | undefined => {
 export const recordsOf = Effect.fnUntraced(function*(
   context: NftContext,
   { agentId, standard }: BoundAgent,
+  given: Name.Additions,
   earlier: ReadonlyArray<Plan.Plan> = []
-): Effect.fn.Return<Name.Records, ReadError> {
+): Effect.fn.Return<Name.Records, InputError.InputError | ReadError> {
   const { nft } = context
+  const texts = yield* Effect.fromResult(textsOf(given, context.reader.context))
   const wallet = yield* walletAddress(context, { nft })
   // A token with many holders has no wallet, whoever created an account at its address.
   const hasWallet = standard === 0 && (createsWallet(earlier, wallet) || (yield* isWalletCreated(context, wallet)))
   const avatar = avatarOf(nft, standard)
 
   return {
-    texts: { [confirmationKey(context, agentId)]: "1", ...(avatar === undefined ? {} : { avatar }) },
+    texts: { [confirmationKey(context, agentId)]: "1", ...(avatar === undefined ? {} : { avatar }), ...texts },
     addresses: hasWallet ? [{ coinType: coinTypeOf(nft.chainId), address: wallet }] : []
   }
 })
@@ -69,5 +73,5 @@ export const getRecords = Effect.fn("Name.getRecords")(function*(
 ): Effect.fn.Return<Name.Records, Name.getRecords.ErrorType> {
   const context = yield* nftContext(awakened, options.nft, { operation: "Name.getRecords" })
 
-  return yield* recordsOf(context, yield* requireAgent(context, options.agentId))
+  return yield* recordsOf(context, yield* requireAgent(context, options.agentId), options)
 })

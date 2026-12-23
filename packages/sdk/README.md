@@ -2,8 +2,22 @@
 
 Turn an NFT you already own into an onchain agent.
 
-The SDK is in development and not on npm yet. Today it makes a client and sends any contract calls with it. The
-functions that make and manage agents come next, on top of these.
+The SDK is in development and not on npm yet.
+
+```ts
+import { Identity, NftWallet, Payments, Write } from "@awakened/sdk"
+
+const nft = { chainId: 1, address: "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D", tokenId: 2222n } as const
+
+const { value: [{ agentId }, wallet] } = await Write.send(awakened, [
+  Identity.register({ nft, fileUrl: "https://example.com/agents/2222.json" }),
+  NftWallet.create({ nft }),
+  Payments.set({ nft })
+])
+```
+
+The NFT now has an agent ID (ERC-8004, bound to the NFT by ERC-8217), a wallet of its own (ERC-6551), and gets paid into
+it. With a wallet that batches, the holder signs once and approves once.
 
 ## Install
 
@@ -18,14 +32,15 @@ pnpm add @awakened/sdk effect viem
 From viem transports, with a wallet for writes:
 
 ```ts
-import { Awakened } from "@awakened/sdk"
+import { AdapterScan, Awakened } from "@awakened/sdk"
 import { http } from "viem"
 import { base, mainnet } from "viem/chains"
 
 const awakened = Awakened.make({
   chain: mainnet,
   transports: { [mainnet.id]: http(mainnetUrl), [base.id]: http(baseUrl) },
-  wallet: walletClient
+  wallet: walletClient,
+  indexer: AdapterScan.make()
 })
 ```
 
@@ -46,6 +61,92 @@ const awakened = fromConfig(wagmiConfig)
 One client works on every chain. It knows the agent contracts on Ethereum, Base and Robinhood Chain; pass `deployments`
 for another chain or a devnet. A chain without a transport uses its public RPC, which is rate limited, so pass
 `transports` in production.
+
+The `indexer` finds the agents an NFT already has. Without one, the SDK reads the adapter's whole event history, which
+many public RPCs refuse.
+
+## Awaken an NFT
+
+Start by asking what the NFT has:
+
+```ts
+import { Agent } from "@awakened/sdk"
+
+const { identity, name, paymentAddress, wallet } = await Agent.get(awakened, { nft })
+```
+
+`identity` is `null` only when the NFT has no agent for certain. If the lookup fails, the call fails.
+
+| Step                   | Function                   | Needs                                          |
+| ---------------------- | -------------------------- | ---------------------------------------------- |
+| Give it an ID          | `Identity.register`        | The NFT's holder, or a helper                  |
+| Create its wallet      | `NftWallet.create`         | Nothing. Anybody can pay for it                |
+| Get paid               | `Payments.set`             | An agent. The receiving address signs for free |
+| Name it                | `Name.issue` or `Name.set` | An agent                                       |
+| Store values onchain   | `Metadata.set`             | An agent                                       |
+| Let a server manage it | `Helper.allow`             | The NFT's holder                               |
+
+- **The link is permanent.** The agent moves with the NFT when it is sold, and nobody can remove it. So
+  `Identity.register` refuses an NFT that has an agent, and fails when it cannot find out.
+- Whoever holds the NFT manages the agent. An ERC-1155 or ERC-6909 token can have many holders: any of them manages the
+  agent, and it gets no wallet and no helpers.
+- A CryptoPunk is no ERC-721 token. Wrap it first.
+- After a sale, the payment address stays. The NFT's own wallet goes to the new holder with the NFT. Any other address is
+  still the old holder's, so send `Payments.set` again.
+
+### The agent's file
+
+A JSON file says what the agent is called, what it looks like and where it can be reached. Put it on your server or
+store it onchain:
+
+```ts
+import { AgentFile, Identity } from "@awakened/sdk"
+
+const file = AgentFile.make({
+  name: "Momo",
+  description: "Plays chess.",
+  image: "https://example.com/momo.png",
+  services: [{ name: "web", endpoint: "https://example.com/momo" }],
+  ensName: "momo.example.eth"
+})
+
+Identity.register({ nft, fileUrl: AgentFile.toDataUrl(file) })
+```
+
+An onchain file costs about 750,000 gas per kilobyte. `AgentFile.get` loads the file of any agent. On a server, pass
+the client a `fetch` that blocks private addresses, because the holder chooses the URL. Its text comes from a stranger:
+never give it to a model as instructions.
+
+### Names
+
+The SDK sells no names. Bring your own API as an issuer:
+
+```ts
+import { Name } from "@awakened/sdk"
+
+const issuer: Name.Issuer = {
+  find: (nft) => api.findName(nft),
+  check: (label) => api.checkLabel(label),
+  issue: (request) => api.issueName(request)
+}
+
+await Name.check(awakened, { issuer, label: "momo" })
+const { name } = await Name.issue(awakened, { nft, issuer, label: "momo", sign: true })
+```
+
+`request` has the ENS records to store, with the one that confirms the agent (ENSIP-25). Your server checks who asks, and
+reads the records again itself:
+
+```ts
+const checked = await Name.checkRequest(awakened, { request: await httpRequest.json() })
+await names.save(checked.label, checked.nft, checked.records)
+```
+
+A holder with a name of their own writes the records to it instead, in a transaction on Ethereum:
+
+```ts
+await Write.send(awakened, Name.set({ nft, name: "momo.eth" }))
+```
 
 ## Send writes
 

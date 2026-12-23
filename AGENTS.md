@@ -89,8 +89,8 @@ fix there ports here.
 
 - `src/<Module>.ts` is the Promise API and `src/effect/<Module>.ts` its Effect twin. Both call one implementation in
   `src/internal/`. Only `src/internal/run.ts` runs effects.
-- `Wagmi.ts` stays out of the barrels, so an app without wagmi never loads it. A barrel leaves a module out with
-  `// @barrel(*.ts, !Wagmi.ts)`.
+- `Wagmi.ts` stays out of the barrels, so an app without wagmi never loads it, and so does `Claim.ts`. A barrel leaves
+  modules out with `// @barrel(*.ts, !Claim.ts, !Wagmi.ts)`.
 - A module imports the `internal/` folder of its own feature or the root one, never another feature's.
 
 ## Repository scripts

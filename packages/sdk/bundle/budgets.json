@@ -27,9 +27,17 @@
     "source": "import { Awakened, Write } from \"@awakened/sdk\"\nexport const make = Awakened.make\nexport const write = Write",
     "bytes": 56600
   },
+  "Agent.get": {
+    "source": "import { Agent } from \"@awakened/sdk\"\nexport const get = Agent.get",
+    "bytes": 45700
+  },
+  "Awakening an NFT": {
+    "source": "import { AdapterScan, Awakened, Identity, NftWallet, Payments, Write } from \"@awakened/sdk\"\nexport const make = Awakened.make\nexport const indexer = AdapterScan.make\nexport const send = Write.send\nexport const register = Identity.register\nexport const create = NftWallet.create\nexport const set = Payments.set",
+    "bytes": 66700
+  },
   "The whole package without wagmi": {
     "source": "export * from \"@awakened/sdk\"",
-    "bytes": 74500,
+    "bytes": 80800,
     "forbidden": [
       "wagmi",
       "wagmi/actions",

@@ -48,6 +48,12 @@ export * as Nft from "./Nft.ts"
  * @stability unstable
  * @since 0.1.0
  */
+export * as Plan from "./Plan.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
 export * as PlanError from "./PlanError.ts"
 
 /**

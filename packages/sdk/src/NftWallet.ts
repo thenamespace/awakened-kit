@@ -21,6 +21,7 @@ import type * as InputError from "./InputError.ts"
 import * as reads from "./internal/nftWallet/address.ts"
 import * as balances from "./internal/nftWallet/balances.ts"
 import * as creating from "./internal/nftWallet/create.ts"
+import * as exposure from "./internal/nftWallet/exposure.ts"
 import * as locking from "./internal/nftWallet/lock.ts"
 import * as sending from "./internal/nftWallet/send.ts"
 import * as signing from "./internal/nftWallet/signature.ts"
@@ -835,3 +836,96 @@ export declare namespace getLock {
  */
 export const getLock = (awakened: Awakened.Awakened, options: getLock.Options): Promise<Date | null> =>
   run(locking.getLock(awakened, options), options)
+
+/**
+ * Who may take what from the NFT's wallet, without its holder.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface Exposure {
+  /** ERC-20 tokens that `spender` may take, and how much of each. */
+  readonly allowances: ReadonlyArray<
+    { readonly token: Address; readonly spender: Address; readonly amount: bigint }
+  >
+  /** Single NFTs in the wallet that `spender` may take. */
+  readonly nfts: ReadonlyArray<{ readonly address: Address; readonly tokenId: bigint; readonly spender: Address }>
+  /** Collections (ERC-721 and ERC-1155) that `operator` may take everything of. */
+  readonly operators: ReadonlyArray<{ readonly collection: Address; readonly operator: Address }>
+  /**
+   * `false` when the RPC does not serve the whole history: what is listed is true, and there can be more.
+   */
+  readonly isComplete: boolean
+}
+
+/**
+ * Types of `NftWallet.getExposure`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace getExposure {
+  /**
+   * What `NftWallet.getExposure` reads.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Parameters extends Selection {
+    /**
+     * The block to start from, when you know that the wallet is not older. It saves requests.
+     *
+     * @default 0
+     */
+    readonly fromBlock?: bigint | undefined
+  }
+
+  /**
+   * Options for `NftWallet.getExposure`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Options extends Parameters {
+    /** Aborts the read: it rejects with `signal.reason` and stops its requests. */
+    readonly signal?: AbortSignal | undefined
+  }
+}
+
+/**
+ * Lists who may take tokens and NFTs from the NFT's wallet. A lock does not stop them, and a sale of the NFT does not either:
+ * show this to a buyer.
+ *
+ * **Details**
+ *
+ * - It reads the `Approval` and `ApprovalForAll` events of the wallet, newest first, in at most 100 requests and about 30
+ *   seconds. Then it asks each contract what is allowed now, with `allowance`, `getApproved` and `isApprovedForAll`.
+ * - Most public RPCs do not serve the whole history, and some are slow to say so. `isComplete` is `false` then. Use an RPC
+ *   that indexes logs.
+ * - To take an allowance back, send `approve` with 0 from the wallet, with `NftWallet.send` or `NftWallet.via`.
+ *
+ * **Gotchas**
+ *
+ * - Anybody can make a token that claims to have an allowance. Unknown tokens in the list are not a danger by themselves.
+ * - A contract that reports approvals in its own way is not in the list, such as CryptoKitties, or Permit2 for what it
+ *   allows others.
+ *
+ * **Example** (Warning a buyer)
+ *
+ * ```ts
+ * import { NftWallet } from "@awakened-fun/sdk"
+ *
+ * const { allowances, isComplete, nfts, operators } = await NftWallet.getExposure(awakened, { nft })
+ * const isClean = isComplete && allowances.length + nfts.length + operators.length === 0
+ * ```
+ *
+ * @see lock
+ * @stability unstable
+ * @category reading
+ * @since 0.1.0
+ */
+export const getExposure = (awakened: Awakened.Awakened, options: getExposure.Options): Promise<Exposure> =>
+  run(exposure.getExposure(awakened, options), options)

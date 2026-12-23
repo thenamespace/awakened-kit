@@ -4,11 +4,10 @@ import { assert } from "@effect/vitest"
 import { Devnet } from "devnet/effect"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect, Queue, Stream } from "effect"
-import { custom, http } from "viem"
 
 import { awakenedKitty, kitty, moreTokenIds, nft as ape } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { holdNft, type local, spender, withWallet } from "./clients.test-utils.ts"
+import { holdNft, nodeBehind, spender, withWallet } from "./clients.test-utils.ts"
 
 const nft = { chainId: 1, ...ape } as const
 const secondNft = { ...nft, tokenId: moreTokenIds[0] } as const
@@ -24,24 +23,6 @@ const register = (token: typeof nft | typeof secondNft) =>
   Effect.map(Write.send(Identity.register({ nft: token, fileUrl: "" })), ({ value }) => value.agentId)
 const setFile = (token: typeof nft | typeof secondNft, fileUrl: string) =>
   Write.send(Identity.setFileUrl({ nft: token, fileUrl }))
-
-// The Ethereum node, behind `onRequest`, which sees each request first and can refuse it.
-const nodeBehind = (
-  { chain, rpcUrl }: Effect.Success<typeof local>["ethereum"],
-  onRequest: (request: { readonly method: string; readonly params?: any }) => void
-) => {
-  const node = http(rpcUrl)({ chain })
-
-  return {
-    1: custom({
-      request: async (request) => {
-        onRequest(request)
-
-        return node.request(request)
-      }
-    }, { retryCount: 0 })
-  }
-}
 
 const summary = (events: ReadonlyArray<PromiseEvent.Event>) =>
   events.map((event) => [event.type, event.event, event.nft?.tokenId])

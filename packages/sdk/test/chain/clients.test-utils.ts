@@ -110,6 +110,28 @@ export const local = Effect.gen(function*() {
 })
 
 /**
+ * The Ethereum node, behind `onRequest`, which sees each request first and can refuse it.
+ *
+ * @internal
+ */
+export const nodeBehind = (
+  { chain, rpcUrl }: Effect.Success<typeof local>["ethereum"],
+  onRequest: (request: { readonly method: string; readonly params?: any }) => void
+) => {
+  const node = http(rpcUrl)({ chain })
+
+  return {
+    1: custom({
+      request: async (request) => {
+        onRequest(request)
+
+        return node.request(request)
+      }
+    }, { retryCount: 0 })
+  }
+}
+
+/**
  * A client on Ethereum that signs through a browser wallet of the test's account, with a plan storage of its own.
  * `client` changes the client's options.
  *

@@ -10,6 +10,7 @@ import type { Address, Hex, TypedData } from "viem"
 
 import * as reads from "../internal/nftWallet/address.ts"
 import * as balances from "../internal/nftWallet/balances.ts"
+import * as exposure from "../internal/nftWallet/exposure.ts"
 import * as locking from "../internal/nftWallet/lock.ts"
 import * as signing from "../internal/nftWallet/signature.ts"
 import * as Root from "../NftWallet.ts"
@@ -314,3 +315,24 @@ export const lock: (options: lock.Options) => Write.Write<Locked, send.ErrorType
  */
 export const getLock = (options: Selection): Effect.Effect<Date | null, ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => locking.getLock(awakened, options))
+
+/**
+ * Who may take what from the NFT's wallet; see `NftWallet.Exposure` in the Promise API.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type Exposure = Root.Exposure
+
+/**
+ * Lists who may take tokens and NFTs from the NFT's wallet, locked or not; see `NftWallet.getExposure` in the Promise API.
+ *
+ * @stability unstable
+ * @category reading
+ * @since 0.1.0
+ */
+export const getExposure = (
+  options: Root.getExposure.Parameters
+): Effect.Effect<Exposure, ErrorType, Awakened> =>
+  Effect.flatMap(Awakened, (awakened) => exposure.getExposure(awakened, options))

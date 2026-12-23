@@ -78,6 +78,16 @@ export const tokenTransferAbi = parseAbi([
   "function transfer(address to, uint256 id, uint256 amount)"
 ])
 
+// Who may move an account's tokens. ERC-20 and ERC-721 share the `Approval` event, and ERC-721 indexes the ID.
+/** @internal */
+export const approvalAbi = parseAbi([
+  "event Approval(address indexed owner, address indexed spender, uint256 value)",
+  "event ApprovalForAll(address indexed owner, address indexed operator, bool approved)",
+  "function allowance(address owner, address spender) view returns (uint256)",
+  "function getApproved(uint256 tokenId) view returns (address)",
+  "function isApprovedForAll(address owner, address operator) view returns (bool)"
+])
+
 /** @internal */
 export const ensAbi = parseAbi([
   "function findResolver(bytes name) view returns (address resolver, bytes32 node, uint256 offset)",

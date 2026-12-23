@@ -16,7 +16,8 @@ import type { Reader } from "../rpc/reader.ts"
  * @internal
  */
 export interface LogQuery {
-  readonly address: ReadonlyArray<Address>
+  /** Any contract when unset, and none when empty. */
+  readonly address?: ReadonlyArray<Address> | undefined
   readonly topics: ReadonlyArray<Hex | ReadonlyArray<Hex> | null>
 }
 
@@ -39,14 +40,17 @@ export interface BlockRange {
 export interface Scanner {
   readonly reader: Reader
   readonly maxRequests: number
+  /** How often the transport tries a failed request again, when not as often as it does by itself. */
+  readonly retryCount: number | undefined
   sent: number
   span: bigint | undefined
 }
 
 /** @internal */
-export const makeScanner = (reader: Reader, maxRequests: number): Scanner => ({
+export const makeScanner = (reader: Reader, maxRequests: number, retryCount?: number): Scanner => ({
   reader,
   maxRequests,
+  retryCount,
   sent: 0,
   span: undefined
 })
@@ -88,12 +92,12 @@ const request = (scanner: Scanner, query: LogQuery, range: BlockRange) =>
       scanner.reader.client.request({
         method: "eth_getLogs",
         params: [{
-          address: [...query.address],
+          ...(query.address === undefined ? {} : { address: [...query.address] }),
           topics: Arr.map(query.topics, (topic) => Predicate.isString(topic) || topic === null ? topic : [...topic]),
           fromBlock: numberToHex(range.fromBlock),
           toBlock: numberToHex(range.toBlock)
         }]
-      }),
+      }, scanner.retryCount === undefined ? undefined : { retryCount: scanner.retryCount }),
     catch: (cause) => new ReadFailure({ cause })
   })
 
@@ -141,7 +145,7 @@ export const scanLogs = Effect.fnUntraced(function*(
 ): Effect.fn.Return<Array<Log>, ReadError> {
   const logs: Array<Log> = []
   for (const query of queries) {
-    if (query.address.length === 0) continue
+    if (query.address?.length === 0) continue
 
     // Each chunk starts after the previous one, whose range may have been split below the span within it.
     for (let from = range.fromBlock; from <= range.toBlock;) {

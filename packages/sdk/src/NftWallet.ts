@@ -11,7 +11,7 @@
  * @stability unstable
  * @since 0.1.0
  */
-import type { Address, Hex } from "viem"
+import type { Account, Address, Hex, SignableMessage, TypedData, TypedDataDefinition } from "viem"
 
 import type * as AgentError from "./AgentError.ts"
 import type * as Awakened from "./Awakened.ts"
@@ -22,11 +22,13 @@ import * as reads from "./internal/nftWallet/address.ts"
 import * as balances from "./internal/nftWallet/balances.ts"
 import * as creating from "./internal/nftWallet/create.ts"
 import * as sending from "./internal/nftWallet/send.ts"
+import * as signing from "./internal/nftWallet/signature.ts"
 import * as route from "./internal/nftWallet/via.ts"
 import { run } from "./internal/run.ts"
 import type * as Nft from "./Nft.ts"
 import type * as NftWalletError from "./NftWalletError.ts"
 import type * as PlanError from "./PlanError.ts"
+import type * as WalletError from "./WalletError.ts"
 import type * as Write from "./Write.ts"
 
 /**
@@ -487,3 +489,222 @@ export declare namespace via {
  * @since 0.1.0
  */
 export const via: (options: Selection) => Write.Write.Via<via.ErrorType> = route.via
+
+/**
+ * Types of `NftWallet.signMessage`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace signMessage {
+  /**
+   * What `NftWallet.signMessage` signs.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Parameters extends Selection {
+    /** Text, or the bytes of `raw`. */
+    readonly message: SignableMessage
+    /**
+     * Who signs for the wallet.
+     *
+     * @default the client's account
+     */
+    readonly account?: Account | Address | undefined
+  }
+
+  /**
+   * Options for `NftWallet.signMessage`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Options extends Parameters {
+    /** Aborts the call: it rejects with `signal.reason`. A prompt that is open stays open. */
+    readonly signal?: AbortSignal | undefined
+  }
+
+  /**
+   * What signing for the NFT's wallet fails with.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | AgentError.AgentError
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | InputError.InputError
+    | WalletError.WalletError
+}
+
+/**
+ * Signs a message as the NFT's wallet, for instance to log in to an app as the agent. The holder signs for free.
+ *
+ * **Details**
+ *
+ * - The holder's wallet makes the signature with `personal_sign`, and the ERC-6551 account accepts it in
+ *   `isValidSignature` (ERC-1271), because the holder controls it. A Safe can be the holder too.
+ * - Before the wallet exists, the signature carries the call that creates it (ERC-6492).
+ * - It fails with `AgentError` (`NotHolder`) for an account the wallet does not obey, before it asks for a signature.
+ *
+ * **Gotchas**
+ *
+ * - The holder sees the message, and nothing that says it is for the NFT's wallet. Say so in your app.
+ * - A signature is worth nothing once the NFT is sold, because the wallet then obeys the buyer.
+ *
+ * **Example** (Logging in as the agent)
+ *
+ * ```ts
+ * import { NftWallet } from "@awakened/sdk"
+ *
+ * const signature = await NftWallet.signMessage(awakened, { nft, message: "Log in to example.com" })
+ * ```
+ *
+ * @see isValidSignature
+ * @stability unstable
+ * @category signing
+ * @since 0.1.0
+ */
+export const signMessage = (awakened: Awakened.Awakened, options: signMessage.Options): Promise<Hex> =>
+  run(signing.signMessage(awakened, options), options)
+
+/**
+ * Types of `NftWallet.signTypedData`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace signTypedData {
+  /**
+   * What `NftWallet.signTypedData` signs.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Parameters<
+    T extends TypedData | Record<string, unknown> = TypedData,
+    P extends keyof T | "EIP712Domain" = keyof T
+  > extends Selection {
+    /** The EIP-712 data, as viem takes it. */
+    readonly typedData: TypedDataDefinition<T, P>
+    /**
+     * Who signs for the wallet.
+     *
+     * @default the client's account
+     */
+    readonly account?: Account | Address | undefined
+  }
+
+  /**
+   * Options for `NftWallet.signTypedData`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Options<
+    T extends TypedData | Record<string, unknown> = TypedData,
+    P extends keyof T | "EIP712Domain" = keyof T
+  > extends Parameters<T, P> {
+    /** Aborts the call: it rejects with `signal.reason`. A prompt that is open stays open. */
+    readonly signal?: AbortSignal | undefined
+  }
+}
+
+/**
+ * Signs EIP-712 typed data as the NFT's wallet, such as an order or a token permit. The holder signs for free.
+ *
+ * **Details**
+ *
+ * The holder's wallet makes the signature with `eth_signTypedData_v4`. The rest is as in `NftWallet.signMessage`.
+ *
+ * **Gotchas**
+ *
+ * A signature can move money: a permit (ERC-2612), a transfer (ERC-3009) or an order spends what the NFT's wallet has,
+ * without a transaction from it. Show the holder what they sign.
+ *
+ * **Example** (Signing a permit)
+ *
+ * ```ts
+ * import { NftWallet } from "@awakened/sdk"
+ *
+ * const signature = await NftWallet.signTypedData(awakened, {
+ *   nft,
+ *   typedData: { domain, types, primaryType: "Permit", message }
+ * })
+ * ```
+ *
+ * @see isValidSignature
+ * @stability unstable
+ * @category signing
+ * @since 0.1.0
+ */
+export const signTypedData = <
+  const T extends TypedData | Record<string, unknown>,
+  P extends keyof T | "EIP712Domain"
+>(awakened: Awakened.Awakened, options: signTypedData.Options<T, P>): Promise<Hex> =>
+  run(signing.signTypedData(awakened, options), options)
+
+/**
+ * Types of `NftWallet.isValidSignature`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace isValidSignature {
+  /**
+   * What `NftWallet.isValidSignature` checks.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Parameters extends Selection {
+    /** What was signed: `hashMessage` or `hashTypedData` from viem. */
+    readonly hash: Hex
+    readonly signature: Hex
+  }
+
+  /**
+   * Options for `NftWallet.isValidSignature`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Options extends Parameters {
+    /** Aborts the read: it rejects with `signal.reason` and stops its requests. */
+    readonly signal?: AbortSignal | undefined
+  }
+}
+
+/**
+ * Checks whether the NFT's wallet accepts a signature now: whether its holder made it.
+ *
+ * **Details**
+ *
+ * It asks `isValidSignature` on the ERC-6551 account (ERC-1271). For a wallet nobody created yet, it creates it first,
+ * in the same read (ERC-6492).
+ *
+ * **Example** (Checking a login on a server)
+ *
+ * ```ts
+ * import { NftWallet } from "@awakened/sdk"
+ * import { hashMessage } from "viem"
+ *
+ * const isAgent = await NftWallet.isValidSignature(awakened, { nft, hash: hashMessage(message), signature })
+ * ```
+ *
+ * @see signMessage
+ * @stability unstable
+ * @category reading
+ * @since 0.1.0
+ */
+export const isValidSignature = (awakened: Awakened.Awakened, options: isValidSignature.Options): Promise<boolean> =>
+  run(signing.isValidSignature(awakened, options), options)

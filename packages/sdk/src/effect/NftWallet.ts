@@ -6,10 +6,11 @@
  * @since 0.1.0
  */
 import * as Effect from "effect/Effect"
-import type { Address } from "viem"
+import type { Address, Hex, TypedData } from "viem"
 
 import * as reads from "../internal/nftWallet/address.ts"
 import * as balances from "../internal/nftWallet/balances.ts"
+import * as signing from "../internal/nftWallet/signature.ts"
 import * as Root from "../NftWallet.ts"
 import type * as Write from "../Write.ts"
 import { Awakened } from "./Awakened.ts"
@@ -212,3 +213,57 @@ export declare namespace via {
  * @since 0.1.0
  */
 export const via: (options: Selection) => Write.Write.Via<via.ErrorType> = Root.via
+
+/**
+ * Types of `NftWallet.signMessage`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace signMessage {
+  /**
+   * What signing for the NFT's wallet fails with; see `NftWallet.signMessage.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.signMessage.ErrorType
+}
+
+/**
+ * Signs a message as the NFT's wallet; see `NftWallet.signMessage` in the Promise API.
+ *
+ * @stability unstable
+ * @category signing
+ * @since 0.1.0
+ */
+export const signMessage = (
+  options: Root.signMessage.Parameters
+): Effect.Effect<Hex, signMessage.ErrorType, Awakened> =>
+  Effect.flatMap(Awakened, (awakened) => signing.signMessage(awakened, options))
+
+/**
+ * Signs EIP-712 typed data as the NFT's wallet; see `NftWallet.signTypedData` in the Promise API.
+ *
+ * @stability unstable
+ * @category signing
+ * @since 0.1.0
+ */
+export const signTypedData = <
+  const T extends TypedData | Record<string, unknown>,
+  P extends keyof T | "EIP712Domain"
+>(options: Root.signTypedData.Parameters<T, P>): Effect.Effect<Hex, signMessage.ErrorType, Awakened> =>
+  Effect.flatMap(Awakened, (awakened) => signing.signTypedData(awakened, options))
+
+/**
+ * Checks whether the NFT's wallet accepts a signature; see `NftWallet.isValidSignature` in the Promise API.
+ *
+ * @stability unstable
+ * @category reading
+ * @since 0.1.0
+ */
+export const isValidSignature = (
+  options: Root.isValidSignature.Parameters
+): Effect.Effect<boolean, ErrorType, Awakened> =>
+  Effect.flatMap(Awakened, (awakened) => signing.isValidSignature(awakened, options))

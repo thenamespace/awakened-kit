@@ -97,6 +97,37 @@ export const readLock = Effect.fnUntraced(function*(
 })
 
 /**
+ * The NFT's wallet, once `account` may use it: `NotHolder` otherwise. The wallet accepts its signatures then, even while it
+ * is locked.
+ *
+ * @internal
+ */
+export const requireUser = Effect.fnUntraced(function*(
+  context: NftContext,
+  options: NftWallet.Selection,
+  account: Address | undefined
+): Effect.fn.Return<
+  { readonly address: Address; readonly isCreated: boolean },
+  AgentError.AgentError | ReadError
+> {
+  const [token, address] = yield* Effect.all([readToken(context), walletAddress(context, options)], {
+    concurrency: "unbounded"
+  })
+  yield* requireSingleOwner(context, token)
+  const wallet = { address, isCreated: yield* isWalletCreated(context, address) }
+  const { holder } = token
+  if (account !== undefined && holder !== null && !(yield* mayUse(context, wallet, holder, account))) {
+    return yield* new AgentError.AgentError({
+      reason: new AgentError.NotHolder({ sender: account, holder, detail: "a delegate cannot use the wallet" }),
+      ...context.reader.context,
+      account
+    })
+  }
+
+  return wallet
+})
+
+/**
  * The NFT's wallet, once `sender` may send from it. Fails with `NotHolder` or `NftWalletLocked`.
  *
  * @internal
@@ -106,26 +137,12 @@ export const requireWallet = Effect.fnUntraced(function*(
   options: NftWallet.Selection,
   { earlier, sender }: { readonly earlier: ReadonlyArray<Plan.Plan>; readonly sender: Address | undefined }
 ): Effect.fn.Return<ControlledWallet, AgentError.AgentError | NftWalletError.NftWalletError | ReadError> {
-  const { reader } = context
-  const [token, address] = yield* Effect.all([readToken(context), walletAddress(context, options)], {
-    concurrency: "unbounded"
-  })
-  yield* requireSingleOwner(context, token)
-  const isCreated = yield* isWalletCreated(context, address)
-  const { holder } = token
-  if (sender !== undefined && holder !== null && !(yield* mayUse(context, { address, isCreated }, holder, sender))) {
-    return yield* new AgentError.AgentError({
-      reason: new AgentError.NotHolder({ sender, holder, detail: "a delegate cannot use the wallet" }),
-      ...reader.context,
-      account: sender
-    })
-  }
-
+  const { address, isCreated } = yield* requireUser(context, options, sender)
   const until = isCreated ? yield* readLock(context, address) : undefined
   if (until !== undefined) {
     return yield* new NftWalletError.NftWalletError({
       reason: new NftWalletError.NftWalletLocked({ address, until }),
-      ...reader.context,
+      ...context.reader.context,
       contract: address
     })
   }

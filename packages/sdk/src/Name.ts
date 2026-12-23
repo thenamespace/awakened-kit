@@ -196,6 +196,10 @@ export declare namespace get {
 /**
  * Reads the agent's name, or `null` when it has none.
  *
+ * **Details**
+ *
+ * It reads the `agent-registration` text record of ENSIP-25 through the ENS Universal Resolver.
+ *
  * **Gotchas**
  *
  * Show a name only when `isConfirmed` is true. The holder writes the file, and can write somebody else's name into it.
@@ -442,6 +446,7 @@ export declare namespace set {
  *
  * **Details**
  *
+ * - It calls `setText` and `setAddr` on the name's resolver, in one `multicall`. An ENSv2 resolver has `setAddress`.
  * - It returns a write, and nothing happens until `Write.send` sends it. `Name.issue` is the one that runs at once.
  * - It is a transaction on Ethereum. For an NFT on another chain it cannot share a `Write.send` with the agent's writes.
  * - The NFT needs an agent first. The name confirms the agent's ID, which is certain only once the agent is registered,

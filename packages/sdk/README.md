@@ -155,6 +155,26 @@ write like the others, a transaction on Ethereum that waits for `Write.send`:
 await Write.send(awakened, Name.set({ nft, name: "momo.eth" }))
 ```
 
+## What each function calls
+
+The SDK names what you do, and the standards name how. To find the function for a contract call you know:
+
+| Function                         | Standard                | Contract function                                                     |
+| -------------------------------- | ----------------------- | --------------------------------------------------------------------- |
+| `Identity.register`              | ERC-8217, ERC-8004      | `register` on the adapter                                             |
+| `Identity.setFileUrl`            | ERC-8217, ERC-8004      | `setAgentURI` on the adapter                                          |
+| `Identity.get`                   | ERC-8217, ERC-8004      | `bindingOf` and `tokenURI` on the adapter                             |
+| `AgentFile.get`                  | ERC-8004                | `tokenURI` on the adapter                                             |
+| `Payments.set`, `clear`, `get`   | ERC-8004                | `setAgentWallet`, `unsetAgentWallet`, `getAgentWallet` on the adapter |
+| `Metadata.set`, `get`            | ERC-8004                | `setMetadataBatch`, `getMetadata` on the adapter                      |
+| `NftWallet.create`, `getAddress` | ERC-6551                | `createAccount`, `account` on the registry                            |
+| `NftWallet.isCreated`            | ERC-6551                | `token` on the account                                                |
+| `Delegate.allow`, `remove`       | delegate.xyz v2         | `delegateERC721` on the registry                                      |
+| `Delegate.isAllowed`             | delegate.xyz v2         | `checkDelegateForERC721` on the registry                              |
+| `Name.set`                       | ENS, ENSIP-25           | `setText` and `setAddr` on the resolver, in a `multicall`             |
+| `Name.get`                       | ENSIP-25                | the `agent-registration` text record                                  |
+| `Claim.make`                     | None, the adapter's own | `counterfactualRegister` on the adapter                               |
+
 ## Send writes
 
 A write does nothing until you send it. Send several together, and they share one transaction when the wallet can do

@@ -58,6 +58,8 @@ export type ErrorType =
  *
  * **Details**
  *
+ * It calls `delegateERC721` on the delegate.xyz registry, with the rights the adapter asks for.
+ *
  * Only the holder can send it: anybody else fails with `AgentError` (`NotHolder`), delegates too. The NFT needs no agent
  * yet, and the delegate can then register it.
  *
@@ -77,6 +79,10 @@ export const allow: (options: Selection) => Write.Write<void, ErrorType> = inter
 
 /**
  * Takes the permission of `Delegate.allow` back.
+ *
+ * **Details**
+ *
+ * It calls `delegateERC721` on the delegate.xyz registry, with `enable` off.
  *
  * **Gotchas**
  *
@@ -119,6 +125,10 @@ export declare namespace isAllowed {
 
 /**
  * Whether an account is a delegate of the NFT's current holder. It is `false` for the holder, who needs no permission.
+ *
+ * **Details**
+ *
+ * It reads `checkDelegateForERC721` on the delegate.xyz registry.
  *
  * **Example** (Checking a server's own account)
  *

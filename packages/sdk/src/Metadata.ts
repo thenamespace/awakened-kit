@@ -63,6 +63,7 @@ export declare namespace set {
  *
  * **Details**
  *
+ * - It calls `setMetadataBatch` on the ERC-8217 adapter, for the metadata of ERC-8004.
  * - An empty value removes the key.
  * - The keys `agentWallet` and `agent-binding` belong to the agent contracts, and fail with `InputError`
  *   (`InvalidArgument`) before anything is sent. `Payments.set` sets the first.
@@ -135,6 +136,10 @@ export declare namespace get {
 
 /**
  * Reads a value stored on the agent, or `null` when the key has none or the NFT has no agent.
+ *
+ * **Details**
+ *
+ * It reads `getMetadata` on the ERC-8217 adapter.
  *
  * **Example** (Reading text)
  *

@@ -87,6 +87,8 @@ export declare namespace make {
  *
  * **Details**
  *
+ * It calls `counterfactualRegister` on the adapter.
+ *
  * It fails with `AgentError` (`NotHolder`) unless the sender holds the NFT or is a delegate of the holder.
  *
  * **Example** (Claiming an identity)

@@ -216,6 +216,7 @@ export declare namespace get {
  *
  * **Details**
  *
+ * - It reads `tokenURI` on the ERC-8217 adapter, and loads what is there.
  * - It loads `https:`, `ipfs:`, `ar:` and `data:` URLs, up to 256 KB, and waits 10 seconds at most.
  * - A file that does not load rejects with `AgentError` (`FileUnavailable`), and one that is no agent file with
  *   `FileInvalid`.

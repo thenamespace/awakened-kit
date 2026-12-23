@@ -128,6 +128,7 @@ export declare namespace set {
  *
  * **Details**
  *
+ * - It calls `setAgentWallet` on the ERC-8217 adapter, for the `agentWallet` of ERC-8004.
  * - The holder sees two prompts: a signature for the address, then the transaction. The signature counts for 4 minutes,
  *   and an older one fails with `AgentError` (`SignatureExpired`).
  * - It creates the NFT's wallet when that does not exist yet.
@@ -201,6 +202,10 @@ export declare namespace clear {
 /**
  * Removes the agent's payment address.
  *
+ * **Details**
+ *
+ * It calls `unsetAgentWallet` on the ERC-8217 adapter.
+ *
  * **Example** (Stopping payments)
  *
  * ```ts
@@ -268,6 +273,10 @@ export declare namespace get {
 
 /**
  * Reads where the agent gets paid, or `null` when it has no payment address or the NFT has no agent.
+ *
+ * **Details**
+ *
+ * It reads `getAgentWallet` on the ERC-8217 adapter.
  *
  * **Gotchas**
  *

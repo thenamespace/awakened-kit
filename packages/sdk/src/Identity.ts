@@ -101,6 +101,7 @@ export declare namespace register {
  *
  * **Details**
  *
+ * - It calls `register` on the ERC-8217 adapter, which registers the agent in the ERC-8004 identity registry.
  * - The write returns the agent's ID, read from the transaction.
  * - Before anything is sent, it looks for an agent the NFT already has. One found fails with `AgentError`
  *   (`AlreadyRegistered`), and a lookup that fails stops the write.
@@ -180,6 +181,8 @@ export declare namespace setFileUrl {
  *
  * **Details**
  *
+ * It calls `setAgentURI` on the ERC-8217 adapter.
+ *
  * It fails with `AgentError` (`NotRegistered`) for an NFT without an agent, and `NotHolder` when the sender may not
  * change it.
  *
@@ -246,6 +249,7 @@ export declare namespace get {
  *
  * **Details**
  *
+ * - It reads `bindingOf` and `tokenURI` on the ERC-8217 adapter.
  * - `null` means that the chain was asked and there is no agent. A lookup that fails rejects.
  * - Every agent an indexer names is confirmed on the adapter first.
  * - An NFT registered several times has its newest agent as `agentId`.

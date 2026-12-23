@@ -1,5 +1,6 @@
 /**
- * The wallet an NFT owns (ERC-6551): an account at a fixed address that only the NFT's holder can use.
+ * The wallet an NFT owns (ERC-6551): an account at a fixed address that only the NFT's holder can use. Others call it a
+ * token bound account.
  *
  * **Details**
  *
@@ -94,6 +95,10 @@ export declare namespace getAddress {
  * Reads the address of the NFT's wallet, whether it was created or not. It rejects with `AgentError` (`NoSingleOwner`)
  * for a token many people can hold.
  *
+ * **Details**
+ *
+ * It reads `account` on the ERC-6551 registry.
+ *
  * **Example** (Reading the wallet's address)
  *
  * ```ts
@@ -132,6 +137,10 @@ export declare namespace isCreated {
 /**
  * Checks whether the NFT's wallet exists. Until it does, it can receive but not send.
  *
+ * **Details**
+ *
+ * It reads `token` on the ERC-6551 account.
+ *
  * **Example** (Checking the wallet)
  *
  * ```ts
@@ -152,6 +161,7 @@ export const isCreated = (awakened: Awakened.Awakened, options: isCreated.Option
  *
  * **Details**
  *
+ * - It calls `createAccount` on the ERC-6551 registry.
  * - Anybody can create it, and only the NFT's holder can use it.
  * - Creating a wallet that exists changes nothing.
  *

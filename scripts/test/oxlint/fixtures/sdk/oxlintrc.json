@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../../../node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["@effect-kit/oxc/oxlint", "../../../../oxlint/awakened.ts"],
+  "rules": {
+    "effect/no-import-from-barrel-package": ["error", { "checkPatterns": ["^effect$"] }],
+    "awakened/no-effect-run": "error",
+    "awakened/no-foreign-internal": "error"
+  },
+  "overrides": [
+    { "files": ["src/internal/run.ts"], "rules": { "awakened/no-effect-run": "off" } }
+  ]
+}

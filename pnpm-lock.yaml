@@ -312,6 +312,9 @@ importers:
         specifier: 8.0.0
         version: 8.0.0(supports-color@7.2.0)(typescript@5.9.3)
     devDependencies:
+      '@oxlint/plugins':
+        specifier: 1.97.0
+        version: 1.97.0
       '@types/madge':
         specifier: 5.0.3
         version: 5.0.3
@@ -1084,6 +1087,10 @@ packages:
 
   '@oxlint/plugins@1.81.0':
     resolution: {integrity: sha512-HhD8kd3r6XpelZkhxhRty/po8V6yK1VV63Eq4kSsOS2IoHUywG3DV2EX+z/ZHw46aLI74Y6aA604NRiAqLKW9w==}
+    engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
+
+  '@oxlint/plugins@1.97.0':
+    resolution: {integrity: sha512-8gNwgIg89/v9asupdwKOOapwDbDBDsLO9h9YYGCbg7oUe6UECENHST/4r92L5kwOOR+y853P2SI190gWru4K4g==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
 
   '@oxlint/plugins@1.99.0':
@@ -3781,6 +3788,8 @@ snapshots:
     optional: true
 
   '@oxlint/plugins@1.81.0': {}
+
+  '@oxlint/plugins@1.97.0': {}
 
   '@oxlint/plugins@1.99.0': {}
 

@@ -8,7 +8,7 @@ pre-commit:
       stage_fixed: true
     - name: lint
       glob: "*.{ts,tsx,js,jsx,mjs}"
-      run: pnpm exec oxlint --deny-warnings --no-error-on-unmatched-pattern {staged_files}
+      run: pnpm exec oxlint --deny-warnings --disable-nested-config --no-error-on-unmatched-pattern {staged_files}
 
 commit-msg:
   jobs:

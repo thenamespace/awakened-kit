@@ -5,7 +5,8 @@
     "./node_modules/@interfere/landmines/configs/recommended.json"
   ],
   "jsPlugins": [
-    "@effect-kit/oxc/oxlint"
+    "@effect-kit/oxc/oxlint",
+    "./scripts/oxlint/awakened.ts"
   ],
   "ignorePatterns": [
     "**/dist",
@@ -14,6 +15,7 @@
     "**/.data",
     "tmp/**",
     "research/**",
+    "scripts/test/oxlint/fixtures/**",
     "**/.next/**",
     "**/.output/**",
     "**/routeTree.gen.ts"
@@ -62,6 +64,23 @@
             ]
           }
         ]
+      }
+    },
+    {
+      "files": [
+        "packages/sdk/src/**"
+      ],
+      "rules": {
+        "awakened/no-effect-run": "error",
+        "awakened/no-foreign-internal": "error"
+      }
+    },
+    {
+      "files": [
+        "packages/sdk/src/internal/run.ts"
+      ],
+      "rules": {
+        "awakened/no-effect-run": "off"
       }
     }
   ]

@@ -9,9 +9,9 @@ import * as Str from "effect/String"
 import { type Account, type Address, type Chain, createClient, custom } from "viem"
 
 import type * as Awakened from "../../Awakened.ts"
-import type * as AwakenedError from "../../AwakenedError.ts"
 import * as ConfigError from "../../ConfigError.ts"
 import * as Deployments from "../../Deployments.ts"
+import type { CallError } from "../errors/fromViem.ts"
 import { type ContractRead, makeResolver } from "../rpc/batch.ts"
 import { routes } from "./chains.ts"
 import * as config from "./config.ts"
@@ -29,7 +29,7 @@ export interface State {
   /** The read client of a chain, built on first use; `undefined` when the SDK cannot reach the chain. */
   readonly clientOf: (chainId: number) => Awakened.ViemClient | undefined
   /** The wallet that signs on a chain, on whatever chain it is; `undefined` without one. */
-  readonly walletOn: (chainId: number) => Effect.Effect<WalletClient | undefined, AwakenedError.AwakenedError>
+  readonly walletOn: (chainId: number) => Effect.Effect<WalletClient | undefined, CallError>
   /** The definition of a chain the SDK knows: the client's own, or one it has a public RPC for. */
   readonly chainOf: (chainId: number) => Chain | undefined
   /** Whether writes ask the wallet to switch chains (`switchChain`). */

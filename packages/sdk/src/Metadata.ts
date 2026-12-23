@@ -5,8 +5,12 @@
  * @stability unstable
  * @since 0.1.0
  */
+import type * as AgentError from "./AgentError.ts"
 import type * as Awakened from "./Awakened.ts"
-import type * as AwakenedError from "./AwakenedError.ts"
+import type * as ChainError from "./ChainError.ts"
+import type * as ConfigError from "./ConfigError.ts"
+import type * as IndexerError from "./IndexerError.ts"
+import type * as InputError from "./InputError.ts"
 import * as reads from "./internal/metadata/get.ts"
 import * as setting from "./internal/metadata/set.ts"
 import { run } from "./internal/run.ts"
@@ -38,6 +42,20 @@ export declare namespace set {
      */
     readonly agentId?: bigint | undefined
   }
+
+  /**
+   * What planning `Metadata.set` fails with. Sending it adds `Write.Write.SendError`.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | AgentError.AgentError
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | IndexerError.IndexerError
+    | InputError.InputError
 }
 
 /**
@@ -61,7 +79,7 @@ export declare namespace set {
  * @category writing
  * @since 0.1.0
  */
-export const set: (options: set.Options) => Write.Write<void, AwakenedError.AwakenedError> = setting.set
+export const set: (options: set.Options) => Write.Write<void, set.ErrorType> = setting.set
 
 /**
  * Types of `Metadata.get`.
@@ -99,6 +117,20 @@ export declare namespace get {
     /** Aborts the read: it rejects with `signal.reason` and stops its requests. */
     readonly signal?: AbortSignal | undefined
   }
+
+  /**
+   * What `Metadata.get` fails with.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | AgentError.AgentError
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | IndexerError.IndexerError
+    | InputError.InputError
 }
 
 /**

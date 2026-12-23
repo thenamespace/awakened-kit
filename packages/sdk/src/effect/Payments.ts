@@ -7,7 +7,6 @@
 import * as Effect from "effect/Effect"
 import type { Address } from "viem"
 
-import type * as AwakenedError from "../AwakenedError.ts"
 import * as reads from "../internal/payments/get.ts"
 import * as Root from "../Payments.ts"
 import type * as Write from "../Write.ts"
@@ -47,7 +46,7 @@ export type Receiver = Root.Receiver
  * @category writing
  * @since 0.1.0
  */
-export const set: (options: Root.set.Options) => Write.Write<Receiver, AwakenedError.AwakenedError> = Root.set
+export const set: (options: Root.set.Options) => Write.Write<Receiver, Root.set.ErrorType> = Root.set
 
 /**
  * Removes the agent's payment address; see `Payments.clear` in the Promise API.
@@ -56,7 +55,7 @@ export const set: (options: Root.set.Options) => Write.Write<Receiver, AwakenedE
  * @category writing
  * @since 0.1.0
  */
-export const clear: (options: Root.clear.Options) => Write.Write<void, AwakenedError.AwakenedError> = Root.clear
+export const clear: (options: Root.clear.Options) => Write.Write<void, Root.clear.ErrorType> = Root.clear
 
 /**
  * Reads where the agent gets paid, or `null`; see `Payments.get` in the Promise API.
@@ -67,5 +66,5 @@ export const clear: (options: Root.clear.Options) => Write.Write<void, AwakenedE
  */
 export const get = (
   options: Root.get.Parameters
-): Effect.Effect<Address | null, AwakenedError.AwakenedError, Awakened> =>
+): Effect.Effect<Address | null, Root.get.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => reads.get(awakened, options))

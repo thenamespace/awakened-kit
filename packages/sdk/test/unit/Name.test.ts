@@ -1,10 +1,12 @@
 import { Awakened, Name, NameError } from "@awakened/sdk"
 import { Awakened as EffectAwakened, Name as EffectName } from "@awakened/sdk/effect"
 import { assert, describe, it } from "@effect/vitest"
-import { Effect } from "effect"
+import { Data, Effect } from "effect"
 import { mainnet } from "viem/chains"
 
 const awakened = Awakened.make({ chain: mainnet })
+
+class ApiDown extends Data.TaggedError("ApiDown") {}
 
 const issuerWith = (check: Name.Issuer["check"]): Name.Issuer => ({
   find: () => Promise.resolve(null),
@@ -56,6 +58,21 @@ describe("Name.check", () => {
       assert.strictEqual(kept, taken)
       assert.instanceOf(wrapped, NameError.NameError)
       assert.deepInclude(wrapped.reason, { _tag: "IssuerFailed", method: "check", cause: offline })
+    }))
+
+  it.effect("keeps the error of an issuer of effects", () =>
+    Effect.gen(function*() {
+      const issuer: EffectName.Issuer<ApiDown> = {
+        find: () => Effect.succeed(null),
+        check: () => Effect.fail(new ApiDown()),
+        issue: () => Effect.succeed("")
+      }
+
+      const error = yield* Effect.flip(EffectName.check({ issuer, label: "momo" })).pipe(
+        Effect.provide(EffectAwakened.layer({ chain: mainnet }))
+      )
+
+      assert.strictEqual(error._tag, "ApiDown")
     }))
 
   it.effect("does not take an answer of another shape for one", () =>

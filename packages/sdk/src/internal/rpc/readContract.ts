@@ -11,9 +11,8 @@ import {
 } from "viem"
 import { call as viemCall, getBlock, readContract as viemReadContract } from "viem/actions"
 
-import type * as AwakenedError from "../../AwakenedError.ts"
 import { stateOf } from "../awakened/awakened.ts"
-import { fromViem, isRevert, isUnreadable } from "../errors/fromViem.ts"
+import { fromRead, isRevert, isUnreadable, type ReadError } from "../errors/fromViem.ts"
 import { ContractRead, ReadFailure } from "./batch.ts"
 import { blockOf, type Reader } from "./reader.ts"
 
@@ -74,7 +73,7 @@ const attempt = <const A extends Abi, F extends ContractFunctionName<A, "pure" |
 }
 
 const translate = (reader: Reader, contract: Address, functionName: string) => (failure: ReadFailure) =>
-  fromViem(failure.cause, { ...reader.context, contract, functionName })
+  fromRead(failure.cause, { ...reader.context, contract, functionName })
 
 /**
  * Reads a contract, batched into one multicall with the reads made in the same tick unless the client turns batching
@@ -85,7 +84,7 @@ const translate = (reader: Reader, contract: Address, functionName: string) => (
 export const readContract = <const A extends Abi, F extends ContractFunctionName<A, "pure" | "view">>(
   reader: Reader,
   parameters: Parameters<A, F>
-): Effect.Effect<Return<A, F>, AwakenedError.AwakenedError> =>
+): Effect.Effect<Return<A, F>, ReadError> =>
   Effect.mapError(attempt(reader, parameters), translate(reader, parameters.address, parameters.functionName))
 
 /**
@@ -97,7 +96,7 @@ export const readContract = <const A extends Abi, F extends ContractFunctionName
 export const readContractOrUndefined = <const A extends Abi, F extends ContractFunctionName<A, "pure" | "view">>(
   reader: Reader,
   parameters: Parameters<A, F>
-): Effect.Effect<Return<A, F> | undefined, AwakenedError.AwakenedError> =>
+): Effect.Effect<Return<A, F> | undefined, ReadError> =>
   attempt(reader, parameters).pipe(
     Effect.catchIf((failure) => isRevert(failure.cause), () => Effect.undefined),
     Effect.mapError(translate(reader, parameters.address, parameters.functionName))
@@ -112,7 +111,7 @@ export const readContractOrUndefined = <const A extends Abi, F extends ContractF
 export const probeContract = <const A extends Abi, F extends ContractFunctionName<A, "pure" | "view">>(
   reader: Reader,
   parameters: Parameters<A, F>
-): Effect.Effect<Return<A, F> | undefined, AwakenedError.AwakenedError> =>
+): Effect.Effect<Return<A, F> | undefined, ReadError> =>
   attempt(reader, parameters).pipe(
     Effect.catchIf((failure) => isRevert(failure.cause) || isUnreadable(failure.cause), () => Effect.undefined),
     Effect.mapError(translate(reader, parameters.address, parameters.functionName))
@@ -146,7 +145,7 @@ export const call = (
  *
  * @internal
  */
-export const blockTimestamp = (reader: Reader): Effect.Effect<bigint, AwakenedError.AwakenedError> => {
+export const blockTimestamp = (reader: Reader): Effect.Effect<bigint, ReadError> => {
   const multicall3 = reader.client.chain?.contracts?.multicall3?.address
   if (multicall3 !== undefined) {
     return readContract(reader, { address: multicall3, abi: multicall3Abi, functionName: "getCurrentBlockTimestamp" })
@@ -154,6 +153,6 @@ export const blockTimestamp = (reader: Reader): Effect.Effect<bigint, AwakenedEr
 
   return Effect.tryPromise({
     try: () => getBlock(reader.client, blockOf(reader)),
-    catch: (cause) => fromViem(cause, { ...reader.context, functionName: "eth_getBlockByNumber" })
+    catch: (cause) => fromRead(cause, { ...reader.context, functionName: "eth_getBlockByNumber" })
   }).pipe(Effect.map((block) => block.timestamp))
 }

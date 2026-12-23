@@ -13,8 +13,12 @@
  */
 import type { Account, Address, Hex } from "viem"
 
+import type * as AgentError from "./AgentError.ts"
 import type * as Awakened from "./Awakened.ts"
-import type * as AwakenedError from "./AwakenedError.ts"
+import type * as ChainError from "./ChainError.ts"
+import type * as ConfigError from "./ConfigError.ts"
+import type * as IndexerError from "./IndexerError.ts"
+import type * as InputError from "./InputError.ts"
 import * as internal from "./internal/name/check.ts"
 import * as reads from "./internal/name/get.ts"
 import * as issuing from "./internal/name/issue.ts"
@@ -23,7 +27,9 @@ import * as belonging from "./internal/name/records.ts"
 import * as requests from "./internal/name/request.ts"
 import * as setting from "./internal/name/set.ts"
 import { run } from "./internal/run.ts"
+import type * as NameError from "./NameError.ts"
 import type * as Nft from "./Nft.ts"
+import type * as WalletError from "./WalletError.ts"
 import type * as Write from "./Write.ts"
 
 /**
@@ -112,7 +118,8 @@ export interface CheckedRequest {
  * - `check` answers whether a label can be issued.
  * - `issue` stores the name with the request's records and answers the full name, such as `"momo.example.eth"`. Asking
  *   again for the same NFT and label must succeed and replace the records.
- * - An issuer that throws `NameError` (`LabelTaken`) reaches the app as it is. Any other error becomes `IssuerFailed`.
+ * - An Awakened error it rejects with, such as `NameError` (`LabelTaken`), reaches the app as it is. Any other becomes
+ *   `IssuerFailed`.
  *
  * **Gotchas**
  *
@@ -169,6 +176,21 @@ export declare namespace get {
     /** Aborts the read: it rejects with `signal.reason` and stops its requests. */
     readonly signal?: AbortSignal | undefined
   }
+
+  /**
+   * What `Name.get` fails with.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | AgentError.AgentError
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | IndexerError.IndexerError
+    | InputError.InputError
+    | NameError.NameError
 }
 
 /**
@@ -193,7 +215,11 @@ export declare namespace get {
  */
 export const get = (awakened: Awakened.Awakened, options: get.Options): Promise<Name | null> =>
   run(
-    reads.get(awakened, { ...options, issuer: options.issuer === undefined ? undefined : fromPromise(options.issuer) }),
+    reads.get(awakened, {
+      ...options,
+      issuer: options.issuer &&
+        fromPromise(options.issuer, { operation: "Name.get", chainId: options.nft.chainId })
+    }),
     options
   )
 
@@ -217,6 +243,15 @@ export declare namespace check {
     /** Aborts the check, as when the user types on. */
     readonly signal?: AbortSignal | undefined
   }
+
+  /**
+   * What `Name.check` fails with.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = NameError.NameError
 }
 
 /**
@@ -240,7 +275,13 @@ export declare namespace check {
  * @since 0.1.0
  */
 export const check = (awakened: Awakened.Awakened, options: check.Options): Promise<Availability> =>
-  run(internal.check(awakened, { label: options.label, issuer: fromPromise(options.issuer) }), options)
+  run(
+    internal.check(awakened, {
+      label: options.label,
+      issuer: fromPromise(options.issuer, { operation: "Name.check", account: awakened.account })
+    }),
+    options
+  )
 
 /**
  * Types of `Name.issue`.
@@ -293,6 +334,22 @@ export declare namespace issue {
     /** Aborts the call. The issuer may have stored the name already. */
     readonly signal?: AbortSignal | undefined
   }
+
+  /**
+   * What `Name.issue` fails with.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | AgentError.AgentError
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | IndexerError.IndexerError
+    | InputError.InputError
+    | NameError.NameError
+    | WalletError.WalletError
 }
 
 /**
@@ -323,7 +380,13 @@ export declare namespace issue {
  * @since 0.1.0
  */
 export const issue = (awakened: Awakened.Awakened, options: issue.Options): Promise<Name> =>
-  run(issuing.issue(awakened, { ...options, issuer: fromPromise(options.issuer) }), options)
+  run(
+    issuing.issue(awakened, {
+      ...options,
+      issuer: fromPromise(options.issuer, { operation: "Name.issue", chainId: options.nft.chainId })
+    }),
+    options
+  )
 
 /**
  * Types of `Name.set`.
@@ -356,6 +419,21 @@ export declare namespace set {
      */
     readonly replace?: boolean | undefined
   }
+
+  /**
+   * What planning `Name.set` fails with. Sending it adds `Write.Write.SendError`.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | AgentError.AgentError
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | IndexerError.IndexerError
+    | InputError.InputError
+    | NameError.NameError
 }
 
 /**
@@ -387,7 +465,7 @@ export declare namespace set {
  * @category writing
  * @since 0.1.0
  */
-export const set: (options: set.Options) => Write.Write<void, AwakenedError.AwakenedError> = setting.set
+export const set: (options: set.Options) => Write.Write<void, set.ErrorType> = setting.set
 
 /**
  * Types of `Name.getRecords`.
@@ -424,6 +502,20 @@ export declare namespace getRecords {
     /** Aborts the read: it rejects with `signal.reason` and stops its requests. */
     readonly signal?: AbortSignal | undefined
   }
+
+  /**
+   * What `Name.getRecords` fails with.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | AgentError.AgentError
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | IndexerError.IndexerError
+    | InputError.InputError
 }
 
 /**
@@ -476,6 +568,21 @@ export declare namespace checkRequest {
     /** Aborts the check: it rejects with `signal.reason` and stops its requests. */
     readonly signal?: AbortSignal | undefined
   }
+
+  /**
+   * What `Name.checkRequest` fails with.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | AgentError.AgentError
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | IndexerError.IndexerError
+    | InputError.InputError
+    | NameError.NameError
 }
 
 /**

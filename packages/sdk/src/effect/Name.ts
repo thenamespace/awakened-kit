@@ -7,7 +7,6 @@
  */
 import * as Effect from "effect/Effect"
 
-import type * as AwakenedError from "../AwakenedError.ts"
 import * as internal from "../internal/name/check.ts"
 import * as reads from "../internal/name/get.ts"
 import * as issuing from "../internal/name/issue.ts"
@@ -68,16 +67,34 @@ export type CheckedRequest = Root.CheckedRequest
  *
  * **Details**
  *
- * An Awakened error it fails with, such as `NameError` (`LabelTaken`), stays. Any other becomes `IssuerFailed`.
+ * What it fails with is yours to choose, and reaches you as it is: `Name.issue` with an `Issuer<ApiDown>` can fail with
+ * `ApiDown`. Use `NameError` (`LabelTaken`) for a label somebody has, as every app understands it.
+ *
+ * **Example** (An issuer with an error of its own)
+ *
+ * ```ts import.meta.vitest
+ * import { Name } from "@awakened/sdk/effect"
+ * import { Data, Effect } from "effect"
+ *
+ * class ApiDown extends Data.TaggedError("ApiDown") {}
+ *
+ * const issuer: Name.Issuer<ApiDown> = {
+ *   find: () => Effect.succeed(null),
+ *   check: () => Effect.fail(new ApiDown()),
+ *   issue: ({ label }) => Effect.succeed(`${label}.example.eth`)
+ * }
+ *
+ * Effect.runSync(Effect.flip(issuer.check("momo")))._tag // => "ApiDown"
+ * ```
  *
  * @stability unstable
  * @category models
  * @since 0.1.0
  */
-export interface Issuer {
-  readonly find: (nft: Nft.Nft) => Effect.Effect<string | null, unknown>
-  readonly check: (label: string) => Effect.Effect<Root.Availability, unknown>
-  readonly issue: (request: Root.Request) => Effect.Effect<string, unknown>
+export interface Issuer<out E = never> {
+  readonly find: (nft: Nft.Nft) => Effect.Effect<string | null, E>
+  readonly check: (label: string) => Effect.Effect<Root.Availability, E>
+  readonly issue: (request: Root.Request) => Effect.Effect<string, E>
 }
 
 /**
@@ -87,9 +104,9 @@ export interface Issuer {
  * @category reading
  * @since 0.1.0
  */
-export const get = (
-  options: Root.get.Parameters & { readonly issuer?: Issuer | undefined }
-): Effect.Effect<Root.Name | null, AwakenedError.AwakenedError, Awakened> =>
+export const get = <E = never>(
+  options: Root.get.Parameters & { readonly issuer?: Issuer<E> | undefined }
+): Effect.Effect<Root.Name | null, E | Root.get.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => reads.get(awakened, options))
 
 /**
@@ -99,9 +116,9 @@ export const get = (
  * @category reading
  * @since 0.1.0
  */
-export const check = (
-  options: { readonly issuer: Issuer; readonly label: string }
-): Effect.Effect<Root.Availability, AwakenedError.AwakenedError, Awakened> =>
+export const check = <E>(
+  options: { readonly issuer: Issuer<E>; readonly label: string }
+): Effect.Effect<Root.Availability, E | Root.check.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => internal.check(awakened, options))
 
 /**
@@ -111,9 +128,9 @@ export const check = (
  * @category writing
  * @since 0.1.0
  */
-export const issue = (
-  options: Root.issue.Parameters & { readonly issuer: Issuer }
-): Effect.Effect<Root.Name, AwakenedError.AwakenedError, Awakened> =>
+export const issue = <E>(
+  options: Root.issue.Parameters & { readonly issuer: Issuer<E> }
+): Effect.Effect<Root.Name, E | Root.issue.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => issuing.issue(awakened, options))
 
 /**
@@ -123,7 +140,7 @@ export const issue = (
  * @category writing
  * @since 0.1.0
  */
-export const set: (options: Root.set.Options) => Write.Write<void, AwakenedError.AwakenedError> = Root.set
+export const set: (options: Root.set.Options) => Write.Write<void, Root.set.ErrorType> = Root.set
 
 /**
  * The records that belong on the agent's name; see `Name.getRecords` in the Promise API.
@@ -134,7 +151,7 @@ export const set: (options: Root.set.Options) => Write.Write<void, AwakenedError
  */
 export const getRecords = (
   options: Root.getRecords.Parameters
-): Effect.Effect<Root.Records, AwakenedError.AwakenedError, Awakened> =>
+): Effect.Effect<Root.Records, Root.getRecords.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => belonging.getRecords(awakened, options))
 
 /**
@@ -146,5 +163,5 @@ export const getRecords = (
  */
 export const checkRequest = (
   options: Root.checkRequest.Parameters
-): Effect.Effect<Root.CheckedRequest, AwakenedError.AwakenedError, Awakened> =>
+): Effect.Effect<Root.CheckedRequest, Root.checkRequest.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => requests.checkRequest(awakened, options))

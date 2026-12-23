@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect"
 import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as Plan from "../../Plan.ts"
 import * as PlanError from "../../PlanError.ts"
-import { fromViem, isRevert } from "../errors/fromViem.ts"
+import { fromRead, isRevert, type ReadError } from "../errors/fromViem.ts"
 import { call } from "../rpc/readContract.ts"
 import type { Reader } from "../rpc/reader.ts"
 
@@ -18,7 +18,7 @@ export const checkPreconditions = (
   reader: Reader,
   steps: ReadonlyArray<Plan.Step>,
   context: AwakenedError.Context
-): Effect.Effect<void, AwakenedError.AwakenedError> =>
+): Effect.Effect<void, PlanError.PlanError | ReadError> =>
   Effect.forEach(
     Arr.flatMap(steps, (step) => Arr.map(step.preconditions ?? [], (precondition) => ({ step, precondition }))),
     ({ step, precondition }) =>
@@ -26,7 +26,7 @@ export const checkPreconditions = (
         Effect.map((result) => result?.toLowerCase() === precondition.result.toLowerCase()),
         Effect.catchIf((failure) => isRevert(failure.cause), () => Effect.succeed(false)),
         Effect.mapError((failure) =>
-          fromViem(failure.cause, { ...context, contract: precondition.to, functionName: "eth_call" })
+          fromRead(failure.cause, { ...context, contract: precondition.to, functionName: "eth_call" })
         ),
         Effect.flatMap((holds) =>
           holds

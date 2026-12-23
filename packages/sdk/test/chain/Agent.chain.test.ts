@@ -2,7 +2,7 @@ import { Agent as PromiseAgent, AgentFile, AwakenedError, Indexer } from "@awake
 import { Agent, Awakened, Identity, Name, NftWallet, Payments, Write } from "@awakened/sdk/effect"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
-import { Effect } from "effect"
+import { Effect, Result } from "effect"
 import { createWalletClient, http } from "viem"
 
 import { awakenedKitty, ensName, nft as ape, punk, wrappedName } from "../devnet/agentContracts.ts"
@@ -97,18 +97,28 @@ DevnetTest.layer(Local, { isolate: true })("Agent.getMany", (it) => {
       const { layer } = yield* withWallet()
       const nfts = [awakenedKitty, punk, wrappedName, ape].map((token) => ({ chainId: 1, ...token }))
 
-      const agents = yield* Agent.getMany({ nfts }).pipe(Effect.provide(layer))
+      const { agents, listed } = yield* Effect.gen(function*() {
+        const awakened = yield* Awakened.Awakened
 
-      const summary = agents.map((agent) =>
-        AwakenedError.isAwakenedError(agent)
-          ? agent.code
-          : [agent.standard, agent.identity?.agentId, agent.holder === null, agent.wallet === null]
-      )
+        return {
+          agents: yield* Agent.getMany({ nfts }),
+          listed: yield* Effect.promise(() => PromiseAgent.getMany(awakened, { nfts: nfts.slice(0, 2) }))
+        }
+      }).pipe(Effect.provide(layer))
+
+      const summary = agents.map(Result.match({
+        onFailure: (error) => error.code,
+        onSuccess: (agent) => [agent.standard, agent.identity?.agentId, agent.holder === null, agent.wallet === null]
+      }))
       assert.deepStrictEqual(summary, [
         ["erc721", 57013n, false, false],
         "TOKEN_NOT_SUPPORTED",
         ["erc1155", undefined, true, true],
         ["erc721", undefined, false, false]
       ])
+      assert.deepStrictEqual(
+        listed.map((agent) => AwakenedError.isAwakenedError(agent) ? agent.code : agent.identity?.agentId),
+        [57013n, "TOKEN_NOT_SUPPORTED"]
+      )
     }))
 })

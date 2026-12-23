@@ -12,8 +12,12 @@
  */
 import type { Hex } from "viem"
 
+import type * as AgentError from "./AgentError.ts"
 import type * as Awakened from "./Awakened.ts"
-import type * as AwakenedError from "./AwakenedError.ts"
+import type * as ChainError from "./ChainError.ts"
+import type * as ConfigError from "./ConfigError.ts"
+import type * as IndexerError from "./IndexerError.ts"
+import type * as InputError from "./InputError.ts"
 import * as reads from "./internal/identity/get.ts"
 import * as registering from "./internal/identity/register.ts"
 import * as updating from "./internal/identity/setFileUrl.ts"
@@ -76,6 +80,20 @@ export declare namespace register {
      */
     readonly standard?: Nft.Standard | undefined
   }
+
+  /**
+   * What planning `Identity.register` fails with. Sending it adds `Write.Write.SendError`.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | AgentError.AgentError
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | IndexerError.IndexerError
+    | InputError.InputError
 }
 
 /**
@@ -114,8 +132,7 @@ export declare namespace register {
  * @category writing
  * @since 0.1.0
  */
-export const register: (options: register.Options) => Write.Write<Registered, AwakenedError.AwakenedError> =
-  registering.register
+export const register: (options: register.Options) => Write.Write<Registered, register.ErrorType> = registering.register
 
 /**
  * Types of `Identity.setFileUrl`.
@@ -142,6 +159,20 @@ export declare namespace setFileUrl {
      */
     readonly agentId?: bigint | undefined
   }
+
+  /**
+   * What planning `Identity.setFileUrl` fails with. Sending it adds `Write.Write.SendError`.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | AgentError.AgentError
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | IndexerError.IndexerError
+    | InputError.InputError
 }
 
 /**
@@ -164,8 +195,7 @@ export declare namespace setFileUrl {
  * @category writing
  * @since 0.1.0
  */
-export const setFileUrl: (options: setFileUrl.Options) => Write.Write<void, AwakenedError.AwakenedError> =
-  updating.setFileUrl
+export const setFileUrl: (options: setFileUrl.Options) => Write.Write<void, setFileUrl.ErrorType> = updating.setFileUrl
 
 /**
  * Types of `Identity.get`.
@@ -196,6 +226,19 @@ export declare namespace get {
     /** Aborts the read: it rejects with `signal.reason` and stops its requests. */
     readonly signal?: AbortSignal | undefined
   }
+
+  /**
+   * What `Identity.get` fails with.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | IndexerError.IndexerError
+    | InputError.InputError
 }
 
 /**

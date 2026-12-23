@@ -84,7 +84,7 @@ export const planInput = Effect.fnUntraced(function*(
   const reader = yield* Effect.fromResult(makeReader(awakened, {}, { operation, account }))
   const senders = yield* Cache.make({
     capacity: Number.POSITIVE_INFINITY,
-    lookup: (chainId: number): Effect.Effect<Address | undefined, AwakenedError.AwakenedError> =>
+    lookup: (chainId: number): Effect.Effect<Address | undefined, Write.Write.SendError> =>
       sender === undefined
         ? Effect.succeed(account)
         : Effect.flatMap(routeContext(awakened, chainId, account), (context) => sender(context, awakened))
@@ -100,7 +100,12 @@ export const planInput = Effect.fnUntraced(function*(
     reader
   }
   const plans: Array<Plan.Plan> = []
-  for (const definition of definitions) plans.push(yield* definition.plan({ ...context, earlier: [...plans] }))
+  for (const definition of definitions) {
+    // Its own span: what a planner reads is told apart from the other writes' and from the send.
+    plans.push(
+      yield* definition.plan({ ...context, earlier: [...plans] }).pipe(Effect.withSpan(definition.operation))
+    )
+  }
   const [first, ...rest] = plans
   if (first === undefined) {
     return yield* new PlanError.PlanError({
@@ -125,7 +130,9 @@ export const planInput = Effect.fnUntraced(function*(
         Effect.forEach(definitions, (definition, index) =>
           definition.confirmed === undefined
             ? Effect.succeed(values[index])
-            : definition.confirmed({ ...input, plan: plans[index] ?? first, value: values[index] })),
+            : definition.confirmed({ ...input, plan: plans[index] ?? first, value: values[index] }).pipe(
+              Effect.withSpan(`${definition.operation}.confirmed`)
+            )),
         (confirmed) => tuple ? confirmed : confirmed[0]
       )
 

@@ -11,8 +11,12 @@
  */
 import type { Address, Hex } from "viem"
 
+import type * as AgentError from "./AgentError.ts"
 import type * as Awakened from "./Awakened.ts"
-import type * as AwakenedError from "./AwakenedError.ts"
+import type * as ChainError from "./ChainError.ts"
+import type * as ConfigError from "./ConfigError.ts"
+import type * as IndexerError from "./IndexerError.ts"
+import type * as InputError from "./InputError.ts"
 import * as clearing from "./internal/payments/clear.ts"
 import * as reads from "./internal/payments/get.ts"
 import * as setting from "./internal/payments/set.ts"
@@ -103,6 +107,20 @@ export declare namespace set {
      */
     readonly agentId?: bigint | undefined
   }
+
+  /**
+   * What planning `Payments.set` fails with. Sending it adds `Write.Write.SendError`.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | AgentError.AgentError
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | IndexerError.IndexerError
+    | InputError.InputError
 }
 
 /**
@@ -139,7 +157,7 @@ export declare namespace set {
  * @category writing
  * @since 0.1.0
  */
-export const set: (options: set.Options) => Write.Write<Receiver, AwakenedError.AwakenedError> = setting.set
+export const set: (options: set.Options) => Write.Write<Receiver, set.ErrorType> = setting.set
 
 /**
  * Types of `Payments.clear`.
@@ -164,6 +182,20 @@ export declare namespace clear {
      */
     readonly agentId?: bigint | undefined
   }
+
+  /**
+   * What planning `Payments.clear` fails with. Sending it adds `Write.Write.SendError`.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | AgentError.AgentError
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | IndexerError.IndexerError
+    | InputError.InputError
 }
 
 /**
@@ -181,7 +213,7 @@ export declare namespace clear {
  * @category writing
  * @since 0.1.0
  */
-export const clear: (options: clear.Options) => Write.Write<void, AwakenedError.AwakenedError> = clearing.clear
+export const clear: (options: clear.Options) => Write.Write<void, clear.ErrorType> = clearing.clear
 
 /**
  * Types of `Payments.get`.
@@ -218,6 +250,20 @@ export declare namespace get {
     /** Aborts the read: it rejects with `signal.reason` and stops its requests. */
     readonly signal?: AbortSignal | undefined
   }
+
+  /**
+   * What `Payments.get` fails with.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | AgentError.AgentError
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | IndexerError.IndexerError
+    | InputError.InputError
 }
 
 /**

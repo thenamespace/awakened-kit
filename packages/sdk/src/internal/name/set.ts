@@ -18,6 +18,7 @@ import type * as Name from "../../Name.ts"
 import * as NameError from "../../NameError.ts"
 import type * as Write from "../../Write.ts"
 import { ensAbi, ensV2Abi } from "../abis.ts"
+import type { ReadError } from "../errors/fromViem.ts"
 import { requireAgent } from "../identity/find.ts"
 import { nftContext } from "../nft/reader.ts"
 import { make as makePlan } from "../plan/plan.ts"
@@ -40,7 +41,7 @@ const notWritable = (ensName: string | undefined, detail: string, context: Awake
 const resolverOf = Effect.fnUntraced(function*(
   { contracts, reader, universalResolver }: EnsContext,
   name: string
-): Effect.fn.Return<Address, AwakenedError.AwakenedError> {
+): Effect.fn.Return<Address, NameError.NameError | ReadError> {
   const [found, , offset] = yield* readContract(reader, {
     address: universalResolver,
     abi: ensAbi,
@@ -113,13 +114,13 @@ const explainRefusal: Explainer<NameError.NameError> = ({ context, error, plan, 
 }
 
 /** @internal */
-export const set = (options: Name.set.Options): Write.Write<void, AwakenedError.AwakenedError> =>
-  makeWrite<void, AwakenedError.AwakenedError>({
+export const set = (options: Name.set.Options): Write.Write<void, Name.set.ErrorType> =>
+  makeWrite<void, Name.set.ErrorType>({
     operation,
     options,
     explain: [explainRefusal],
     plan: Effect.fnUntraced(function*({ account, awakened, earlier }) {
-      const context = yield* Effect.fromResult(nftContext(awakened, options.nft, { operation, account }))
+      const context = yield* nftContext(awakened, options.nft, { operation, account })
       const { reader } = context
       const name = yield* checkName(options.name, reader.context)
       const agent = yield* requireAgent(context, options.agentId)

@@ -2,9 +2,9 @@ import * as Effect from "effect/Effect"
 import { type Address, isAddressEqual, keccak256, stringToBytes, zeroAddress } from "viem"
 
 import * as AgentError from "../../AgentError.ts"
-import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as Nft from "../../Nft.ts"
 import { delegateRegistryAbi, nftAbi } from "../abis.ts"
+import type { ReadError } from "../errors/fromViem.ts"
 import { probeContract, readContract } from "../rpc/readContract.ts"
 import type { NftContext } from "./reader.ts"
 
@@ -59,7 +59,7 @@ const standardOf = Effect.fnUntraced(function*({ nft: { address }, reader }: Nft
 export const readToken = Effect.fnUntraced(function*(
   context: NftContext,
   given?: Nft.Standard
-): Effect.fn.Return<Token, AwakenedError.AwakenedError> {
+): Effect.fn.Return<Token, AgentError.AgentError | ReadError> {
   const { nft: { address, tokenId }, reader } = context
   const standard = given ?? (yield* standardOf(context))
   if (standard === "erc1155" || standard === "erc6909") return { standard, holder: null }
@@ -86,7 +86,7 @@ export const requireHolder = Effect.fnUntraced(function*(
   { contracts, nft, reader }: NftContext,
   token: Token,
   sender: Address
-): Effect.fn.Return<void, AwakenedError.AwakenedError> {
+): Effect.fn.Return<void, AgentError.AgentError | ReadError> {
   const { address, tokenId } = nft
   if (token.holder !== null && isAddressEqual(token.holder, sender)) return
 

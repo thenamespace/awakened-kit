@@ -3,7 +3,6 @@ import * as Result from "effect/Result"
 import type { Account, Address } from "viem"
 
 import type * as Awakened from "../../Awakened.ts"
-import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as EffectName from "../../effect/Name.ts"
 import type * as Name from "../../Name.ts"
 import type * as Nft from "../../Nft.ts"
@@ -20,18 +19,18 @@ import { sign } from "./request.ts"
 const operation = "Name.issue"
 
 /** @internal */
-export const issue = Effect.fnUntraced(function*(
+export const issue = Effect.fn("Name.issue")(function*<E>(
   awakened: Awakened.Awakened,
   options: {
     readonly nft: Nft.Nft
-    readonly issuer: EffectName.Issuer
+    readonly issuer: EffectName.Issuer<E>
     readonly label: string
     readonly agentId?: bigint | undefined
     readonly sign?: boolean | undefined
     readonly account?: Account | Address | undefined
   }
-): Effect.fn.Return<Name.Name, AwakenedError.AwakenedError> {
-  const context = yield* Effect.fromResult(nftContext(awakened, options.nft, { operation }))
+): Effect.fn.Return<Name.Name, E | Name.issue.ErrorType> {
+  const context = yield* nftContext(awakened, options.nft, { operation })
   const { nft, reader } = context
   const label = yield* checkLabel(options.label, reader.context)
   const agent = yield* requireAgent(context, options.agentId)

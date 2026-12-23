@@ -7,6 +7,7 @@ import { getBlockNumber, getLogs, getTransactionReceipt } from "viem/actions"
 import type * as Awakened from "../../Awakened.ts"
 import type * as AwakenedError from "../../AwakenedError.ts"
 import * as ChainError from "../../ChainError.ts"
+import type * as Write from "../../Write.ts"
 import { findCause, isNamed } from "../errors/foreign.ts"
 import { fromViem } from "../errors/fromViem.ts"
 import type { Proposal, Safe } from "./safe.ts"
@@ -68,7 +69,7 @@ export const executionScanner = (
   safe: Safe,
   proposal: Proposal,
   context: AwakenedError.Context
-): Effect.Effect<Option.Option<Execution>, AwakenedError.AwakenedError> => {
+): Effect.Effect<Option.Option<Execution>, Write.Write.SendError> => {
   let from = proposal.fromBlock
   const rpc = <A>(f: () => Promise<A>) =>
     Effect.tryPromise({ try: f, catch: (error) => fromViem(error, { ...context, contract: safe.address }) })
@@ -118,7 +119,7 @@ export const minedAs = (
   client: Awakened.ViemClient,
   hash: Hex,
   context: AwakenedError.Context
-): Effect.Effect<Hex | undefined, AwakenedError.AwakenedError> =>
+): Effect.Effect<Hex | undefined, Write.Write.SendError> =>
   Effect.tryPromise({
     try: () =>
       getTransactionReceipt(client, { hash }).then(

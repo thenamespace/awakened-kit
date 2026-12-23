@@ -209,6 +209,25 @@ const program = Write.send(Write.fromCalls({ calls: [{ to, data }] })).pipe(
 )
 ```
 
+Each function fails with exactly the errors it can have. A read never fails with `WalletError`, and
+`Identity.get.ErrorType` from `@awakened/sdk` names what `Identity.get` can fail with. Where the two APIs differ:
+
+- `Agent.getMany` answers with a `Result` for each NFT, and never fails itself.
+- An issuer is made of effects. Its own error type stays: `Name.issue` with a `Name.Issuer<ApiDown>` can fail with
+  `ApiDown`.
+
+```ts
+const program = Effect.gen(function*() {
+  const [agents, errors] = Array.separate(yield* Agent.getMany({ nfts }))
+  const asleep = agents.filter((agent) => agent.identity === null)
+
+  return { asleep, errors }
+})
+```
+
+Every call is a span named after its function, such as `Identity.get`, with the NFT as `awakened.nft`. In a
+`Write.send` span, each write has one of its own.
+
 `Awakened.layerViem` takes a viem client, and `layer` from `@awakened/sdk/effect/Wagmi` takes a wagmi config.
 
 ## License

@@ -9,7 +9,6 @@ import type * as Result from "effect/Result"
 
 import type * as AgentError from "../AgentError.ts"
 import * as Root from "../AgentFile.ts"
-import type * as AwakenedError from "../AwakenedError.ts"
 import * as loading from "../internal/agentFile/load.ts"
 import { Awakened } from "./Awakened.ts"
 
@@ -58,7 +57,7 @@ export const make: (options: Root.make.Options) => Root.AgentFile = Root.make
  */
 export const get = (
   options: Root.get.Parameters
-): Effect.Effect<Root.AgentFile | null, AwakenedError.AwakenedError, Awakened> =>
+): Effect.Effect<Root.AgentFile | null, Root.get.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => loading.get(awakened, options))
 
 /**

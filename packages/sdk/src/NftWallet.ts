@@ -12,8 +12,11 @@
  */
 import type { Address, Hex } from "viem"
 
+import type * as AgentError from "./AgentError.ts"
 import type * as Awakened from "./Awakened.ts"
-import type * as AwakenedError from "./AwakenedError.ts"
+import type * as ChainError from "./ChainError.ts"
+import type * as ConfigError from "./ConfigError.ts"
+import type * as InputError from "./InputError.ts"
 import * as reads from "./internal/nftWallet/address.ts"
 import * as creating from "./internal/nftWallet/create.ts"
 import { run } from "./internal/run.ts"
@@ -42,6 +45,19 @@ export interface Selection {
    */
   readonly salt?: Hex | undefined
 }
+
+/**
+ * What the functions of `NftWallet` fail with. Sending a write adds `Write.Write.SendError`.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export type ErrorType =
+  | AgentError.AgentError
+  | ChainError.ChainError
+  | ConfigError.ConfigError
+  | InputError.InputError
 
 /**
  * What `NftWallet.create` returns.
@@ -154,4 +170,4 @@ export const isCreated = (awakened: Awakened.Awakened, options: isCreated.Option
  * @category writing
  * @since 0.1.0
  */
-export const create: (options: Selection) => Write.Write<Created, AwakenedError.AwakenedError> = creating.create
+export const create: (options: Selection) => Write.Write<Created, ErrorType> = creating.create

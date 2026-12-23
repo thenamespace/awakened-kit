@@ -3,7 +3,6 @@ import * as Inspectable from "effect/Inspectable"
 import * as Pipeable from "effect/Pipeable"
 import * as Predicate from "effect/Predicate"
 
-import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as Indexer from "../../Indexer.ts"
 
 // The public interface declares the same key (`Indexer.ts`).
@@ -20,7 +19,7 @@ const MethodsKey = "~@awakened/sdk/Indexer/methods" as const
 export type Implementation<M extends Indexer.Indexer.Method> = (
   query: Indexer.Indexer.Queries[M],
   context: Indexer.Indexer.Context
-) => Effect.Effect<Indexer.Indexer.Answers[M], AwakenedError.AwakenedError>
+) => Effect.Effect<Indexer.Indexer.Answers[M], Indexer.Indexer.AdapterError>
 
 /**
  * The methods an indexer serves; a missing one is a query it does not serve.

@@ -7,7 +7,6 @@
  */
 import * as Effect from "effect/Effect"
 
-import type * as AwakenedError from "../AwakenedError.ts"
 import * as Root from "../Indexer.ts"
 import { callIndexer } from "../internal/indexer/call.ts"
 import { Awakened } from "./Awakened.ts"
@@ -75,7 +74,7 @@ export const fromPromise: (adapter: Root.Indexer.PromiseAdapter) => Root.Indexer
  */
 export const getAgents = (
   options: Root.getAgents.Parameters
-): Effect.Effect<Root.IndexedAgents, AwakenedError.AwakenedError, Awakened> =>
+): Effect.Effect<Root.IndexedAgents, Root.getAgents.ErrorType, Awakened> =>
   Effect.flatMap(
     Awakened,
     (awakened) => callIndexer(awakened, "getAgents", options, options.nft.chainId, { operation: "Indexer.getAgents" })

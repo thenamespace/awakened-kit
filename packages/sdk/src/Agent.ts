@@ -4,11 +4,18 @@
  * @stability unstable
  * @since 0.1.0
  */
+import * as Arr from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as Result from "effect/Result"
 import type { Address } from "viem"
 
+import type * as AgentError from "./AgentError.ts"
 import type * as Awakened from "./Awakened.ts"
-import type * as AwakenedError from "./AwakenedError.ts"
+import type * as ChainError from "./ChainError.ts"
+import type * as ConfigError from "./ConfigError.ts"
 import type * as Identity from "./Identity.ts"
+import type * as IndexerError from "./IndexerError.ts"
+import type * as InputError from "./InputError.ts"
 import * as internal from "./internal/agent/get.ts"
 import { run } from "./internal/run.ts"
 import type * as Nft from "./Nft.ts"
@@ -34,7 +41,7 @@ export interface Agent {
   /** The ENS name in the agent's file, only when the name confirms the agent. */
   readonly name: string | null
   /** Why the name could not be read, such as a file that does not load. `name` is `null` then, and may exist. */
-  readonly nameError: AwakenedError.AwakenedError | null
+  readonly nameError: AgentError.AgentError | ChainError.ChainError | ConfigError.ConfigError | null
 }
 
 /**
@@ -66,6 +73,20 @@ export declare namespace get {
     /** Aborts the read: it rejects with `signal.reason` and stops its requests. */
     readonly signal?: AbortSignal | undefined
   }
+
+  /**
+   * What `Agent.get` fails with.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | AgentError.AgentError
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | IndexerError.IndexerError
+    | InputError.InputError
 }
 
 /**
@@ -144,4 +165,5 @@ export declare namespace getMany {
 export const getMany = (
   awakened: Awakened.Awakened,
   options: getMany.Options
-): Promise<ReadonlyArray<Agent | AwakenedError.AwakenedError>> => run(internal.getMany(awakened, options), options)
+): Promise<ReadonlyArray<Agent | get.ErrorType>> =>
+  run(Effect.map(internal.getMany(awakened, options), Arr.map(Result.merge)), options)

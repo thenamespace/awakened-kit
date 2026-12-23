@@ -2,8 +2,9 @@ import * as Arr from "effect/Array"
 import * as Effect from "effect/Effect"
 
 import type * as Awakened from "../../Awakened.ts"
-import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as Identity from "../../Identity.ts"
+import type * as IndexerError from "../../IndexerError.ts"
+import type { ReadError } from "../errors/fromViem.ts"
 import { type NftContext, nftContext } from "../nft/reader.ts"
 import { bindingHash } from "./bindingHash.ts"
 import { findAgents, readFileUrl } from "./find.ts"
@@ -15,7 +16,7 @@ import { findAgents, readFileUrl } from "./find.ts"
  */
 export const readIdentity = Effect.fnUntraced(function*(
   context: NftContext
-): Effect.fn.Return<Identity.Identity | null, AwakenedError.AwakenedError> {
+): Effect.fn.Return<Identity.Identity | null, IndexerError.IndexerError | ReadError> {
   const [agent, ...others] = yield* findAgents(context)
   if (agent === undefined) return null
 
@@ -30,8 +31,9 @@ export const readIdentity = Effect.fnUntraced(function*(
 })
 
 /** @internal */
-export const get = (
+export const get = Effect.fn("Identity.get")(function*(
   awakened: Awakened.Awakened,
   options: Identity.get.Parameters
-): Effect.Effect<Identity.Identity | null, AwakenedError.AwakenedError> =>
-  Effect.flatMap(Effect.fromResult(nftContext(awakened, options.nft, { operation: "Identity.get" })), readIdentity)
+): Effect.fn.Return<Identity.Identity | null, Identity.get.ErrorType> {
+  return yield* readIdentity(yield* nftContext(awakened, options.nft, { operation: "Identity.get" }))
+})

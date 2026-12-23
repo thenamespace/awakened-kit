@@ -17,8 +17,11 @@
  */
 import type { Address } from "viem"
 
+import type * as AgentError from "./AgentError.ts"
 import type * as Awakened from "./Awakened.ts"
-import type * as AwakenedError from "./AwakenedError.ts"
+import type * as ChainError from "./ChainError.ts"
+import type * as ConfigError from "./ConfigError.ts"
+import type * as InputError from "./InputError.ts"
 import * as internal from "./internal/helper/helper.ts"
 import { run } from "./internal/run.ts"
 import type * as Nft from "./Nft.ts"
@@ -36,6 +39,19 @@ export interface Selection {
   /** The helper's account. */
   readonly address: Address
 }
+
+/**
+ * What the functions of `Helper` fail with. Sending a write adds `Write.Write.SendError`.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export type ErrorType =
+  | AgentError.AgentError
+  | ChainError.ChainError
+  | ConfigError.ConfigError
+  | InputError.InputError
 
 /**
  * Lets an account manage the agent.
@@ -57,7 +73,7 @@ export interface Selection {
  * @category writing
  * @since 0.1.0
  */
-export const allow: (options: Selection) => Write.Write<void, AwakenedError.AwakenedError> = internal.allow
+export const allow: (options: Selection) => Write.Write<void, ErrorType> = internal.allow
 
 /**
  * Takes the permission of `Helper.allow` back.
@@ -79,7 +95,7 @@ export const allow: (options: Selection) => Write.Write<void, AwakenedError.Awak
  * @category writing
  * @since 0.1.0
  */
-export const remove: (options: Selection) => Write.Write<void, AwakenedError.AwakenedError> = internal.remove
+export const remove: (options: Selection) => Write.Write<void, ErrorType> = internal.remove
 
 /**
  * Types of `Helper.isAllowed`.

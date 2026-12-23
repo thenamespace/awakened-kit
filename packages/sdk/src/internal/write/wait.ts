@@ -5,6 +5,7 @@ import { getBlock } from "viem/actions"
 import type * as Awakened from "../../Awakened.ts"
 import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as Plan from "../../Plan.ts"
+import type * as Write from "../../Write.ts"
 import { fromViem } from "../errors/fromViem.ts"
 
 /**
@@ -23,7 +24,7 @@ export const waitFor = Effect.fnUntraced(function*(
   wait: NonNullable<Plan.Step["waitFor"]>,
   confirmedIn: bigint | undefined,
   context: AwakenedError.Context
-): Effect.fn.Return<void, AwakenedError.AwakenedError> {
+): Effect.fn.Return<void, Write.Write.SendError> {
   const block = (options: { readonly blockNumber: bigint } | { readonly blockTag: "latest" }) =>
     Effect.tryPromise({ try: () => getBlock(client, options), catch: (error) => fromViem(error, context) })
 

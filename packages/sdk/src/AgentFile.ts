@@ -14,6 +14,10 @@ import type { Address } from "viem"
 
 import type * as AgentError from "./AgentError.ts"
 import type * as Awakened from "./Awakened.ts"
+import type * as ChainError from "./ChainError.ts"
+import type * as ConfigError from "./ConfigError.ts"
+import type * as IndexerError from "./IndexerError.ts"
+import type * as InputError from "./InputError.ts"
 import * as internal from "./internal/agentFile/agentFile.ts"
 import * as loading from "./internal/agentFile/load.ts"
 import { run } from "./internal/run.ts"
@@ -191,6 +195,20 @@ export declare namespace get {
     /** Aborts the read: it rejects with `signal.reason` and stops its requests. */
     readonly signal?: AbortSignal | undefined
   }
+
+  /**
+   * What `AgentFile.get` fails with.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | AgentError.AgentError
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | IndexerError.IndexerError
+    | InputError.InputError
 }
 
 /**

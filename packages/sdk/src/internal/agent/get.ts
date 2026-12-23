@@ -3,7 +3,6 @@ import * as Result from "effect/Result"
 
 import type * as Agent from "../../Agent.ts"
 import type * as Awakened from "../../Awakened.ts"
-import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as Identity from "../../Identity.ts"
 import { readIdentity } from "../identity/get.ts"
 import { nameInFile } from "../name/get.ts"
@@ -30,11 +29,11 @@ const readName = Effect.fnUntraced(function*(context: NftContext, identity: Iden
 })
 
 /** @internal */
-export const get = Effect.fnUntraced(function*(
+export const get = Effect.fn("Agent.get")(function*(
   awakened: Awakened.Awakened,
   options: Agent.get.Parameters
-): Effect.fn.Return<Agent.Agent, AwakenedError.AwakenedError> {
-  const context = yield* Effect.fromResult(nftContext(awakened, options.nft, { operation: "Agent.get" }))
+): Effect.fn.Return<Agent.Agent, Agent.get.ErrorType> {
+  const context = yield* nftContext(awakened, options.nft, { operation: "Agent.get" })
   const [{ holder, standard }, wallet, identity] = yield* Effect.all([
     readToken(context),
     readWallet(context),
@@ -63,7 +62,7 @@ export const get = Effect.fnUntraced(function*(
 export const getMany = (
   awakened: Awakened.Awakened,
   options: Agent.getMany.Parameters
-): Effect.Effect<ReadonlyArray<Agent.Agent | AwakenedError.AwakenedError>> =>
-  Effect.forEach(options.nfts, (nft) => Effect.map(Effect.result(get(awakened, { nft })), Result.merge), {
-    concurrency
-  })
+): Effect.Effect<ReadonlyArray<Result.Result<Agent.Agent, Agent.get.ErrorType>>> =>
+  Effect.forEach(options.nfts, (nft) => Effect.result(get(awakened, { nft })), { concurrency }).pipe(
+    Effect.withSpan("Agent.getMany")
+  )

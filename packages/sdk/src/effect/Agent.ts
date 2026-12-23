@@ -6,9 +6,9 @@
  * @since 0.1.0
  */
 import * as Effect from "effect/Effect"
+import type * as Result from "effect/Result"
 
 import type * as Root from "../Agent.ts"
-import type * as AwakenedError from "../AwakenedError.ts"
 import * as internal from "../internal/agent/get.ts"
 import { Awakened } from "./Awakened.ts"
 
@@ -30,11 +30,28 @@ export type Agent = Root.Agent
  */
 export const get = (
   options: Root.get.Parameters
-): Effect.Effect<Root.Agent, AwakenedError.AwakenedError, Awakened> =>
+): Effect.Effect<Root.Agent, Root.get.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => internal.get(awakened, options))
 
 /**
- * Reads a list of NFTs and their agents, each with its answer or its error; see `Agent.getMany` in the Promise API.
+ * Reads a list of NFTs and their agents, in the list's order; see `Agent.getMany` in the Promise API.
+ *
+ * **Details**
+ *
+ * Each NFT has a `Result` of its own, so the call never fails and one NFT never hides the others.
+ *
+ * **Example** (Telling the agents from the errors)
+ *
+ * ```ts
+ * import { Agent } from "@awakened/sdk/effect"
+ * import { Array, Effect } from "effect"
+ *
+ * const program = Effect.gen(function*() {
+ *   const [agents, errors] = Array.separate(yield* Agent.getMany({ nfts }))
+ *
+ *   return { agents, errors }
+ * })
+ * ```
  *
  * @stability unstable
  * @category reading
@@ -42,5 +59,5 @@ export const get = (
  */
 export const getMany = (
   options: Root.getMany.Parameters
-): Effect.Effect<ReadonlyArray<Root.Agent | AwakenedError.AwakenedError>, never, Awakened> =>
+): Effect.Effect<ReadonlyArray<Result.Result<Root.Agent, Root.get.ErrorType>>, never, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => internal.getMany(awakened, options))

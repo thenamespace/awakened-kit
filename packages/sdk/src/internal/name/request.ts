@@ -9,7 +9,7 @@ import type * as Awakened from "../../Awakened.ts"
 import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as Name from "../../Name.ts"
 import * as NameError from "../../NameError.ts"
-import { fromViem } from "../errors/fromViem.ts"
+import { type CallError, fromRead, fromViem } from "../errors/fromViem.ts"
 import { requireAgent } from "../identity/find.ts"
 import { requireController } from "../identity/planAgent.ts"
 import { type NftContext, nftContext } from "../nft/reader.ts"
@@ -51,7 +51,7 @@ export const sign = Effect.fnUntraced(function*(
   request: Name.Request,
   { account, address, wallet }: Signer,
   context: AwakenedError.Context
-): Effect.fn.Return<Name.Request, AwakenedError.AwakenedError> {
+): Effect.fn.Return<Name.Request, CallError> {
   const expiresAt = Math.floor((yield* Clock.currentTimeMillis) / 1000) + lifetime
   const value = yield* Effect.tryPromise({
     try: () => signMessage(wallet, { account, message: messageOf(request, expiresAt) }),
@@ -88,17 +88,17 @@ const accountOf = Effect.fnUntraced(function*(
     // Asks a contract account whether the signature is its own (ERC-1271).
     try: () =>
       verifyMessage(reader.client, { address: account, message: messageOf(request, expiresAt), signature: value }),
-    catch: (cause) => fromViem(cause, { ...reader.context, functionName: "isValidSignature" })
+    catch: (cause) => fromRead(cause, { ...reader.context, functionName: "isValidSignature" })
   })
 
   return isSigned ? account : yield* invalid("its signature is wrong")
 })
 
 /** @internal */
-export const checkRequest = Effect.fnUntraced(function*(
+export const checkRequest = Effect.fn("Name.checkRequest")(function*(
   awakened: Awakened.Awakened,
   options: Name.checkRequest.Parameters
-): Effect.fn.Return<Name.CheckedRequest, AwakenedError.AwakenedError> {
+): Effect.fn.Return<Name.CheckedRequest, Name.checkRequest.ErrorType> {
   const operation = "Name.checkRequest"
   const decoded = decode(options.request)
   if (Result.isFailure(decoded)) {
@@ -110,9 +110,7 @@ export const checkRequest = Effect.fnUntraced(function*(
 
   const request = decoded.success
   const { chainId, address, tokenId } = request.nft
-  const context = yield* Effect.fromResult(
-    nftContext(awakened, { chainId, address, tokenId: BigInt(tokenId) }, { operation })
-  )
+  const context = yield* nftContext(awakened, { chainId, address, tokenId: BigInt(tokenId) }, { operation })
   const label = yield* checkLabel(request.label, context.reader.context)
   const account = yield* accountOf(context, { ...request, records: { texts: {}, addresses: [] } }, options.account)
   const agent = yield* requireAgent(context, BigInt(request.agentId))

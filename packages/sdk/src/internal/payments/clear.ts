@@ -1,7 +1,6 @@
 import * as Effect from "effect/Effect"
 import { encodeFunctionData } from "viem"
 
-import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as Payments from "../../Payments.ts"
 import type * as Write from "../../Write.ts"
 import { adapterAbi } from "../abis.ts"
@@ -12,8 +11,8 @@ import { make as makeWrite } from "../write/write.ts"
 const operation = "Payments.clear"
 
 /** @internal */
-export const clear = (options: Payments.clear.Options): Write.Write<void, AwakenedError.AwakenedError> =>
-  makeWrite<void, AwakenedError.AwakenedError>({
+export const clear = (options: Payments.clear.Options): Write.Write<void, Payments.clear.ErrorType> =>
+  makeWrite<void, Payments.clear.ErrorType>({
     operation,
     options,
     explain: [explainGuess],

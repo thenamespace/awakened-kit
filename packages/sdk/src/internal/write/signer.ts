@@ -2,10 +2,10 @@ import * as Effect from "effect/Effect"
 import { type Account, type Address, createClient, custom } from "viem"
 
 import type * as Awakened from "../../Awakened.ts"
-import type * as AwakenedError from "../../AwakenedError.ts"
 import * as WalletError from "../../WalletError.ts"
 import { stateOf } from "../awakened/awakened.ts"
 import { addressOf, isLocalAccount, type WalletClient } from "../awakened/wallet.ts"
+import type { CallError } from "../errors/fromViem.ts"
 import { onChain } from "./chainSwitch.ts"
 
 /**
@@ -29,7 +29,7 @@ export const resolveSigner = Effect.fnUntraced(function*(
   awakened: Awakened.Awakened,
   chainId: number,
   account: Account | Address | undefined
-): Effect.fn.Return<Signer, AwakenedError.AwakenedError> {
+): Effect.fn.Return<Signer, CallError> {
   const state = stateOf(awakened)
   const context = { chainId }
   const configured = yield* state.walletOn(chainId)

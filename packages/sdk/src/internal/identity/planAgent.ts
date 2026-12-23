@@ -3,9 +3,11 @@ import * as Option from "effect/Option"
 import { type Address, getAbiItem, maxUint256, toFunctionSelector } from "viem"
 
 import * as AgentError from "../../AgentError.ts"
-import type * as AwakenedError from "../../AwakenedError.ts"
+import type * as Identity from "../../Identity.ts"
 import type * as Nft from "../../Nft.ts"
+import type * as Write from "../../Write.ts"
 import { adapterAbi, nftAbi } from "../abis.ts"
+import type { ReadError } from "../errors/fromViem.ts"
 import { type NftContext, nftContext } from "../nft/reader.ts"
 import { probeContract, readContractOrUndefined } from "../rpc/readContract.ts"
 import type { Explainer } from "../write/explain.ts"
@@ -32,7 +34,7 @@ export const requireController = Effect.fnUntraced(function*(
   { contracts, nft, reader }: NftContext,
   agentId: bigint,
   sender: Address
-): Effect.fn.Return<void, AwakenedError.AwakenedError> {
+): Effect.fn.Return<void, AgentError.AgentError | ReadError> {
   const controls = yield* readContractOrUndefined(reader, {
     address: contracts.adapter,
     abi: adapterAbi,
@@ -66,8 +68,8 @@ export const planAgent = Effect.fnUntraced(function*(
   { account, awakened, earlier, sender }: PlanContext,
   options: { readonly nft: Nft.Nft; readonly agentId?: bigint | undefined },
   operation: string
-): Effect.fn.Return<PlannedAgent, AwakenedError.AwakenedError> {
-  const context = yield* Effect.fromResult(nftContext(awakened, options.nft, { operation, account }))
+): Effect.fn.Return<PlannedAgent, Identity.setFileUrl.ErrorType | Write.Write.SendError> {
+  const context = yield* nftContext(awakened, options.nft, { operation, account })
   const { nft } = context
   const given = options.agentId
   // Nothing to check yet: the adapter does not know the agent, and the registration checked the sender.

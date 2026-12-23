@@ -3,7 +3,6 @@ import * as Effect from "effect/Effect"
 import { decodeEventLog, encodeFunctionData, isAddressEqual, type TransactionReceipt } from "viem"
 
 import * as AgentError from "../../AgentError.ts"
-import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as Identity from "../../Identity.ts"
 import type * as Nft from "../../Nft.ts"
 import type * as Plan from "../../Plan.ts"
@@ -66,12 +65,12 @@ const agentIdIn = (receipts: ReadonlyArray<TransactionReceipt>, { contracts, nft
 /** @internal */
 export const register = (
   options: Identity.register.Options
-): Write.Write<Identity.Registered, AwakenedError.AwakenedError> =>
-  makeWrite<Identity.Registered, AwakenedError.AwakenedError>({
+): Write.Write<Identity.Registered, Identity.register.ErrorType> =>
+  makeWrite<Identity.Registered, Identity.register.ErrorType>({
     operation,
     options,
     plan: Effect.fnUntraced(function*({ account, awakened, earlier, sender }) {
-      const context = yield* Effect.fromResult(nftContext(awakened, options.nft, { operation, account }))
+      const context = yield* nftContext(awakened, options.nft, { operation, account })
       const { contracts, nft, reader } = context
       const already = (agentId: bigint, detail?: string) =>
         new AgentError.AgentError({
@@ -119,7 +118,7 @@ export const register = (
     }),
     value: (plan) => registrationOf(plan).value,
     confirmed: Effect.fnUntraced(function*({ plan, reader, receipts, value }) {
-      const context = yield* Effect.fromResult(nftContext(reader.awakened, options.nft, { operation }))
+      const context = yield* nftContext(reader.awakened, options.nft, { operation })
       const agentId = agentIdIn(receipts, context) ??
         (yield* findAgents(context))[0]?.agentId
       if (agentId !== undefined) return { ...value, agentId }

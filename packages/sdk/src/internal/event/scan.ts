@@ -4,10 +4,9 @@ import * as Order from "effect/Order"
 import * as Predicate from "effect/Predicate"
 import { type Address, formatLog, type Hex, type Log, numberToHex } from "viem"
 
-import type * as AwakenedError from "../../AwakenedError.ts"
 import * as ChainError from "../../ChainError.ts"
 import { causes, field } from "../errors/foreign.ts"
-import { fromViem } from "../errors/fromViem.ts"
+import { fromRead, type ReadError } from "../errors/fromViem.ts"
 import { ReadFailure } from "../rpc/batch.ts"
 import type { Reader } from "../rpc/reader.ts"
 
@@ -102,7 +101,7 @@ const scanRange: (
   scanner: Scanner,
   query: LogQuery,
   range: BlockRange
-) => Effect.Effect<Array<Log>, AwakenedError.AwakenedError> = Effect.fnUntraced(function*(scanner, query, range) {
+) => Effect.Effect<Array<Log>, ReadError> = Effect.fnUntraced(function*(scanner, query, range) {
   if (scanner.sent >= scanner.maxRequests) {
     return yield* tooLarge(scanner, `it needs more than ${scanner.maxRequests} eth_getLogs requests`)
   }
@@ -113,7 +112,7 @@ const scanRange: (
 
   const { cause } = result.failure
   if (!isRangeError(cause)) {
-    return yield* fromViem(cause, { ...scanner.reader.context, functionName: "eth_getLogs" })
+    return yield* fromRead(cause, { ...scanner.reader.context, functionName: "eth_getLogs" })
   }
   if (range.fromBlock === range.toBlock) {
     return yield* tooLarge(scanner, `block ${range.fromBlock} alone has more logs than the provider returns`, cause)
@@ -139,7 +138,7 @@ export const scanLogs = Effect.fnUntraced(function*(
   scanner: Scanner,
   queries: ReadonlyArray<LogQuery>,
   range: BlockRange
-): Effect.fn.Return<Array<Log>, AwakenedError.AwakenedError> {
+): Effect.fn.Return<Array<Log>, ReadError> {
   const logs: Array<Log> = []
   for (const query of queries) {
     if (query.address.length === 0) continue

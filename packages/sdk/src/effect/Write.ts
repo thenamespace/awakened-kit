@@ -8,7 +8,6 @@
 import * as Effect from "effect/Effect"
 import type { Address } from "viem"
 
-import type * as AwakenedError from "../AwakenedError.ts"
 import * as pipeline from "../internal/write/pipeline.ts"
 import * as progress from "../internal/write/progress.ts"
 import * as route from "../internal/write/route.ts"
@@ -51,8 +50,7 @@ export const key: (write: Root.Write.Any) => string = Root.key
  * @category constructors
  * @since 0.1.0
  */
-export const fromCalls: (options: Root.fromCalls.Options) => Root.Write<void, AwakenedError.AwakenedError> =
-  Root.fromCalls
+export const fromCalls: (options: Root.fromCalls.Options) => Root.Write<void> = Root.fromCalls
 
 /**
  * The members of a route made with the Effect `Write.via`: Effects that fail with `E` and read the client from the
@@ -245,8 +243,12 @@ export const estimateGas = <
 export const resume = <V extends Root.Write.Via<any> = never>(
   target: { readonly id: string } | Plan.Progress,
   options?: Omit<SendOptions<V>, "account">
-): Effect.Effect<Root.Write.Result<void>, AwakenedError.AwakenedError | Root.Write.Via.Error<V>, Awakened> =>
-  Effect.flatMap(Awakened, (awakened) => pipeline.resume(awakened, target, options ?? {}))
+): Effect.Effect<Root.Write.Result<void>, Root.Write.SendError | Root.Write.Via.Error<V>, Awakened> =>
+  Effect.flatMap(Awakened, (awakened) => pipeline.resume(awakened, target, options ?? {})) as Effect.Effect<
+    Root.Write.Result<void>,
+    Root.Write.SendError | Root.Write.Via.Error<V>,
+    Awakened
+  >
 
 /**
  * The saved progress of a plan sent before; see `Write.getProgress` in the Promise API.
@@ -282,9 +284,4 @@ export const listProgress = (
 export const reconcile = (
   options: Omit<Root.reconcile.Options, "signal">
 ): Effect.Effect<Plan.Progress, Root.reconcile.ErrorType, Awakened> =>
-  // `reconcile` fails only with the reasons its Promise twin documents.
-  Effect.flatMap(Awakened, (awakened) => progress.reconcile(awakened, options)) as Effect.Effect<
-    Plan.Progress,
-    Root.reconcile.ErrorType,
-    Awakened
-  >
+  Effect.flatMap(Awakened, (awakened) => progress.reconcile(awakened, options))

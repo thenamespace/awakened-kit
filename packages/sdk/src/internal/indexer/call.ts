@@ -19,7 +19,7 @@ export const callIndexer = Effect.fnUntraced(function*<M extends Indexer.Indexer
   query: Indexer.Indexer.Queries[M],
   chainId: number,
   context: AwakenedError.Context
-): Effect.fn.Return<Indexer.Indexer.Answers[M], AwakenedError.AwakenedError> {
+): Effect.fn.Return<Indexer.Indexer.Answers[M], Indexer.getAgents.ErrorType> {
   const { indexer } = awakened.config
   const where = { ...context, chainId }
   if (indexer === undefined) {
@@ -43,4 +43,4 @@ export const callIndexer = Effect.fnUntraced(function*<M extends Indexer.Indexer
         : error
     )
   )
-})
+}, (query, _, method) => Effect.withSpan(query, `Indexer.${method}`))

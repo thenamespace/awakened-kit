@@ -44,7 +44,7 @@ export interface Route<E> {
 }
 
 // The pipeline is untyped in a route's errors: `E` lives on the public `Via<E>` and `Write.send`'s signature only.
-const routes = new WeakMap<Write.Write.Via<unknown>, Route<AwakenedError.AwakenedError>>()
+const routes = new WeakMap<Write.Write.Via<unknown>, Route<Write.Write.SendError>>()
 
 const Proto = {
   ...Pipeable.Prototype,
@@ -63,7 +63,7 @@ export const make = <E>(route: Route<E>): Write.Write.Via<E> => {
   const self = Object.create(Proto)
   self.id = route.id
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- see `routes`: the pipeline does not track `E`
-  routes.set(self, route as unknown as Route<AwakenedError.AwakenedError>)
+  routes.set(self, route as unknown as Route<Write.Write.SendError>)
 
   return self
 }
@@ -73,7 +73,7 @@ export const make = <E>(route: Route<E>): Write.Write.Via<E> => {
  *
  * @internal
  */
-export const routeOf = (via: Write.Write.Via<unknown>): Route<AwakenedError.AwakenedError> => {
+export const routeOf = (via: Write.Write.Via<unknown>): Route<Write.Write.SendError> => {
   const route = routes.get(via)
   if (route === undefined) throw new Error("@awakened/sdk: the route was not made by this copy of the package")
 
@@ -123,7 +123,7 @@ export const context = Effect.fnUntraced(function*(
   awakened: Awakened.Awakened,
   chainId: number,
   account: Address | undefined
-): Effect.fn.Return<Write.Write.Via.Context, AwakenedError.AwakenedError> {
+): Effect.fn.Return<Write.Write.Via.Context, Write.Write.SendError> {
   const publicClient = yield* Effect.fromResult(clientOf(awakened, chainId))
   const walletClient = yield* stateOf(awakened).walletOn(chainId)
 
@@ -142,7 +142,7 @@ export const follow = Effect.fnUntraced(function*(
   context: Write.Write.Via.Context,
   awakened: Awakened.Awakened,
   reference: string
-): Effect.fn.Return<ReadonlyArray<Hex> | undefined, AwakenedError.AwakenedError> {
+): Effect.fn.Return<ReadonlyArray<Hex> | undefined, Write.Write.SendError> {
   const { status } = routeOf(via)
   if (status === undefined) return []
 

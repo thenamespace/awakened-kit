@@ -8,7 +8,6 @@
 import * as Effect from "effect/Effect"
 import type { Address } from "viem"
 
-import type * as AwakenedError from "../AwakenedError.ts"
 import * as reads from "../internal/nftWallet/address.ts"
 import * as Root from "../NftWallet.ts"
 import type * as Write from "../Write.ts"
@@ -22,6 +21,15 @@ import { Awakened } from "./Awakened.ts"
  * @since 0.1.0
  */
 export type Selection = Root.Selection
+
+/**
+ * What the functions of `NftWallet` fail with; see `NftWallet.ErrorType` in the Promise API.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export type ErrorType = Root.ErrorType
 
 /**
  * What `NftWallet.create` returns; see `NftWallet.Created` in the Promise API.
@@ -39,7 +47,7 @@ export type Created = Root.Created
  * @category reading
  * @since 0.1.0
  */
-export const getAddress = (options: Selection): Effect.Effect<Address, AwakenedError.AwakenedError, Awakened> =>
+export const getAddress = (options: Selection): Effect.Effect<Address, ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => reads.getAddress(awakened, options))
 
 /**
@@ -49,7 +57,7 @@ export const getAddress = (options: Selection): Effect.Effect<Address, AwakenedE
  * @category reading
  * @since 0.1.0
  */
-export const isCreated = (options: Selection): Effect.Effect<boolean, AwakenedError.AwakenedError, Awakened> =>
+export const isCreated = (options: Selection): Effect.Effect<boolean, ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => reads.isCreated(awakened, options))
 
 /**
@@ -59,4 +67,4 @@ export const isCreated = (options: Selection): Effect.Effect<boolean, AwakenedEr
  * @category writing
  * @since 0.1.0
  */
-export const create: (options: Selection) => Write.Write<Created, AwakenedError.AwakenedError> = Root.create
+export const create: (options: Selection) => Write.Write<Created, ErrorType> = Root.create

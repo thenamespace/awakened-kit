@@ -13,7 +13,6 @@ import {
 } from "viem"
 
 import * as AgentError from "../../AgentError.ts"
-import type * as AwakenedError from "../../AwakenedError.ts"
 import * as InputError from "../../InputError.ts"
 import type * as Payments from "../../Payments.ts"
 import type * as Plan from "../../Plan.ts"
@@ -89,8 +88,8 @@ const explainSignature: Explainer<AgentError.AgentError> = ({ context, error, pl
 /** @internal */
 export const set = (
   options: Payments.set.Options
-): Write.Write<Payments.Receiver, AwakenedError.AwakenedError> =>
-  makeWrite<Payments.Receiver, AwakenedError.AwakenedError>({
+): Write.Write<Payments.Receiver, Payments.set.ErrorType> =>
+  makeWrite<Payments.Receiver, Payments.set.ErrorType>({
     operation,
     options,
     explain: [explainGuess, explainSignature],

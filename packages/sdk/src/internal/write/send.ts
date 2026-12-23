@@ -5,7 +5,6 @@ import { type Hex, isHash, type TransactionReceipt } from "viem"
 import { getTransaction } from "viem/actions"
 
 import type * as Awakened from "../../Awakened.ts"
-import type * as AwakenedError from "../../AwakenedError.ts"
 import * as ChainError from "../../ChainError.ts"
 import type * as Plan from "../../Plan.ts"
 import * as PlanError from "../../PlanError.ts"
@@ -50,7 +49,7 @@ export interface SendOptions {
     | {
       readonly via: Write.Write.Via<unknown>
       readonly context: Write.Write.Via.Context
-      readonly send: NonNullable<Route<AwakenedError.AwakenedError>["send"]>
+      readonly send: NonNullable<Route<Write.Write.SendError>["send"]>
     }
     | undefined
 }
@@ -103,7 +102,7 @@ export const sendPlan = Effect.fnUntraced(
     plan: Plan.Plan,
     options: SendOptions,
     resumed?: Plan.Progress
-  ): Effect.fn.Return<Sent, AwakenedError.AwakenedError> {
+  ): Effect.fn.Return<Sent, Write.Write.SendError> {
     const context = { operation: plan.operation, chainId: plan.chainId, account: signer.address, planId: plan.id }
     const { route } = options
     // A route sends as itself; only the wallet's own account can be a Safe that answers with a `safeTxHash`.
@@ -221,7 +220,7 @@ export const sendPlan = Effect.fnUntraced(
     let current: ReadonlyArray<Plan.Step> = []
     // Neither a receipt nor a wallet's bundle status says why a transaction failed: its calls run again say it, for the
     // write's explainers.
-    const failed = (error: AwakenedError.AwakenedError, step: Plan.Step, calls: ReadonlyArray<Plan.Call>) =>
+    const failed = (error: Write.Write.SendError, step: Plan.Step, calls: ReadonlyArray<Plan.Call>) =>
       Effect.flatMap(simulateStep(target, { ...step, calls }), (cause) => Effect.fail(withRevertOf(error, cause)))
     const confirmPrevious = Effect.fnUntraced(function*(confirmations: number) {
       if (previous === undefined || previous.hashes.length === 0) return undefined

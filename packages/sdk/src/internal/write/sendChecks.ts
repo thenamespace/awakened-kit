@@ -2,11 +2,11 @@ import * as Arr from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 
-import type * as AwakenedError from "../../AwakenedError.ts"
 import * as ConfigError from "../../ConfigError.ts"
 import type * as Plan from "../../Plan.ts"
 import * as PlanError from "../../PlanError.ts"
 import * as WalletError from "../../WalletError.ts"
+import type * as Write from "../../Write.ts"
 import type { SendOptions } from "./send.ts"
 import { capabilitiesOf, type Transport } from "./transport.ts"
 
@@ -21,7 +21,7 @@ export const checkSendable = Effect.fnUntraced(function*(
   plan: Plan.Plan,
   options: SendOptions,
   resumed: Plan.Progress | undefined
-): Effect.fn.Return<{ readonly atomic: boolean; readonly paymaster: boolean }, AwakenedError.AwakenedError> {
+): Effect.fn.Return<{ readonly atomic: boolean; readonly paymaster: boolean }, Write.Write.SendError> {
   const { context } = transport
   const { route } = options
   // Steps sent through a route are known only to that route; sending them from the wallet would run them twice.

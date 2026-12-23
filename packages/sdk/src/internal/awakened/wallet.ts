@@ -3,9 +3,8 @@ import * as Predicate from "effect/Predicate"
 import { type Account, type Address, type Chain, type Client, createClient, type Transport } from "viem"
 
 import type * as Awakened from "../../Awakened.ts"
-import type * as AwakenedError from "../../AwakenedError.ts"
 import * as ConfigError from "../../ConfigError.ts"
-import { fromViem } from "../errors/fromViem.ts"
+import { type CallError, fromViem } from "../errors/fromViem.ts"
 import type { Routes } from "./chains.ts"
 
 /**
@@ -53,7 +52,7 @@ export const walletOn = (
   options: Awakened.Awakened.Options,
   { chainOf, transportOf }: Routes
 ) =>
-(chainId: number): Effect.Effect<WalletClient | undefined, AwakenedError.AwakenedError> => {
+(chainId: number): Effect.Effect<WalletClient | undefined, CallError> => {
   const { account, wallet } = options
 
   if (typeof wallet !== "function") {

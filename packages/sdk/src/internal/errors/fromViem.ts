@@ -1,6 +1,7 @@
 import * as Predicate from "effect/Predicate"
 import { type Address, type Hex, isAddress, isHex } from "viem"
 
+import type * as AgentError from "../../AgentError.ts"
 import type * as AwakenedError from "../../AwakenedError.ts"
 import * as ChainError from "../../ChainError.ts"
 import * as ConfigError from "../../ConfigError.ts"
@@ -8,7 +9,8 @@ import * as WalletError from "../../WalletError.ts"
 import { isAwakenedError } from "./awakenedError.ts"
 import { causes, field, findCause, isNamed } from "./foreign.ts"
 import { redactUrl } from "./redact.ts"
-import { fromRevert } from "./revert.ts"
+import { fromReadRevert, fromRevert, type Revert } from "./revert.ts"
+import type { Where } from "./revertMap.ts"
 
 const named = (error: unknown, ...names: ReadonlyArray<string>) => findCause(error, (cause) => isNamed(cause, names))
 const hasCode = (error: unknown, code: number) =>
@@ -20,7 +22,10 @@ const urlOf = (cause: unknown) => {
   return url === undefined ? undefined : redactUrl(url)
 }
 
-const fromWallet = (error: unknown, context: AwakenedError.Context): AwakenedError.AwakenedError | undefined => {
+const fromWallet = (
+  error: unknown,
+  context: AwakenedError.Context
+): WalletError.WalletError | ChainError.ChainError | undefined => {
   const wallet = (reason: WalletError.Reason) => new WalletError.WalletError({ reason, ...context })
 
   if (named(error, "UserRejectedRequestError") !== undefined || hasCode(error, 4001)) {
@@ -57,17 +62,18 @@ const fromWallet = (error: unknown, context: AwakenedError.Context): AwakenedErr
   return undefined
 }
 
-const fromContract = (
+const fromContract = <E>(
   error: unknown,
-  context: AwakenedError.Context
-): AwakenedError.AwakenedError | undefined => {
+  context: AwakenedError.Context,
+  translate: (revert: Revert, where: Where, context: AwakenedError.Context) => E
+): E | ConfigError.ConfigError | undefined => {
   const where = { contract: context.contract, functionName: context.functionName, cause: error }
 
   const reverted = named(error, "ContractFunctionRevertedError")
   if (reverted !== undefined) {
     const decoded = Predicate.hasProperty(reverted, "data") ? reverted.data : undefined
 
-    return fromRevert(
+    return translate(
       {
         errorName: field(decoded, "errorName", Predicate.isString),
         args: field(decoded, "args", Array.isArray),
@@ -81,7 +87,7 @@ const fromContract = (
   // `eth_call` reverts arrive as a `RawContractError`, or as JSON-RPC code 3 with the revert data on the RPC error.
   const raw = named(error, "RawContractError")
   const rawData = field(raw, "data", isHex) ?? field(field(raw, "data", Predicate.isObject), "data", isHex)
-  if (rawData !== undefined) return fromRevert({ data: rawData }, where, context)
+  if (rawData !== undefined) return translate({ data: rawData }, where, context)
 
   if (named(error, "ExecutionRevertedError") !== undefined || hasCode(error, 3)) {
     let data: Hex | undefined
@@ -93,7 +99,7 @@ const fromContract = (
       }
     }
 
-    return fromRevert({ data }, where, context)
+    return translate({ data }, where, context)
   }
 
   if (named(error, "ContractFunctionZeroDataError") !== undefined) {
@@ -106,7 +112,7 @@ const fromContract = (
   return undefined
 }
 
-const fromTransport = (error: unknown, context: AwakenedError.Context): AwakenedError.AwakenedError => {
+const fromTransport = (error: unknown, context: AwakenedError.Context): ChainError.ChainError => {
   const chain = (reason: ChainError.Reason) => new ChainError.ChainError({ reason, ...context })
   const http = named(error, "HttpRequestError")
   const status = field(http, "status", Predicate.isNumber)
@@ -160,26 +166,61 @@ export const isUnreadable = (error: unknown): boolean =>
     "PositionOutOfBoundsError"
   ) !== undefined
 
+// viem names the contract call on `ContractFunctionExecutionError`.
+const locate = (error: unknown, context: AwakenedError.Context): AwakenedError.Context => {
+  const execution = named(error, "ContractFunctionExecutionError")
+
+  return execution === undefined ? context : {
+    ...context,
+    contract: context.contract ?? field(execution, "contractAddress", isAddressValue),
+    functionName: context.functionName ?? field(execution, "functionName", Predicate.isString)
+  }
+}
+
+/**
+ * What reading the chain can fail with.
+ *
+ * @internal
+ */
+export type ReadError = ChainError.ChainError | ConfigError.ConfigError
+
+/**
+ * What asking a wallet, or sending a call, can fail with.
+ *
+ * @internal
+ */
+export type CallError = AgentError.AgentError | ReadError | WalletError.WalletError
+
+// The app's own code runs here too: a wallet getter, or a signer. What it throws stays when a call can fail with it.
+const isCallError = (error: unknown): error is CallError =>
+  isAwakenedError(error) && ["AgentError", "ChainError", "ConfigError", "WalletError"].includes(error._tag)
+
+/**
+ * `fromViem` for a read. No wallet takes part, and a revert says nothing about who sends, so it stays a
+ * `ContractReverted`.
+ *
+ * @internal
+ */
+export const fromRead = (error: unknown, context: AwakenedError.Context): ReadError => {
+  const located = locate(error, context)
+
+  return fromContract(error, located, fromReadRevert) ?? fromTransport(error, located)
+}
+
 /**
  * Translates a viem or ox error into an Awakened error, matching viem's error names along the cause chain so any
  * copy of viem works. Contract reverts are decoded against the agent contracts' errors. A failure the SDK does not
- * recognise is an RPC failure, with the original as its cause. Awakened errors pass through unchanged.
+ * recognise is an RPC failure, with the original as its cause. An Awakened error a call can have stays as it is.
  *
  * @internal
  */
 export const fromViem = (
   error: unknown,
   context: AwakenedError.Context
-): AwakenedError.AwakenedError => {
-  if (isAwakenedError(error)) return error
+): CallError => {
+  if (isCallError(error)) return error
 
-  // viem names the contract call on `ContractFunctionExecutionError`.
-  const execution = named(error, "ContractFunctionExecutionError")
-  const located = execution === undefined ? context : {
-    ...context,
-    contract: context.contract ?? field(execution, "contractAddress", isAddressValue),
-    functionName: context.functionName ?? field(execution, "functionName", Predicate.isString)
-  }
+  const located = locate(error, context)
 
-  return fromWallet(error, located) ?? fromContract(error, located) ?? fromTransport(error, located)
+  return fromWallet(error, located) ?? fromContract(error, located, fromRevert) ?? fromTransport(error, located)
 }

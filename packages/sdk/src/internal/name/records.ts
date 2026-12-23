@@ -2,10 +2,10 @@ import * as Effect from "effect/Effect"
 import * as Result from "effect/Result"
 
 import type * as Awakened from "../../Awakened.ts"
-import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as Name from "../../Name.ts"
 import type * as Nft from "../../Nft.ts"
 import type * as Plan from "../../Plan.ts"
+import type { ReadError } from "../errors/fromViem.ts"
 import { type BoundAgent, requireAgent } from "../identity/find.ts"
 import { encode } from "../interopAddress/interopAddress.ts"
 import { type NftContext, nftContext } from "../nft/reader.ts"
@@ -49,7 +49,7 @@ export const recordsOf = Effect.fnUntraced(function*(
   context: NftContext,
   { agentId, standard }: BoundAgent,
   earlier: ReadonlyArray<Plan.Plan> = []
-): Effect.fn.Return<Name.Records, AwakenedError.AwakenedError> {
+): Effect.fn.Return<Name.Records, ReadError> {
   const { nft } = context
   const wallet = yield* walletAddress(context, { nft })
   // A token with many holders has no wallet, whoever created an account at its address.
@@ -63,11 +63,11 @@ export const recordsOf = Effect.fnUntraced(function*(
 })
 
 /** @internal */
-export const getRecords = Effect.fnUntraced(function*(
+export const getRecords = Effect.fn("Name.getRecords")(function*(
   awakened: Awakened.Awakened,
   options: Name.getRecords.Parameters
-): Effect.fn.Return<Name.Records, AwakenedError.AwakenedError> {
-  const context = yield* Effect.fromResult(nftContext(awakened, options.nft, { operation: "Name.getRecords" }))
+): Effect.fn.Return<Name.Records, Name.getRecords.ErrorType> {
+  const context = yield* nftContext(awakened, options.nft, { operation: "Name.getRecords" })
 
   return yield* recordsOf(context, yield* requireAgent(context, options.agentId))
 })

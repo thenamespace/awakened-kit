@@ -2,9 +2,8 @@ import * as Effect from "effect/Effect"
 import type { Address, Hex } from "viem"
 import { signTypedData } from "viem/actions"
 
-import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as Payments from "../../Payments.ts"
-import { fromViem } from "../errors/fromViem.ts"
+import { type CallError, fromViem } from "../errors/fromViem.ts"
 import type { NftContext } from "../nft/reader.ts"
 import { blockTimestamp } from "../rpc/readContract.ts"
 import type { PlanContext } from "../write/write.ts"
@@ -36,7 +35,7 @@ export const askPermission = Effect.fnUntraced(function*(
     readonly signer: Payments.Signer | undefined
     readonly wallet: PlanContext["signer"]
   }
-): Effect.fn.Return<Permission, AwakenedError.AwakenedError> {
+): Effect.fn.Return<Permission, CallError> {
   const { agentId, to } = options
   const deadline = (yield* blockTimestamp(reader)) + lifetime
   const typedData: Payments.TypedData = {

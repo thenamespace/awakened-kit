@@ -78,7 +78,7 @@ export const receiptsOf = Effect.fnUntraced(function*(
   transport: Transport,
   hashes: ReadonlyArray<Hex>,
   confirmations: number
-): Effect.fn.Return<ReadonlyArray<TransactionReceipt>, AwakenedError.AwakenedError> {
+): Effect.fn.Return<ReadonlyArray<TransactionReceipt>, Write.Write.SendError> {
   const receipts: Array<TransactionReceipt> = []
   for (const hash of hashes) {
     let replacedBy: ReplacementReason | undefined
@@ -127,7 +127,7 @@ export const sendSequential = Effect.fnUntraced(function*(
   onProposed: (proposal: Proposal) => Effect.Effect<void> = () => Effect.void
 ): Effect.fn.Return<
   { readonly hashes: ReadonlyArray<Hex>; readonly receipts: ReadonlyArray<TransactionReceipt> },
-  AwakenedError.AwakenedError
+  Write.Write.SendError
 > {
   const { signer } = transport
   const hashes: Array<Hex> = []
@@ -185,11 +185,11 @@ export const sendSequential = Effect.fnUntraced(function*(
 export const executionOf = (
   transport: Transport,
   proposal: Proposal
-): Effect.Effect<Hex, AwakenedError.AwakenedError> => {
+): Effect.Effect<Hex, Write.Write.SendError> => {
   const { client, context, safe } = transport
   if (safe === undefined) return Effect.succeed(proposal.safeTxHash)
 
-  const poll: Effect.Effect<Hex, AwakenedError.AwakenedError> = Effect.gen(function*() {
+  const poll: Effect.Effect<Hex, Write.Write.SendError> = Effect.gen(function*() {
     const { executionScanner, minedAs, settle } = yield* Effect.promise(() => import("./safeExecution.ts"))
     const scan = executionScanner(client, safe.account, proposal, context)
     for (;;) {
@@ -223,7 +223,7 @@ export const executionOf = (
  *
  * @internal
  */
-export const proposalBlock = (transport: Transport): Effect.Effect<bigint | undefined, AwakenedError.AwakenedError> =>
+export const proposalBlock = (transport: Transport): Effect.Effect<bigint | undefined, Write.Write.SendError> =>
   transport.safe === undefined
     ? Effect.undefined
     : tryRpc(transport, () => getBlockNumber(transport.client, { cacheTime: 0 }))
@@ -239,7 +239,7 @@ export const sendBundle = (
   transport: Transport,
   calls: ReadonlyArray<Plan.Call>,
   options: { readonly atomic: boolean; readonly paymaster: Write.Write.Paymaster | undefined }
-): Effect.Effect<string, AwakenedError.AwakenedError> =>
+): Effect.Effect<string, Write.Write.SendError> =>
   tryRpc(transport, () =>
     sendCalls(transport.signer.wallet, {
       account: transport.signer.account,
@@ -271,9 +271,9 @@ export const followBundle = (
   transport: Transport,
   id: string,
   proposal?: Proposal | undefined
-): Effect.Effect<ReadonlyArray<Hex> | undefined, AwakenedError.AwakenedError> => {
+): Effect.Effect<ReadonlyArray<Hex> | undefined, Write.Write.SendError> => {
   const { safe } = transport
-  const poll: Effect.Effect<ReadonlyArray<Hex> | undefined, AwakenedError.AwakenedError> = Effect.gen(function*() {
+  const poll: Effect.Effect<ReadonlyArray<Hex> | undefined, Write.Write.SendError> = Effect.gen(function*() {
     const tracked = safe === undefined || proposal === undefined ? undefined : yield* Effect.map(
       Effect.promise(() => import("./safeExecution.ts")),
       ({ executionScanner, settle }) => ({

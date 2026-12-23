@@ -3,11 +3,10 @@ import { createClient, custom } from "viem"
 import { getChainId, switchChain } from "viem/actions"
 
 import type * as Awakened from "../../Awakened.ts"
-import type * as AwakenedError from "../../AwakenedError.ts"
 import * as WalletError from "../../WalletError.ts"
 import { stateOf } from "../awakened/awakened.ts"
 import { isLocalAccount, type WalletClient } from "../awakened/wallet.ts"
-import { fromViem } from "../errors/fromViem.ts"
+import { type CallError, fromViem } from "../errors/fromViem.ts"
 
 /**
  * `wallet` on `chainId`: as it is when it is there already, otherwise after asking it to switch
@@ -20,7 +19,7 @@ export const onChain = Effect.fnUntraced(function*(
   awakened: Awakened.Awakened,
   wallet: WalletClient,
   chainId: number
-): Effect.fn.Return<WalletClient, AwakenedError.AwakenedError> {
+): Effect.fn.Return<WalletClient, CallError> {
   const state = stateOf(awakened)
   const context = { chainId }
   // A local account's client is made for its chain. A wallet's client keeps the chain it was made with while the

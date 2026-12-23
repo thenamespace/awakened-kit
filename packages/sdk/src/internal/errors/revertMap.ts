@@ -25,7 +25,7 @@ export interface Where {
 export type Mapper = (
   args: ReadonlyArray<unknown>,
   where: Where
-) => (context: AwakenedError.Context) => AwakenedError.AwakenedError
+) => (context: AwakenedError.Context) => AgentError.AgentError | WalletError.WalletError
 
 const wallet = (reason: WalletError.Reason) => (context: AwakenedError.Context) =>
   new WalletError.WalletError({ reason, ...context })

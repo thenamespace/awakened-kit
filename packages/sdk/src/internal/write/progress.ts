@@ -4,13 +4,13 @@ import { type Address, type Hex, isAddressEqual, isHash } from "viem"
 import { getTransaction } from "viem/actions"
 
 import type * as Awakened from "../../Awakened.ts"
-import type * as AwakenedError from "../../AwakenedError.ts"
 import * as InputError from "../../InputError.ts"
 import type * as Plan from "../../Plan.ts"
 import * as PlanError from "../../PlanError.ts"
+import type * as Write from "../../Write.ts"
 import { clientOf } from "../awakened/awakened.ts"
 import { findCause, isNamed } from "../errors/foreign.ts"
-import { fromViem } from "../errors/fromViem.ts"
+import { fromRead } from "../errors/fromViem.ts"
 
 const storageFailed = (operation: string, id: string | undefined, cause: unknown) =>
   new PlanError.PlanError({
@@ -36,7 +36,8 @@ export const getProgress = (
       saved === undefined
         ? Effect.fail(new PlanError.PlanError({ reason: new PlanError.PlanNotFound({ id }), operation }))
         : Effect.succeed(saved)
-    )
+    ),
+    Effect.withSpan("Write.getProgress")
   )
 
 /**
@@ -60,7 +61,8 @@ export const listProgress = (
             (plan.account !== undefined && isAddressEqual(plan.account, options.account)))
         )
         .sort((a, b) => b.updatedAt - a.updatedAt)
-    )
+    ),
+    Effect.withSpan("Write.listProgress")
   )
 
 /**
@@ -75,10 +77,10 @@ export const listProgress = (
  *
  * @internal
  */
-export const reconcile = Effect.fnUntraced(function*(
+export const reconcile = Effect.fn("Write.reconcile")(function*(
   awakened: Awakened.Awakened,
   options: { readonly id: string; readonly step: string; readonly hash: Hex }
-): Effect.fn.Return<Plan.Progress, AwakenedError.AwakenedError> {
+): Effect.fn.Return<Plan.Progress, Write.reconcile.ErrorType> {
   const operation = "Write.reconcile"
   const invalid = (argument: string, input: unknown, detail: string) =>
     new InputError.InputError({ reason: new InputError.InvalidArgument({ argument, input, detail }), operation })
@@ -93,9 +95,9 @@ export const reconcile = Effect.fnUntraced(function*(
   const client = yield* Effect.fromResult(clientOf(awakened, plan.chainId))
   const transaction = yield* Effect.tryPromise({
     try: () => getTransaction(client, { hash: options.hash }),
-    catch: (error): AwakenedError.AwakenedError =>
+    catch: (error): Write.reconcile.ErrorType =>
       findCause(error, (cause) => isNamed(cause, ["TransactionNotFoundError"])) === undefined
-        ? fromViem(error, context)
+        ? fromRead(error, context)
         : invalid("hash", options.hash, `chain ${plan.chainId} has no such transaction`)
   })
   const plausible = (plan.account !== undefined && isAddressEqual(plan.account, transaction.from))

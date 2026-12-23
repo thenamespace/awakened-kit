@@ -59,14 +59,14 @@ export const prepare = (
   input: Input,
   options: PlanOptions
 ): Effect.Effect<Plan.Plan, AwakenedError.AwakenedError> =>
-  Effect.map(planInput(awakened, input, options), ({ plan }) => plan)
+  planInput(awakened, input, options).pipe(Effect.map(({ plan }) => plan), Effect.withSpan("Write.prepare"))
 
 /**
  * Simulates a write or a plan without sending it. A failing step's error is explained as a send's would be.
  *
  * @internal
  */
-export const simulate = Effect.fnUntraced(function*(
+export const simulate = Effect.fn("Write.simulate")(function*(
   awakened: Awakened.Awakened,
   input: Input,
   options: PlanOptions
@@ -75,10 +75,13 @@ export const simulate = Effect.fnUntraced(function*(
   const { explanation, plan } = yield* planInput(awakened, input, options)
   const { reader, target } = yield* targetOf(awakened, plan, account ?? plan.account)
   const simulation = yield* simulatePlan(target, plan)
-  const steps = yield* Effect.forEach(simulation.steps, (step) =>
-    step.error === undefined
-      ? Effect.succeed(step)
-      : Effect.map(explain(step.error, plan, reader, explanation), (error) => ({ ...step, error })))
+  const steps = yield* Effect.forEach(
+    simulation.steps,
+    (step): Effect.Effect<Plan.Simulation["steps"][number]> =>
+      step.error === undefined
+        ? Effect.succeed(step)
+        : Effect.map(explain(step.error, plan, reader, explanation), (error) => ({ ...step, error }))
+  )
 
   return { ...simulation, steps }
 })
@@ -88,7 +91,7 @@ export const simulate = Effect.fnUntraced(function*(
  *
  * @internal
  */
-export const estimateGas = Effect.fnUntraced(function*(
+export const estimateGas = Effect.fn("Write.estimateGas")(function*(
   awakened: Awakened.Awakened,
   input: Input,
   options: PlanOptions
@@ -109,6 +112,11 @@ const sendPrepared = Effect.fnUntraced(function*(
   resumed?: Plan.Progress
 ): Effect.fn.Return<Write.Write.Result<unknown>, AwakenedError.AwakenedError> {
   const context = { operation: plan.operation, chainId: plan.chainId, planId: plan.id }
+  yield* Effect.annotateCurrentSpan({
+    "awakened.operation": plan.operation,
+    "awakened.chain_id": plan.chainId,
+    "awakened.plan_id": plan.id
+  })
   if (plan.calls.length === 0) {
     return yield* new PlanError.PlanError({
       reason: new PlanError.PlanInvalid({ detail: "the plan has nothing to send" }),
@@ -199,9 +207,9 @@ export const send = (
   input: Input,
   options: SendOptions
 ): Effect.Effect<Write.Write.Result<unknown>, AwakenedError.AwakenedError> =>
-  Effect.flatMap(
-    planInput(awakened, input, options),
-    (prepared) => sendPrepared(awakened, prepared, options)
+  planInput(awakened, input, options).pipe(
+    Effect.flatMap((prepared) => sendPrepared(awakened, prepared, options)),
+    Effect.withSpan("Write.send")
   )
 
 /**
@@ -210,7 +218,7 @@ export const send = (
  *
  * @internal
  */
-export const resume = Effect.fnUntraced(function*(
+export const resume = Effect.fn("Write.resume")(function*(
   awakened: Awakened.Awakened,
   target: { readonly id: string } | Plan.Progress,
   options: SendOptions

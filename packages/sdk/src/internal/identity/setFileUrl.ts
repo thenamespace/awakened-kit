@@ -1,7 +1,6 @@
 import * as Effect from "effect/Effect"
 import { encodeFunctionData } from "viem"
 
-import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as Identity from "../../Identity.ts"
 import type * as Write from "../../Write.ts"
 import { adapterAbi } from "../abis.ts"
@@ -15,8 +14,8 @@ const operation = "Identity.setFileUrl"
 /** @internal */
 export const setFileUrl = (
   options: Identity.setFileUrl.Options
-): Write.Write<void, AwakenedError.AwakenedError> =>
-  makeWrite<void, AwakenedError.AwakenedError>({
+): Write.Write<void, Identity.setFileUrl.ErrorType> =>
+  makeWrite<void, Identity.setFileUrl.ErrorType>({
     operation,
     options,
     explain: [explainGuess],

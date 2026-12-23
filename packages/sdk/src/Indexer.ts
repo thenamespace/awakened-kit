@@ -17,8 +17,9 @@ import type * as Pipeable from "effect/Pipeable"
 import type { Hex } from "viem"
 
 import type * as Awakened from "./Awakened.ts"
-import type * as AwakenedError from "./AwakenedError.ts"
+import type * as ConfigError from "./ConfigError.ts"
 import type * as Deployments from "./Deployments.ts"
+import type * as IndexerError from "./IndexerError.ts"
 import * as adapters from "./internal/indexer/adapter.ts"
 import { callIndexer } from "./internal/indexer/call.ts"
 import * as internal from "./internal/indexer/indexer.ts"
@@ -137,6 +138,15 @@ export declare namespace Indexer {
   }
 
   /**
+   * What an adapter fails with: `IndexerError` when it cannot answer, or `ConfigError` when it is set up wrong.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type AdapterError = ConfigError.ConfigError | IndexerError.IndexerError
+
+  /**
    * An adapter whose methods return Effects, for `Indexer.make`.
    *
    * @stability unstable
@@ -154,7 +164,7 @@ export declare namespace Indexer {
       readonly [M in Method]?: (
         query: Queries[M],
         context: Context
-      ) => Effect.Effect<Answers[M], AwakenedError.AwakenedError>
+      ) => Effect.Effect<Answers[M], AdapterError>
     }
 
   /**
@@ -222,7 +232,7 @@ export const make: (adapter: Indexer.Adapter) => Indexer = adapters.make
  * **Details**
  *
  * - Each method receives the query and `{ chainId, deployment, signal }`; `signal` aborts when the read is cancelled.
- * - A rejection with an Awakened error keeps it. Any other rejection fails with `IndexerError`
+ * - A rejection with an `IndexerError` or a `ConfigError` keeps it. Any other rejection fails with `IndexerError`
  *   (`IndexerUnavailable`), its `cause` the rejection.
  *
  * **Example** (An in-house API)
@@ -276,6 +286,15 @@ export declare namespace getAgents {
     /** Aborts the read: it rejects with `signal.reason` and stops its requests. */
     readonly signal?: AbortSignal | undefined
   }
+
+  /**
+   * What `Indexer.getAgents` fails with.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = ConfigError.ConfigError | IndexerError.IndexerError
 }
 
 /**

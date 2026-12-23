@@ -1,7 +1,6 @@
 import * as Effect from "effect/Effect"
 import { type Address, encodeFunctionData } from "viem"
 
-import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as NftWallet from "../../NftWallet.ts"
 import type * as Plan from "../../Plan.ts"
 import type * as Write from "../../Write.ts"
@@ -42,12 +41,12 @@ export const createCall = (context: NftContext, options: NftWallet.Selection): P
 /** @internal */
 export const create = (
   options: NftWallet.Selection
-): Write.Write<NftWallet.Created, AwakenedError.AwakenedError> =>
-  makeWrite<NftWallet.Created, AwakenedError.AwakenedError>({
+): Write.Write<NftWallet.Created, NftWallet.ErrorType> =>
+  makeWrite<NftWallet.Created, NftWallet.ErrorType>({
     operation,
     options,
     plan: Effect.fnUntraced(function*({ account, awakened }) {
-      const context = yield* Effect.fromResult(nftContext(awakened, options.nft, { operation, account }))
+      const context = yield* nftContext(awakened, options.nft, { operation, account })
       const { nft } = context
       yield* requireSingleOwner(context, yield* readToken(context))
       const address = yield* walletAddress(context, options)

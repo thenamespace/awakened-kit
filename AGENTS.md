@@ -91,6 +91,11 @@ fix there ports here.
   `src/internal/`. Only `src/internal/run.ts` runs effects.
 - `Wagmi.ts` stays out of the barrels, so an app without wagmi never loads it, and so does `Claim.ts`. A barrel leaves
   modules out with `// @barrel(*.ts, !Claim.ts, !Wagmi.ts)`.
+- A function's `ErrorType`, in its namespace, lists what it can fail with, and both its implementation and its Effect twin
+  use it. Never return the whole `AwakenedError` union. Translate a failed read with `fromRead` and a failed call with
+  `fromViem` (`src/internal/errors/fromViem.ts`).
+- A public function is `Effect.fn("Module.name")`. `Write.send` gives each write a span named by its `operation`.
+- An app's own Effects (`Write.via`, `Name.Issuer`) are generic in their errors, which pass through as they are.
 - A module imports the `internal/` folder of its own feature or the root one, never another feature's.
 
 ## Repository scripts

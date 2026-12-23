@@ -22,7 +22,7 @@ const helperContext = Effect.fnUntraced(function*(
   { address, nft }: Helper.Selection,
   where: AwakenedError.Context
 ) {
-  const context = yield* Effect.fromResult(nftContext(awakened, nft, where))
+  const context = yield* nftContext(awakened, nft, where)
   const { contracts: { delegateRegistry }, reader } = context
   if (!isAddress(address, { strict: false }) || isAddressEqual(address, zeroAddress)) {
     return yield* new InputError.InputError({
@@ -43,10 +43,10 @@ const helperContext = Effect.fnUntraced(function*(
 })
 
 /** @internal */
-export const isAllowed = Effect.fnUntraced(function*(
+export const isAllowed = Effect.fn("Helper.isAllowed")(function*(
   awakened: Awakened.Awakened,
   options: Helper.Selection
-): Effect.fn.Return<boolean, AwakenedError.AwakenedError> {
+): Effect.fn.Return<boolean, Helper.ErrorType> {
   const { delegateRegistry, holder, nft, reader } = yield* helperContext(awakened, options, {
     operation: "Helper.isAllowed"
   })
@@ -67,8 +67,8 @@ const delegate = (
     readonly verb: string
     readonly enable: boolean
   }
-): Write.Write<void, AwakenedError.AwakenedError> =>
-  makeWrite<void, AwakenedError.AwakenedError>({
+): Write.Write<void, Helper.ErrorType> =>
+  makeWrite<void, Helper.ErrorType>({
     operation,
     options,
     plan: Effect.fnUntraced(function*({ account, awakened, sender }) {
@@ -107,9 +107,9 @@ const delegate = (
   })
 
 /** @internal */
-export const allow = (options: Helper.Selection): Write.Write<void, AwakenedError.AwakenedError> =>
+export const allow = (options: Helper.Selection): Write.Write<void, Helper.ErrorType> =>
   delegate(options, { operation: "Helper.allow", id: "allowHelper", verb: "Let", enable: true })
 
 /** @internal */
-export const remove = (options: Helper.Selection): Write.Write<void, AwakenedError.AwakenedError> =>
+export const remove = (options: Helper.Selection): Write.Write<void, Helper.ErrorType> =>
   delegate(options, { operation: "Helper.remove", id: "removeHelper", verb: "No longer let", enable: false })

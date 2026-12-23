@@ -5,8 +5,8 @@ import type { Address, Hex } from "viem"
 import { call, estimateGas, getBlock, simulateBlocks, simulateCalls } from "viem/actions"
 
 import type * as Awakened from "../../Awakened.ts"
-import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as Plan from "../../Plan.ts"
+import type * as Write from "../../Write.ts"
 import { fromViem } from "../errors/fromViem.ts"
 import { fromRevert } from "../errors/revert.ts"
 import { waitBlocks } from "../plan/waitBlocks.ts"
@@ -24,7 +24,7 @@ export interface Target {
 }
 
 interface Outcome {
-  readonly error: AwakenedError.AwakenedError | undefined
+  readonly error: Write.Write.SendError | undefined
   readonly gas: bigint | undefined
 }
 
@@ -144,7 +144,10 @@ const simulateAcrossWaits = Effect.fnUntraced(function*(target: Target, steps: R
     })))
 })
 
-const stepResults = (steps: ReadonlyArray<Plan.Step>, outcomes: ReadonlyArray<Outcome>): Plan.Simulation["steps"] => {
+const stepResults = (
+  steps: ReadonlyArray<Plan.Step>,
+  outcomes: ReadonlyArray<Outcome>
+): ReadonlyArray<{ readonly id: string; readonly ok: boolean; readonly error?: Write.Write.SendError }> => {
   let offset = 0
 
   return steps.map((step) => {
@@ -161,7 +164,7 @@ const stepResults = (steps: ReadonlyArray<Plan.Step>, outcomes: ReadonlyArray<Ou
  *
  * @internal
  */
-export const simulateStep = (target: Target, step: Plan.Step): Effect.Effect<AwakenedError.AwakenedError | undefined> =>
+export const simulateStep = (target: Target, step: Plan.Step): Effect.Effect<Write.Write.SendError | undefined> =>
   simulateInOrder(target, step.calls).pipe(
     Effect.map((outcomes) => outcomes.find((outcome) => outcome.error !== undefined)?.error)
   )
@@ -203,7 +206,7 @@ export const withHeadroom = (estimate: bigint): bigint => estimate * BigInt(6) /
 export const estimatePlan = Effect.fnUntraced(function*(
   target: Target,
   plan: Plan.Plan
-): Effect.fn.Return<Plan.Estimate, AwakenedError.AwakenedError> {
+): Effect.fn.Return<Plan.Estimate, Write.Write.SendError> {
   const calls = Arr.flatMap(simulatableSteps(plan), (step) => step.calls)
   const simulated = yield* simulateSequence(target, calls).pipe(
     Effect.map((outcomes) => outcomes.every((outcome) => outcome.gas !== undefined) ? outcomes : undefined),

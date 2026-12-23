@@ -8,6 +8,7 @@ import type * as Awakened from "../../Awakened.ts"
 import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as Plan from "../../Plan.ts"
 import type * as Write from "../../Write.ts"
+import type { CallError } from "../errors/fromViem.ts"
 import type { Reader } from "../rpc/reader.ts"
 import type { Explainer } from "./explain.ts"
 import type { Signer } from "./signer.ts"
@@ -28,9 +29,9 @@ export interface PlanContext {
    * The account the plan's calls run as (`msg.sender`) on a chain: the route's (`Write.via` with `sender`), else
    * `account`. The route is asked only when a planner asks, and once per chain and send.
    */
-  readonly sender: (chainId: number) => Effect.Effect<Address | undefined, AwakenedError.AwakenedError>
+  readonly sender: (chainId: number) => Effect.Effect<Address | undefined, Write.Write.SendError>
   /** The wallet that sends, switched to a chain, for a write that needs a signature first. Planning then opens it. */
-  readonly signer: (chainId: number) => Effect.Effect<Signer, AwakenedError.AwakenedError>
+  readonly signer: (chainId: number) => Effect.Effect<Signer, CallError>
   /** Whether a route sends the plan's steps: steps the signer must send itself need `from: "signer"`. */
   readonly routed: boolean
   /** Reads on the client's main chain at its latest block. `on(reader, chainId)` reads another. */
@@ -67,14 +68,14 @@ export interface Definition<A, E extends AwakenedError.AwakenedError> {
   readonly operation: string
   /** The options the public constructor took, which `Write.key` names the write by; `undefined` when it takes none. */
   readonly options: unknown
-  readonly plan: (context: PlanContext) => Effect.Effect<Plan.Plan, E>
+  readonly plan: (context: PlanContext) => Effect.Effect<Plan.Plan, E | Write.Write.SendError>
   /** What the write returns beyond hashes, read from its own plan. */
   readonly value: (plan: Plan.Plan) => A
   /**
    * What the write returns once sent, when only the receipts or the state after them know it, such as the ID of a
    * registered agent. `value` gives what is known before; a resumed send returns nothing.
    */
-  readonly confirmed?: ((input: Confirmed<A>) => Effect.Effect<A, AwakenedError.AwakenedError>) | undefined
+  readonly confirmed?: ((input: Confirmed<A>) => Effect.Effect<A, E | Write.Write.SendError>) | undefined
   /**
    * Explains a revert of the write's plan, in simulation or when sent, before the generic explanations: tried in
    * order, the first `Some` wins (`internal/write/explain.ts`).

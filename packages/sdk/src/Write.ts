@@ -10,6 +10,7 @@ import type * as Pipeable from "effect/Pipeable"
 import type * as Types from "effect/Types"
 import type { Account, Address, Hex, TransactionReceipt } from "viem"
 
+import type * as AgentError from "./AgentError.ts"
 import type * as Awakened from "./Awakened.ts"
 import type * as AwakenedError from "./AwakenedError.ts"
 import type * as ChainError from "./ChainError.ts"
@@ -78,29 +79,31 @@ export declare namespace Write {
     : never
 
   /**
-   * The failures `W`'s planner and known reverts have: the union for a tuple, any Awakened error for a plan.
+   * The failures `W`'s planner and known reverts have: the union for a tuple, none for a plan, which is made already.
    *
    * @stability unstable
    * @category type-level
    * @since 0.1.0
    */
   export type Error<W> = W extends Write<infer _A, infer E> ? E
-    : W extends Plan.Plan ? AwakenedError.AwakenedError
+    : W extends Plan.Plan ? never
     : W extends ReadonlyArray<infer Member> ? Error<Member>
     : never
 
   /**
-   * The failures any send can have, whatever it sends.
+   * The failures any send can have, whatever it sends. `AgentError` is among them because the agent contracts can refuse
+   * a call when it lands, as when the NFT was sold in between.
    *
    * @stability unstable
    * @category models
    * @since 0.1.0
    */
   export type SendError =
+    | AgentError.AgentError
     | ChainError.ChainError
-    | WalletError.WalletError
-    | PlanError.PlanError
     | ConfigError.ConfigError
+    | PlanError.PlanError
+    | WalletError.WalletError
 
   /**
    * A step's progress, reported to `onStep` as it happens: `waiting` before a step's chain-time wait,
@@ -313,7 +316,7 @@ export const key: (write: Write.Any) => string = writeKey.keyOf
  * @category constructors
  * @since 0.1.0
  */
-export const fromCalls = (options: fromCalls.Options): Write<void, AwakenedError.AwakenedError> => {
+export const fromCalls = (options: fromCalls.Options): Write<void> => {
   const operation = options.operation ?? "Write.fromCalls"
   const calls = options.calls.map(({ to, data, value }): Plan.Call => ({ to, data, value: value ?? BigInt(0) }))
 

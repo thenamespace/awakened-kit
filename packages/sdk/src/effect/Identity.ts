@@ -7,7 +7,6 @@
  */
 import * as Effect from "effect/Effect"
 
-import type * as AwakenedError from "../AwakenedError.ts"
 import * as Root from "../Identity.ts"
 import * as reads from "../internal/identity/get.ts"
 import type * as Write from "../Write.ts"
@@ -40,7 +39,7 @@ export type Registered = Root.Registered
  */
 export const register: (
   options: Root.register.Options
-) => Write.Write<Root.Registered, AwakenedError.AwakenedError> = Root.register
+) => Write.Write<Root.Registered, Root.register.ErrorType> = Root.register
 
 /**
  * Points the agent at another file; see `Identity.setFileUrl` in the Promise API.
@@ -51,7 +50,7 @@ export const register: (
  */
 export const setFileUrl: (
   options: Root.setFileUrl.Options
-) => Write.Write<void, AwakenedError.AwakenedError> = Root.setFileUrl
+) => Write.Write<void, Root.setFileUrl.ErrorType> = Root.setFileUrl
 
 /**
  * Reads the identity of an NFT's agent, or `null` when the NFT has none; see `Identity.get` in the Promise API.
@@ -62,5 +61,5 @@ export const setFileUrl: (
  */
 export const get = (
   options: Root.get.Parameters
-): Effect.Effect<Root.Identity | null, AwakenedError.AwakenedError, Awakened> =>
+): Effect.Effect<Root.Identity | null, Root.get.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => reads.get(awakened, options))

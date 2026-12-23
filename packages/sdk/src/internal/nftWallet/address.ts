@@ -3,9 +3,9 @@ import { type Address, zeroHash } from "viem"
 
 import * as AgentError from "../../AgentError.ts"
 import type * as Awakened from "../../Awakened.ts"
-import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as NftWallet from "../../NftWallet.ts"
 import { accountAbi, accountRegistryAbi } from "../abis.ts"
+import type { ReadError } from "../errors/fromViem.ts"
 import { type NftContext, nftContext } from "../nft/reader.ts"
 import { readToken, type Token } from "../nft/token.ts"
 import { probeContract, readContract } from "../rpc/readContract.ts"
@@ -32,7 +32,7 @@ export const accountArgs = ({ contracts, nft }: NftContext, options: NftWallet.S
 export const walletAddress = (
   context: NftContext,
   options: NftWallet.Selection
-): Effect.Effect<Address, AwakenedError.AwakenedError> =>
+): Effect.Effect<Address, ReadError> =>
   readContract(context.reader, {
     address: context.contracts.accountRegistry,
     abi: accountRegistryAbi,
@@ -48,7 +48,7 @@ export const walletAddress = (
 export const isWalletCreated = (
   { reader }: NftContext,
   address: Address
-): Effect.Effect<boolean, AwakenedError.AwakenedError> =>
+): Effect.Effect<boolean, ReadError> =>
   Effect.map(probeContract(reader, { address, abi: accountAbi, functionName: "token" }), (token) => token !== undefined)
 
 /**
@@ -59,7 +59,7 @@ export const isWalletCreated = (
 export const requireSingleOwner = (
   { nft, reader }: NftContext,
   { standard }: Token
-): Effect.Effect<void, AwakenedError.AwakenedError> =>
+): Effect.Effect<void, AgentError.AgentError> =>
   standard === "erc721" ? Effect.void : Effect.fail(
     new AgentError.AgentError({
       reason: new AgentError.NoSingleOwner({ standard }),
@@ -73,27 +73,27 @@ const contextOf = Effect.fnUntraced(function*(
   options: NftWallet.Selection,
   operation: string
 ) {
-  const context = yield* Effect.fromResult(nftContext(awakened, options.nft, { operation }))
+  const context = yield* nftContext(awakened, options.nft, { operation })
   yield* requireSingleOwner(context, yield* readToken(context))
 
   return context
 })
 
 /** @internal */
-export const getAddress = Effect.fnUntraced(function*(
+export const getAddress = Effect.fn("NftWallet.getAddress")(function*(
   awakened: Awakened.Awakened,
   options: NftWallet.Selection
-): Effect.fn.Return<Address, AwakenedError.AwakenedError> {
+): Effect.fn.Return<Address, NftWallet.ErrorType> {
   const context = yield* contextOf(awakened, options, "NftWallet.getAddress")
 
   return yield* walletAddress(context, options)
 })
 
 /** @internal */
-export const isCreated = Effect.fnUntraced(function*(
+export const isCreated = Effect.fn("NftWallet.isCreated")(function*(
   awakened: Awakened.Awakened,
   options: NftWallet.Selection
-): Effect.fn.Return<boolean, AwakenedError.AwakenedError> {
+): Effect.fn.Return<boolean, NftWallet.ErrorType> {
   const context = yield* contextOf(awakened, options, "NftWallet.isCreated")
 
   return yield* isWalletCreated(context, yield* walletAddress(context, options))

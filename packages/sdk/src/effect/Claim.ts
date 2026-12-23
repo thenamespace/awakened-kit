@@ -7,7 +7,6 @@
  */
 import * as Effect from "effect/Effect"
 
-import type * as AwakenedError from "../AwakenedError.ts"
 import * as Root from "../Claim.ts"
 import * as reads from "../internal/claim/get.ts"
 import type * as Write from "../Write.ts"
@@ -38,7 +37,7 @@ export type Claimed = Root.Claimed
  * @category writing
  * @since 0.1.0
  */
-export const make: (options: Root.make.Options) => Write.Write<Root.Claimed, AwakenedError.AwakenedError> = Root.make
+export const make: (options: Root.make.Options) => Write.Write<Root.Claimed, Root.make.ErrorType> = Root.make
 
 /**
  * Asks the client's indexer for the NFT's claim; see `Claim.get` in the Promise API.
@@ -49,5 +48,5 @@ export const make: (options: Root.make.Options) => Write.Write<Root.Claimed, Awa
  */
 export const get = (
   options: Root.get.Parameters
-): Effect.Effect<Root.Claim | null, AwakenedError.AwakenedError, Awakened> =>
+): Effect.Effect<Root.Claim | null, Root.get.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => reads.get(awakened, options))

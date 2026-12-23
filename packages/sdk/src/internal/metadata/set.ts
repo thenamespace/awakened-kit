@@ -2,7 +2,6 @@ import * as Arr from "effect/Array"
 import * as Effect from "effect/Effect"
 import { encodeFunctionData, toHex } from "viem"
 
-import type * as AwakenedError from "../../AwakenedError.ts"
 import * as InputError from "../../InputError.ts"
 import type * as Metadata from "../../Metadata.ts"
 import type * as Write from "../../Write.ts"
@@ -17,8 +16,8 @@ const operation = "Metadata.set"
 const reserved: ReadonlyArray<string> = ["agentWallet", "agent-binding"]
 
 /** @internal */
-export const set = (options: Metadata.set.Options): Write.Write<void, AwakenedError.AwakenedError> =>
-  makeWrite<void, AwakenedError.AwakenedError>({
+export const set = (options: Metadata.set.Options): Write.Write<void, Metadata.set.ErrorType> =>
+  makeWrite<void, Metadata.set.ErrorType>({
     operation,
     options,
     explain: [explainGuess],

@@ -1,7 +1,6 @@
 import * as Effect from "effect/Effect"
 import { encodeFunctionData, type Hex } from "viem"
 
-import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as Claim from "../../Claim.ts"
 import type * as Plan from "../../Plan.ts"
 import type * as Write from "../../Write.ts"
@@ -18,12 +17,12 @@ const operation = "Claim.make"
 const claims = new WeakMap<Plan.Plan, Hex>()
 
 /** @internal */
-export const make = (options: Claim.make.Options): Write.Write<Claim.Claimed, AwakenedError.AwakenedError> =>
-  makeWrite<Claim.Claimed, AwakenedError.AwakenedError>({
+export const make = (options: Claim.make.Options): Write.Write<Claim.Claimed, Claim.make.ErrorType> =>
+  makeWrite<Claim.Claimed, Claim.make.ErrorType>({
     operation,
     options,
     plan: Effect.fnUntraced(function*({ account, awakened }) {
-      const context = yield* Effect.fromResult(nftContext(awakened, options.nft, { operation, account }))
+      const context = yield* nftContext(awakened, options.nft, { operation, account })
       const { contracts, nft } = context
       const standard = standardIds[(yield* readToken(context)).standard]
       const plan = makePlan({

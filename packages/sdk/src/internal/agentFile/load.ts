@@ -119,11 +119,11 @@ export const loadFile = Effect.fnUntraced(function*(
 })
 
 /** @internal */
-export const get = Effect.fnUntraced(function*(
+export const get = Effect.fn("AgentFile.get")(function*(
   awakened: Awakened.Awakened,
   options: AgentFile.get.Parameters
-): Effect.fn.Return<AgentFile.AgentFile | null, AwakenedError.AwakenedError> {
-  const context = yield* Effect.fromResult(nftContext(awakened, options.nft, { operation: "AgentFile.get" }))
+): Effect.fn.Return<AgentFile.AgentFile | null, AgentFile.get.ErrorType> {
+  const context = yield* nftContext(awakened, options.nft, { operation: "AgentFile.get" })
   const agent = yield* findAgent(context, options.agentId)
   if (agent === undefined) return null
 

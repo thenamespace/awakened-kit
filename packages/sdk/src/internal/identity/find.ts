@@ -5,11 +5,10 @@ import { type Address, decodeEventLog, encodeEventTopics, encodeFunctionData, is
 import { getBlockNumber } from "viem/actions"
 
 import * as AgentError from "../../AgentError.ts"
-import type * as AwakenedError from "../../AwakenedError.ts"
 import * as ConfigError from "../../ConfigError.ts"
 import * as IndexerError from "../../IndexerError.ts"
 import { adapterAbi, identityRegistryAbi } from "../abis.ts"
-import { fromViem } from "../errors/fromViem.ts"
+import { fromRead, type ReadError } from "../errors/fromViem.ts"
 import { makeScanner, scanLogs } from "../event/scan.ts"
 import { callIndexer } from "../indexer/call.ts"
 import type { NftContext } from "../nft/reader.ts"
@@ -29,7 +28,7 @@ const maxLogRequests = 64
  */
 export const nextAgentId = Effect.fnUntraced(function*(
   { contracts, reader }: NftContext
-): Effect.fn.Return<bigint, AwakenedError.AwakenedError> {
+): Effect.fn.Return<bigint, ReadError> {
   const { identityRegistry } = contracts
   const data = yield* call(reader, {
     from: simulator,
@@ -37,7 +36,7 @@ export const nextAgentId = Effect.fnUntraced(function*(
     data: encodeFunctionData({ abi: identityRegistryAbi, functionName: "register" })
   }).pipe(
     Effect.mapError((failure) =>
-      fromViem(failure.cause, { ...reader.context, contract: identityRegistry, functionName: "register" })
+      fromRead(failure.cause, { ...reader.context, contract: identityRegistry, functionName: "register" })
     )
   )
   if (data !== undefined && data.length === 66) return BigInt(data)
@@ -75,7 +74,7 @@ const newestFirst = Order.mapInput(Order.flip(Order.BigInt), (agent: BoundAgent)
 const confirm = (
   { contracts, nft, reader }: NftContext,
   agentIds: Iterable<bigint>
-): Effect.Effect<ReadonlyArray<BoundAgent>, AwakenedError.AwakenedError> =>
+): Effect.Effect<ReadonlyArray<BoundAgent>, ReadError> =>
   Effect.forEach(new Set(agentIds), (agentId) =>
     Effect.map(
       readContractOrUndefined(reader, {
@@ -116,7 +115,7 @@ const fromIndexer = Effect.fnUntraced(function*(context: NftContext) {
 const fromLogs = Effect.fnUntraced(function*({ contracts, nft, reader }: NftContext) {
   const toBlock = yield* Effect.tryPromise({
     try: () => getBlockNumber(reader.client),
-    catch: (cause) => fromViem(cause, { ...reader.context, functionName: "eth_blockNumber" })
+    catch: (cause) => fromRead(cause, { ...reader.context, functionName: "eth_blockNumber" })
   })
   const { startBlock = BigInt(0) } = reader.awakened.deployments[nft.chainId] ?? {}
   const topics = encodeEventTopics({
@@ -152,7 +151,7 @@ const fromLogs = Effect.fnUntraced(function*({ contracts, nft, reader }: NftCont
  */
 export const findAgents = Effect.fnUntraced(function*(
   context: NftContext
-): Effect.fn.Return<ReadonlyArray<BoundAgent>, AwakenedError.AwakenedError> {
+): Effect.fn.Return<ReadonlyArray<BoundAgent>, IndexerError.IndexerError | ReadError> {
   const { reader } = context
   const agentIds = yield* reader.awakened.config.indexer === undefined
     ? fromLogs(context).pipe(
@@ -182,7 +181,7 @@ export const findAgents = Effect.fnUntraced(function*(
 export const findAgent = Effect.fnUntraced(function*(
   context: NftContext,
   given: bigint | undefined
-): Effect.fn.Return<BoundAgent | undefined, AwakenedError.AwakenedError> {
+): Effect.fn.Return<BoundAgent | undefined, AgentError.AgentError | IndexerError.IndexerError | ReadError> {
   if (given === undefined) return (yield* findAgents(context))[0]
 
   const [agent] = yield* confirm(context, [given])
@@ -201,7 +200,7 @@ export const findAgent = Effect.fnUntraced(function*(
 export const requireAgent = Effect.fnUntraced(function*(
   context: NftContext,
   given: bigint | undefined
-): Effect.fn.Return<BoundAgent, AwakenedError.AwakenedError> {
+): Effect.fn.Return<BoundAgent, AgentError.AgentError | IndexerError.IndexerError | ReadError> {
   const agent = yield* findAgent(context, given)
 
   return agent ?? (yield* new AgentError.AgentError({
@@ -218,5 +217,5 @@ export const requireAgent = Effect.fnUntraced(function*(
 export const readFileUrl = (
   { contracts, reader }: NftContext,
   agentId: bigint
-): Effect.Effect<string, AwakenedError.AwakenedError> =>
+): Effect.Effect<string, ReadError> =>
   readContract(reader, { address: contracts.adapter, abi: adapterAbi, functionName: "tokenURI", args: [agentId] })

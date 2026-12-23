@@ -3,11 +3,10 @@ import * as Result from "effect/Result"
 import type { Address } from "viem"
 import { getEnsAddress, getEnsText } from "viem/ens"
 
-import type * as AwakenedError from "../../AwakenedError.ts"
 import * as ConfigError from "../../ConfigError.ts"
 import type * as Deployments from "../../Deployments.ts"
 import { deploymentOf } from "../awakened/awakened.ts"
-import { fromViem, revertNameOf } from "../errors/fromViem.ts"
+import { fromRead, type ReadError, revertNameOf } from "../errors/fromViem.ts"
 import type { NftContext } from "../nft/reader.ts"
 import { ReadFailure } from "../rpc/batch.ts"
 import { blockOf, on, type Reader } from "../rpc/reader.ts"
@@ -58,14 +57,14 @@ const isWithoutRecord = (error: unknown): boolean => withoutRecord.includes(reve
 const readRecord = <A>(
   { reader, universalResolver }: EnsContext,
   read: (options: { readonly universalResolverAddress: Address; readonly strict: true }) => Promise<A | null>
-): Effect.Effect<A | null, AwakenedError.AwakenedError> =>
+): Effect.Effect<A | null, ReadError> =>
   Effect.tryPromise({
     try: () => read({ universalResolverAddress: universalResolver, strict: true, ...blockOf(reader) }),
     catch: (cause) => new ReadFailure({ cause })
   }).pipe(
     Effect.catchIf(({ cause }) => isWithoutRecord(cause), () => Effect.succeed(null)),
     Effect.mapError(({ cause }) =>
-      fromViem(cause, { ...reader.context, contract: universalResolver, functionName: "resolve" })
+      fromRead(cause, { ...reader.context, contract: universalResolver, functionName: "resolve" })
     )
   )
 
@@ -78,7 +77,7 @@ export const readText = (
   ens: EnsContext,
   name: string,
   key: string
-): Effect.Effect<string | null, AwakenedError.AwakenedError> =>
+): Effect.Effect<string | null, ReadError> =>
   readRecord(ens, (options) => getEnsText(ens.reader.client, { name, key, ...options }))
 
 /**
@@ -90,7 +89,7 @@ export const readAddress = (
   ens: EnsContext,
   name: string,
   coinType: number
-): Effect.Effect<string | null, AwakenedError.AwakenedError> =>
+): Effect.Effect<string | null, ReadError> =>
   readRecord(ens, (options) => getEnsAddress(ens.reader.client, { name, coinType: BigInt(coinType), ...options }))
 
 /**
@@ -102,7 +101,7 @@ export const isConfirmed = Effect.fnUntraced(function*(
   context: NftContext,
   agentId: bigint,
   name: string
-): Effect.fn.Return<boolean, AwakenedError.AwakenedError> {
+): Effect.fn.Return<boolean, ReadError> {
   const ens = yield* Effect.fromResult(ensContext(context))
 
   return (yield* readText(ens, name, confirmationKey(context, agentId))) !== null

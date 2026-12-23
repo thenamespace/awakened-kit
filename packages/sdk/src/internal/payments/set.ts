@@ -37,7 +37,7 @@ const receivers = new WeakMap<Plan.Plan, Address>()
 const receiverOf = Effect.fnUntraced(function*(context: NftContext, options: Payments.set.Options, plan: PlanContext) {
   const { nft, reader } = context
   const { to } = options
-  if (to !== undefined && (!isAddress(to, { strict: false }) || isAddressEqual(to, zeroAddress))) {
+  if (to !== undefined && (!isAddress(to) || isAddressEqual(to, zeroAddress))) {
     return yield* new InputError.InputError({
       reason: new InputError.InvalidArgument({
         argument: "to",

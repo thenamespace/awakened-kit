@@ -38,6 +38,13 @@ import { Local } from "../devnet/index.ts"
  */
 export const spender: Address = "0x00000000000000000000000000000000000000cc"
 
+/**
+ * An address somebody mistyped: its last letter has the wrong case, so the checksum is wrong.
+ *
+ * @internal
+ */
+export const mistyped: Address = "0x56609a8e0601B9aFAbC90923bF20DF0523993ca6"
+
 interface Token {
   readonly address: Address
   readonly tokenId: bigint

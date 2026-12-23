@@ -40,7 +40,7 @@ export const spend = (options: Budget.spend.Options): Write.Write<void, Budget.s
         Effect.mapError((cause) => invalid("grant", options.grant, "it is not what `Budget.request` returned", cause))
       )
       const { chainId, context, delegationManager, payer, spender, token } = grant
-      if (!isAddress(to, { strict: false }) || isAddressEqual(to, zeroAddress)) return yield* invalid("to", to)
+      if (!isAddress(to) || isAddressEqual(to, zeroAddress)) return yield* invalid("to", to)
       if (amount <= BigInt(0)) return yield* invalid("amount", amount, "it is more than 0")
       if (amount > BigInt(grant.amount)) {
         return yield* invalid("amount", amount, `the budget is ${grant.amount} each period`)

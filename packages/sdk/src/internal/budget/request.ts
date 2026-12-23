@@ -82,8 +82,8 @@ const requireOptions = Effect.fnUntraced(function*(
 ) {
   const invalid = (argument: string, input: unknown, detail?: string) =>
     new InputError.InputError({ reason: new InputError.InvalidArgument({ argument, input, detail }), ...context })
-  if (!isAddress(spender, { strict: false })) return yield* invalid("spender", spender)
-  if (!isAddress(token, { strict: false })) return yield* invalid("token", token)
+  if (!isAddress(spender)) return yield* invalid("spender", spender)
+  if (!isAddress(token)) return yield* invalid("token", token)
   if (amount <= BigInt(0)) return yield* invalid("amount", amount, "it is more than 0")
   if (amount > maxUint256) return yield* invalid("amount", amount, "a token cannot count that far")
   // An invalid date is no number, so it is not later either.

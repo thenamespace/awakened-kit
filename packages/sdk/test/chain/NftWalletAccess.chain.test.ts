@@ -8,7 +8,7 @@ import { hashMessage } from "viem"
 
 import { nft as ape, usdc } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { holdNft, nodeBehind, other, spender, withWallet } from "./clients.test-utils.ts"
+import { holdNft, mistyped, nodeBehind, other, spender, withWallet } from "./clients.test-utils.ts"
 
 const nft = { chainId: 1, ...ape } as const
 const accept = "full-control"
@@ -81,7 +81,7 @@ DevnetTest.layer(Local, { isolate: true })("NftWalletAccess", (it) => {
       const codes = [
         yield* code(Write.send(NftWalletAccess.allow({ nft, address: spender, accept }))).pipe(Effect.provide(agent)),
         ...yield* Effect.gen(function*() {
-          const typo = yield* code(Write.send(NftWalletAccess.allow({ nft, address: "0x12", accept })))
+          const typo = yield* code(Write.send(NftWalletAccess.allow({ nft, address: mistyped, accept })))
           const custom = NftWalletAccess.allow({ nft, address: spender, accept, implementation: usdc })
           const unsupported = yield* code(Write.send(custom))
           yield* Write.send(NftWallet.lock({ nft, days: 1 }))

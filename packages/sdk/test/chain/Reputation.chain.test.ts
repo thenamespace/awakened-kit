@@ -7,7 +7,7 @@ import { type Address, encodeFunctionData, numberToHex, zeroHash } from "viem"
 
 import { awakenedKitty, nft as ape, reputationAbi } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { holdNft, nodeBehind, other, sent, spender, withPeople } from "./clients.test-utils.ts"
+import { holdNft, mistyped, nodeBehind, other, sent, spender, withPeople } from "./clients.test-utils.ts"
 
 const nft = { chainId: 1, ...awakenedKitty } as const
 const agentId = 57013n
@@ -215,8 +215,7 @@ DevnetTest.layer(Local, { isolate: true })("Reputation", (it) => {
         Reputation.revoke({ nft, index: 0n }),
         Reputation.revoke({ nft, index: 2n ** 64n }),
         Reputation.respond({ ...selection, url: "" }),
-        // The last letter has the wrong case, so somebody mistyped it.
-        Reputation.respond({ ...selection, author: "0x56609a8e0601B9aFAbC90923bF20DF0523993ca6", url: "a" })
+        Reputation.respond({ ...selection, author: mistyped, url: "a" })
       ], (write) => code(Write.send(write))).pipe(Effect.provide(layer))
 
       assert.deepStrictEqual(codes, Array.from({ length: 10 }, () => "INVALID_ARGUMENT"))

@@ -22,7 +22,7 @@ const invalid = (argument: string, input: unknown, context: AwakenedError.Contex
 
 // Most tokens take a transfer to nobody, and it is gone.
 const requireReceiver = (to: Address, context: AwakenedError.Context) =>
-  !isAddress(to, { strict: false }) || isAddressEqual(to, zeroAddress)
+  !isAddress(to) || isAddressEqual(to, zeroAddress)
     ? Effect.fail(invalid("to", to, context))
     : Effect.void
 
@@ -99,7 +99,7 @@ export const transferToken = (
     operation: "NftWallet.transferToken",
     description: `Send ${amount} units of ${token} to ${to}`,
     calls: Effect.fnUntraced(function*({ reader }) {
-      if (!isAddress(token, { strict: false })) return yield* invalid("token", token, reader.context)
+      if (!isAddress(token)) return yield* invalid("token", token, reader.context)
       yield* requireReceiver(to, reader.context)
       yield* requireAmount("amount", amount, reader.context)
 

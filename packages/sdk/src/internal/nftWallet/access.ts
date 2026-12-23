@@ -26,7 +26,7 @@ const invalid = (argument: string, input: unknown, context: AwakenedError.Contex
   new InputError.InputError({ reason: new InputError.InvalidArgument({ argument, input, detail }), ...context })
 
 const requireAddress = (address: Address, context: AwakenedError.Context) =>
-  isAddress(address, { strict: false }) ? Effect.void : Effect.fail(invalid("address", address, context))
+  isAddress(address) ? Effect.void : Effect.fail(invalid("address", address, context))
 
 const setAccess = (
   options: NftWalletAccess.remove.Options,

@@ -7,7 +7,7 @@ import { createWalletClient, encodeFunctionData, http } from "viem"
 
 import { agentAbi, nft as ape, wrappedName } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { holdNft, other, sent, spender, withWallet } from "./clients.test-utils.ts"
+import { holdNft, mistyped, other, sent, spender, withWallet } from "./clients.test-utils.ts"
 
 const nft = { chainId: 1, ...ape } as const
 const fileUrl = "https://example.com/momo.json"
@@ -96,10 +96,11 @@ DevnetTest.layer(Local, { isolate: true })("Delegate", (it) => {
         // The delegate itself: its own delegation would land and count for nothing.
         yield* Effect.provide(allow({}), delegateLayer),
         yield* Effect.provide(allow({ nft: { chainId: 1, ...wrappedName } }), layer),
-        yield* Effect.provide(allow({ address: "0x0000000000000000000000000000000000000000" }), layer)
+        yield* Effect.provide(allow({ address: "0x0000000000000000000000000000000000000000" }), layer),
+        yield* Effect.provide(allow({ address: mistyped }), layer)
       ]
 
-      assert.deepStrictEqual(codes, ["NOT_HOLDER", "NO_SINGLE_OWNER", "INVALID_ARGUMENT"])
+      assert.deepStrictEqual(codes, ["NOT_HOLDER", "NO_SINGLE_OWNER", "INVALID_ARGUMENT", "INVALID_ARGUMENT"])
       assert.strictEqual(sent(wallet.requests).length, sends)
     }))
 })

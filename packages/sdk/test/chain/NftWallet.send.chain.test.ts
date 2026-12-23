@@ -7,7 +7,7 @@ import { type Address, encodeFunctionData, erc20Abi, zeroAddress } from "viem"
 
 import { agentAbi, kitty, moreTokenIds, nft as ape, wrappedName } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { holdNft, other, sent, spender, withWallet } from "./clients.test-utils.ts"
+import { holdNft, mistyped, other, sent, spender, withWallet } from "./clients.test-utils.ts"
 
 const nft = { chainId: 1, ...ape } as const
 const [second, third] = moreTokenIds
@@ -179,16 +179,17 @@ DevnetTest.layer(Local, { isolate: true })("NftWallet.send", (it) => {
       const codes = yield* Effect.all([
         code(Write.send(NftWallet.send({ nft, calls: [] }))),
         code(Write.send(NftWallet.send({ nft, to: zeroAddress, value: 1n }))),
-        code(Write.send(NftWallet.send({ nft, calls: [{ to: "0x12", data }] }))),
+        code(Write.send(NftWallet.send({ nft, calls: [{ to: mistyped, data }] }))),
         code(Write.send(NftWallet.transferToken({ nft, token, to: zeroAddress, amount: 1n }))),
         code(Write.send(NftWallet.transferToken({ nft, token, to: spender, amount: 0n }))),
+        code(Write.send(NftWallet.transferToken({ nft, token: mistyped, to: spender, amount: 1n }))),
         code(Write.send(NftWallet.transferNft({ nft, item: ape2, to: zeroAddress }))),
         code(Write.send(NftWallet.transferNft({ nft, item: ape2, to: spender, amount: 2n }))),
         code(Write.send(NftWallet.send({ nft: { chainId: 1, ...wrappedName }, to: spender, value: 1n })))
       ]).pipe(Effect.provide(layer))
 
       assert.deepStrictEqual(codes, [
-        ...Array.from({ length: 7 }, () => "INVALID_ARGUMENT"),
+        ...Array.from({ length: 8 }, () => "INVALID_ARGUMENT"),
         "NO_SINGLE_OWNER"
       ])
     }))

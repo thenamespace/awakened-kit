@@ -24,7 +24,7 @@ const delegateContext = Effect.fnUntraced(function*(
 ) {
   const context = yield* nftContext(awakened, nft, where)
   const { contracts: { delegateRegistry }, reader } = context
-  if (!isAddress(address, { strict: false }) || isAddressEqual(address, zeroAddress)) {
+  if (!isAddress(address) || isAddressEqual(address, zeroAddress)) {
     return yield* new InputError.InputError({
       reason: new InputError.InvalidArgument({ argument: "address", input: address }),
       ...reader.context

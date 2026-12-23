@@ -64,6 +64,28 @@ export class OwnershipCycle extends Data.TaggedError("OwnershipCycle")<
 }
 
 /**
+ * The NFT's wallet does not exist yet, and this needs it to answer for its signature.
+ *
+ * **Details**
+ *
+ * Code `NFT_WALLET_NOT_CREATED`. Retrying works once somebody created it.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class NftWalletNotCreated extends Data.TaggedError("NftWalletNotCreated")<
+  AwakenedError.ReasonFields & { readonly address: Address }
+> {
+  readonly code = "NFT_WALLET_NOT_CREATED"
+  readonly isRetryable: boolean = false
+  readonly hint: string = "Send `NftWallet.create` first."
+  override get message(): string {
+    return internal.withDetail(`The NFT's wallet ${this.address} does not exist yet`, this.detail)
+  }
+}
+
+/**
  * The NFT's wallet runs a contract without this feature: one of your own, passed as `implementation`. Nothing was sent.
  *
  * **Details**
@@ -120,7 +142,7 @@ export class BundlerRefused extends Data.TaggedError("BundlerRefused")<AwakenedE
  * @category models
  * @since 0.1.0
  */
-export type Reason = BundlerRefused | NftWalletLocked | NotSupportedByWallet | OwnershipCycle
+export type Reason = BundlerRefused | NftWalletLocked | NftWalletNotCreated | NotSupportedByWallet | OwnershipCycle
 
 /**
  * The NFT's wallet cannot do this. `isRetryable` says whether the same call can succeed later.

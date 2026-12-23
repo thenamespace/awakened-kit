@@ -21,7 +21,7 @@ Initial release.
 - `@awakened-fun/sdk/Risk` reads the risk score of an agent from a provider you choose (ERC-8126).
 - `Endpoints` says where an agent can be reached, in its file and on its name, and asks a domain whether it knows the agent.
 - `X402` pays for web requests within a limit you set, says whether a payment was taken, and checks which agent gets the
-  money (ERC-8478).
+  money (ERC-8478). `requirePayment` and `delegatePayee` let an agent sell.
 - `Agent.find` and `Agent.findAll` search agents by holder, collection, words or ID. `AdapterScan` is the ready indexer,
   and `Indexer` makes one of your own.
 - `Event.get` and `Event.watch` report what happens to agents: a registration, a new file, payment address, value or

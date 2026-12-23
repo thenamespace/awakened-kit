@@ -1,31 +1,33 @@
-import { AgentFile, type AwakenedError, Deployments, type X402 as PromiseX402 } from "@awakened-fun/sdk"
-import { Awakened, Identity, NftWallet, Payments, Write, X402 } from "@awakened-fun/sdk/effect"
-import { afterAll, afterEach, assert, beforeAll } from "@effect/vitest"
+import { AgentFile, type X402 as PromiseX402 } from "@awakened-fun/sdk"
+import { Awakened, Identity, Write, X402 } from "@awakened-fun/sdk/effect"
+import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"
 import { TestClock } from "effect/testing"
-import { http, HttpResponse, passthrough } from "msw"
-import { setupServer } from "msw/node"
-import { type Address, createWalletClient, custom, type Hash, type Hex, http as rpc } from "viem"
+import { http, HttpResponse } from "msw"
+import { createWalletClient, custom, type Hash, type Hex } from "viem"
 
-import { newestAgentId, nft as ape, usdc, usdcAbi } from "../devnet/agentContracts.ts"
+import { usdc } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { giveUsdc, holdNft, other, spender as seller, usdcOf, withWallet } from "./clients.test-utils.ts"
-
-const nft = { chainId: 1, ...ape } as const
-const agentId = newestAgentId + 1n
-const { contracts } = Deployments.ethereum
-const url = "https://api.example.com/premium-data"
-const limit = { token: usdc, amount: 100_000n } as const
-const price: PromiseX402.Requirements = {
-  scheme: "exact",
-  network: "eip155:1",
-  amount: "100000",
-  asset: usdc,
-  payTo: seller,
-  maxTimeoutSeconds: 60,
-  extra: { name: "USD Coin", version: "2", note: "for the server alone" }
-}
+import { giveUsdc, holdNft, other, spender as seller, usdcOf } from "./clients.test-utils.ts"
+import {
+  agentId,
+  answers,
+  asks,
+  contracts,
+  failure,
+  limit,
+  nft,
+  openShop,
+  price,
+  server,
+  signatures,
+  toHeader,
+  url,
+  useServer,
+  withFacilitator,
+  withSeller
+} from "./x402.test-utils.ts"
 
 // The headers of x402's own HTTP specification.
 const specified = {
@@ -35,78 +37,7 @@ const specified = {
     "eyJzdWNjZXNzIjpmYWxzZSwiZXJyb3JSZWFzb24iOiJpbnN1ZmZpY2llbnRfZnVuZHMiLCJ0cmFuc2FjdGlvbiI6IiIsIm5ldHdvcmsiOiJlaXAxNTU6ODQ1MzIiLCJwYXllciI6IjB4ODU3YjA2NTE5RTkxZTNBNTQ1Mzg3OTFiRGJiMEUyMjM3M2UzNmI2NiJ9"
 } as const
 
-const toHeader = (message: unknown) => Buffer.from(JSON.stringify(message)).toString("base64")
-const fromHeader = (header: string | null) => JSON.parse(Buffer.from(header ?? "", "base64").toString())
-
-const asks = (accepts: ReadonlyArray<unknown>, more?: object) =>
-  new HttpResponse("Pay first", {
-    status: 402,
-    headers: {
-      "PAYMENT-REQUIRED": toHeader({
-        x402Version: 2,
-        resource: { url },
-        accepts,
-        extensions: { shop: { info: 1 } },
-        ...more
-      })
-    }
-  })
-const answers = (settlement: object, init?: ResponseInit) =>
-  new HttpResponse("data", { ...init, headers: { "PAYMENT-RESPONSE": toHeader(settlement) } })
-
-const server = setupServer(http.all("http://127.0.0.1:*/*", () => passthrough()))
-beforeAll(() => server.listen({ onUnhandledFrame: "error" }))
-afterEach(() => server.resetHandlers())
-afterAll(() => server.close())
-
-// A shop that asks for `accepts`, and answers a paid request with `answer`. It keeps every request it gets.
-const openShop = (
-  accepts: ReadonlyArray<unknown>,
-  answer: (payment: PromiseX402.PaymentPayload) => Response | Promise<Response>
-) => {
-  const requests: Array<{ readonly method: string; readonly body: string; readonly language: string | null }> = []
-  const payments: Array<PromiseX402.PaymentPayload> = []
-  server.use(http.all(url, async ({ request }) => {
-    const { headers, method } = request
-    requests.push({ method, body: await request.text(), language: headers.get("Accept-Language") })
-    const header = headers.get("PAYMENT-SIGNATURE")
-    if (header === null) return asks(accepts)
-    payments.push(fromHeader(header))
-
-    return answer(fromHeader(header))
-  }))
-
-  return { requests, payments }
-}
-
-// What a facilitator does: it sends the signed transfer to the token.
-const withFacilitator = Effect.gen(function*() {
-  const setup = yield* withWallet()
-  const { account, ethereum } = setup
-  yield* giveUsdc(account.address, 1_000_000n)
-  const facilitator = createWalletClient({
-    account: ethereum.accounts[5]!,
-    chain: ethereum.chain,
-    transport: rpc(ethereum.rpcUrl)
-  })
-  const settle = async ({ payload: { authorization, signature } }: PromiseX402.PaymentPayload): Promise<Hash> => {
-    const { from, nonce, to, validAfter, validBefore, value } = authorization
-
-    return facilitator.writeContract({
-      address: usdc,
-      abi: usdcAbi,
-      functionName: "transferWithAuthorization",
-      args: [from, to, BigInt(value), BigInt(validAfter), BigInt(validBefore), nonce, signature]
-    })
-  }
-
-  return { ...setup, settle }
-})
-
-const signatures = (requests: ReadonlyArray<string>) => requests.filter((method) => method.startsWith("eth_sign"))
-
-const failure = <A, R>(effect: Effect.Effect<A, AwakenedError.AwakenedError, R>) =>
-  Effect.map(Effect.flip(effect), (error) => error.reason)
+useServer()
 
 DevnetTest.layer(Local, { isolate: true })("X402.fetch", (it) => {
   it.effect("pays the first price within the limit, once, and gives the answer with a receipt", () =>
@@ -302,29 +233,6 @@ DevnetTest.layer(Local, { isolate: true })("X402.fetch", (it) => {
 
       assert.strictEqual(yield* usdcOf(seller), 100_000n)
     }))
-})
-
-// An ape's agent that sells at `url`, and is paid at `to`: the NFT's wallet unless it says otherwise.
-const withSeller = Effect.fnUntraced(function*(to?: Address) {
-  const setup = yield* withFacilitator
-  yield* holdNft(setup.account.address)
-  const file = AgentFile.make({
-    name: "Momo",
-    description: "",
-    image: "",
-    services: [{ name: "x402", endpoint: url }]
-  })
-
-  return yield* Effect.gen(function*() {
-    yield* Write.send([
-      Identity.register({ nft, fileUrl: AgentFile.toDataUrl(file) }),
-      Payments.set({ nft, ...(to === undefined ? {} : { to }) })
-    ])
-    const payTo = to ?? (yield* NftWallet.getAddress({ nft }))
-    const erc8004 = { registry: `eip155:1:${contracts.identityRegistry}`, agentId: `${agentId}`, delegation: null }
-
-    return { ...setup, payTo, asked: { ...price, payTo, extra: { ...price.extra, erc8004 } } }
-  }).pipe(Effect.provide(setup.layer))
 })
 
 DevnetTest.layer(Local, { isolate: true })("X402 payees", (it) => {

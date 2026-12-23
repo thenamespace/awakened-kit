@@ -510,6 +510,45 @@ await X402.fetch(awakened, { url, limit, payee: { chainId: 1, agentId: 57013n } 
   takes every server, because few name an agent yet. `receipt.payee` says what was found.
 - `X402.verifyPayee` checks without paying. After a sale the money can still go to the seller, and `isHolder` is `false`.
 
+### Get paid
+
+Your server answers 402 with the header `X402.requirePayment` makes, and hands the payment to a facilitator, a service that
+sends it to the chain. `https://x402.org/facilitator` is one for testnets:
+
+```ts
+const { header, required } = await X402.requirePayment(awakened, {
+  url: "https://momo.example/answer",
+  price: { token: usdc, amount: 10_000n },
+  nft // the money goes to its agent's payment address
+})
+
+const serve = async (request: Request): Promise<Response> => {
+  const payment = request.headers.get("PAYMENT-SIGNATURE")
+  if (payment === null) return new Response(null, { status: 402, headers: { "PAYMENT-REQUIRED": header } })
+
+  const settlement = await fetch(`${facilitator}/settle`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      x402Version: 2,
+      paymentPayload: JSON.parse(atob(payment)),
+      paymentRequirements: required.accepts[0]
+    })
+  }).then((response) => response.json())
+  const headers = { "PAYMENT-RESPONSE": btoa(JSON.stringify(settlement)) }
+
+  return settlement.success ? Response.json(answer, { headers }) : new Response(null, { status: 402, headers })
+}
+```
+
+Payers look for your server in the agent's file, so add `X402.toServiceUnsafe({ url })` to its `services`. To be paid at another
+address or on another chain, let the agent's payment address sign for it, and list the payee in the file:
+
+```ts
+const delegation = await X402.delegatePayee(awakened, { nft, payTo: treasury, token: usdc, url, expires })
+const service = X402.toServiceUnsafe({ url, payees: [{ chainId: 1, payTo: treasury }] })
+```
+
 ## Send writes
 
 A write does nothing until you send it. Send several together, and they share one transaction when the wallet can do
@@ -640,6 +679,8 @@ The SDK names what you do, and the standards name how. To find the function for 
 | `Endpoints.check`                                              | ERC-8004                     | none: the domain's `/.well-known/agent-registration.json`                                              |
 | `X402.fetch`, `pay`                                            | x402, ERC-3009               | none: a signed `TransferWithAuthorization`, and `DOMAIN_SEPARATOR` and `balanceOf` on the token        |
 | `X402.verifyPayee`                                             | ERC-8478, ERC-8004           | `ownerOf`, `getAgentWallet` and `tokenURI` on the registry, and its `MetadataSet` events               |
+| `X402.requirePayment`                                          | x402, ERC-8004               | `name`, `version` and `DOMAIN_SEPARATOR` on the token, `getAgentWallet` on the adapter                 |
+| `X402.delegatePayee`                                           | ERC-8478                     | none: a signed `PayeeDelegation`, and the `MetadataSet` events of the registry                         |
 | `X402.wasUsed`                                                 | ERC-3009                     | `authorizationState` on the token                                                                      |
 | `Claim.make`                                                   | None, the adapter's own      | `counterfactualRegister` on the adapter                                                                |
 

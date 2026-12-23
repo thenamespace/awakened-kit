@@ -8,7 +8,7 @@ import type * as X402 from "../../X402.ts"
 import { isEndpointUrl } from "../endpoints/endpoints.ts"
 import { invalidArgument } from "../errors/invalidArgument.ts"
 import { readSettlement } from "./message.ts"
-import { prepare, requireLimit, sign } from "./pay.ts"
+import { prepare, requireAmount, sign } from "./pay.ts"
 import { checkPayee, isVerified } from "./payee.ts"
 
 const operation = "X402.fetch"
@@ -62,7 +62,7 @@ export const fetch = Effect.fn(operation)(function*(
       operation
     })
   }
-  yield* requireLimit(limit, { operation })
+  yield* requireAmount("limit", limit, { operation })
 
   const send = (more: RequestInit) =>
     Effect.tryPromise((signal) => awakened.config.fetch(url, { ...init, ...more, signal }))

@@ -171,6 +171,8 @@ export const ensV2Abi = parseAbi([
  * @internal
  */
 export const authorizationAbi = parseAbi([
+  "function name() view returns (string)",
+  "function version() view returns (string)",
   "function DOMAIN_SEPARATOR() view returns (bytes32)",
   "function authorizationState(address authorizer, bytes32 nonce) view returns (bool)"
 ])

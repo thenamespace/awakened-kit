@@ -96,6 +96,48 @@ export class TokenMismatch extends Data.TaggedError("TokenMismatch")<
 }
 
 /**
+ * The token takes no payments by signature (ERC-3009), or does not say under which name and version it checks them.
+ *
+ * **Details**
+ *
+ * Code `TOKEN_NOT_PAYABLE`. Nothing was signed. Retrying fails the same way.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class TokenNotPayable extends Data.TaggedError("TokenNotPayable")<
+  AwakenedError.ReasonFields & { readonly token: Address }
+> {
+  readonly code = "TOKEN_NOT_PAYABLE"
+  readonly isRetryable: boolean = false
+  readonly hint: string = "Use a token with ERC-3009, such as USDC."
+  override get message(): string {
+    return internal.withDetail(`The token ${this.token} takes no payments by signature`, this.detail)
+  }
+}
+
+/**
+ * The agent has no payment address, so nobody can be paid for it.
+ *
+ * **Details**
+ *
+ * Code `NO_PAYMENT_ADDRESS`. Retrying fails the same way.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class NoPaymentAddress extends Data.TaggedError("NoPaymentAddress")<AwakenedError.ReasonFields> {
+  readonly code = "NO_PAYMENT_ADDRESS"
+  readonly isRetryable: boolean = false
+  readonly hint: string = "Send `Payments.set` first."
+  override get message(): string {
+    return internal.withDetail("The agent has no payment address", this.detail)
+  }
+}
+
+/**
  * The money would not go to an agent for certain, and the call pays verified payees only (ERC-8478).
  *
  * **Details**
@@ -222,6 +264,8 @@ export type Reason =
   | NoPaymentOption
   | OverLimit
   | TokenMismatch
+  | TokenNotPayable
+  | NoPaymentAddress
   | PayeeNotVerified
   | RequestFailed
   | PaymentRefused

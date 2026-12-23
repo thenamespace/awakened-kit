@@ -1,16 +1,20 @@
 /**
- * Paying for web requests with x402, with the client read from the `Awakened` service and failures in the
+ * Paying for web requests with x402, and getting paid, with the client read from the `Awakened` service and failures in the
  * error channel.
  *
  * @stability unstable
  * @since 0.1.0
  */
 import * as Effect from "effect/Effect"
+import type * as Result from "effect/Result"
 
+import type * as AgentFile from "../AgentFile.ts"
+import type * as InputError from "../InputError.ts"
+import * as charging from "../internal/x402/charge.ts"
 import * as fetching from "../internal/x402/fetch.ts"
-import * as reads from "../internal/x402/pay.ts"
+import * as internal from "../internal/x402/pay.ts"
 import * as payees from "../internal/x402/payee.ts"
-import type * as Root from "../X402.ts"
+import * as Root from "../X402.ts"
 import { Awakened } from "./Awakened.ts"
 
 /**
@@ -184,7 +188,7 @@ export declare namespace pay {
 export const pay = (
   options: Root.pay.Parameters
 ): Effect.Effect<SignedPayment, pay.ErrorType, Awakened> =>
-  Effect.flatMap(Awakened, (awakened) => reads.pay(awakened, options))
+  Effect.flatMap(Awakened, (awakened) => internal.pay(awakened, options))
 
 /**
  * Types of `X402.fetch`.
@@ -245,6 +249,101 @@ export const verifyPayee = (
   Effect.flatMap(Awakened, (awakened) => payees.verifyPayee(awakened, options))
 
 /**
+ * What something costs; see `X402.Price` in the Promise API.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type Price = Root.Price
+
+/**
+ * What a server answers with status 402; see `X402.Charge` in the Promise API.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type Charge = Root.Charge
+
+/**
+ * Types of `X402.requirePayment`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace requirePayment {
+  /**
+   * What `X402.requirePayment` fails with; see `X402.requirePayment.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.requirePayment.ErrorType
+}
+
+/**
+ * Makes the answer of a server that wants money; see `X402.requirePayment` in the Promise API.
+ *
+ * @stability unstable
+ * @category selling
+ * @since 0.1.0
+ */
+export const requirePayment = (
+  options: Root.requirePayment.Parameters
+): Effect.Effect<Charge, requirePayment.ErrorType, Awakened> =>
+  Effect.flatMap(Awakened, (awakened) => charging.requirePayment(awakened, options))
+
+/**
+ * Types of `X402.delegatePayee`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace delegatePayee {
+  /**
+   * What `X402.delegatePayee` fails with; see `X402.delegatePayee.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.delegatePayee.ErrorType
+}
+
+/**
+ * Lets an agent be paid at another address, such as a treasury or on another chain (ERC-8478); see `X402.delegatePayee` in the Promise API.
+ *
+ * @stability unstable
+ * @category selling
+ * @since 0.1.0
+ */
+export const delegatePayee = (
+  options: Root.delegatePayee.Parameters
+): Effect.Effect<Delegation, delegatePayee.ErrorType, Awakened> =>
+  Effect.flatMap(Awakened, (awakened) => charging.delegatePayee(awakened, options))
+
+/**
+ * Writes where an agent sells as a service of its file, for `AgentFile.make`; see `X402.toService` in the Promise API.
+ *
+ * @stability unstable
+ * @category selling
+ * @since 0.1.0
+ */
+export const toService: (options: Root.toService.Options) => Result.Result<AgentFile.Service, InputError.InputError> =
+  Root.toService
+
+/**
+ * Writes where an agent sells as a service of its file, throwing for a URL that is not `https:`; see `X402.toServiceUnsafe` in the Promise API.
+ *
+ * @stability unstable
+ * @category selling
+ * @since 0.1.0
+ */
+export const toServiceUnsafe: (options: Root.toService.Options) => AgentFile.Service = Root.toServiceUnsafe
+
+/**
  * Types of `X402.wasUsed`.
  *
  * @stability unstable
@@ -271,4 +370,4 @@ export declare namespace wasUsed {
 export const wasUsed = (
   options: Root.wasUsed.Parameters
 ): Effect.Effect<boolean, wasUsed.ErrorType, Awakened> =>
-  Effect.flatMap(Awakened, (awakened) => reads.wasUsed(awakened, options))
+  Effect.flatMap(Awakened, (awakened) => internal.wasUsed(awakened, options))

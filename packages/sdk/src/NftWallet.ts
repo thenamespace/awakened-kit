@@ -913,6 +913,8 @@ export declare namespace lock {
  *   (ERC-3009, ERC-2612, Permit2).
  * - **Allowances.** An address that may take tokens from the wallet still can, also after the NFT is sold.
  *   `NftWallet.getExposure` lists them.
+ * - **Full access.** An address that the holder gave access (`NftWalletAccess`) can still sign for the wallet, and nobody
+ *   can take that back until the lock ends.
  *
  * **Example** (Locking the wallet for a week)
  *

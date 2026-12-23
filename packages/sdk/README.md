@@ -186,6 +186,7 @@ const warnings = verification?.checks.filter(({ outcome }) => outcome === "warni
 - `"invalid"` means that the chain denies something, such as a name that belongs to somebody else.
 - `"unknown"` means that a server or an RPC did not answer. Try again.
 - A valid agent can have warnings. After a sale, `"payments.address"` warns that the money still goes to the seller.
+  `"wallet.access"` warns that somebody next to the holder can empty the NFT's wallet.
 - If your app shows a name from its issuer, pass it as `name`. If somebody gave you an agent ID, pass it as `agentId`.
 
 ## Follow agents
@@ -302,6 +303,8 @@ const until = await NftWallet.getLock(awakened, { nft })
 | Every send from the wallet        | Payments the holder signs: USDC and other tokens pay out for a signature (ERC-3009, ERC-2612, Permit2) |
 | New permissions, and another lock | An address that may take tokens from the wallet already. It still can after the sale                   |
 
+An address with full access (below) can sign for a locked wallet as well, so take that back before you lock it.
+
 Show a buyer who may take what:
 
 ```ts
@@ -310,6 +313,24 @@ const { allowances, isComplete, nfts, operators } = await NftWallet.getExposure(
 
 It reads the wallet's whole history, so it needs an RPC that indexes logs. Behind a public one, `isComplete` is often `false`:
 what is listed is true, and there can be more.
+
+### Let an agent use its wallet
+
+An agent that runs alone needs a key of its own. This lets the key use the NFT's wallet:
+
+```ts
+import { allow, getAll, remove } from "@awakened-fun/sdk/NftWalletAccess"
+
+await Write.send(awakened, allow({ nft, address: agentKey, accept: "full-control" }))
+await Write.send(awakened, remove({ nft, address: agentKey }))
+
+const { addresses, isComplete } = await getAll(awakened, { nft })
+```
+
+**The key can then do everything**: take all that is in the wallet, and sign for it. The wallet has no limits to set, so keep
+little in it. Access ends when the NFT is sold, and comes back when the same holder gets the NFT again.
+
+It has an import of its own, because most apps do not need it.
 
 ## Send writes
 
@@ -426,6 +447,7 @@ The SDK names what you do, and the standards name how. To find the function for 
 | `Delegate.isAllowed`                                         | delegate.xyz v2              | `checkDelegateForERC721` on the registry                                                   |
 | `Name.set`                                                   | ENS, ENSIP-25                | `setText` and `setAddr` on the resolver, in a `multicall`                                  |
 | `Name.get`                                                   | ENSIP-25                     | the `agent-registration` text record                                                       |
+| `NftWalletAccess.allow`, `remove`, `isAllowed`, `getAll`     | None, Tokenbound's own       | `setPermissions`, `permissions` on the account, and its `PermissionUpdated` events         |
 | `Claim.make`                                                 | None, the adapter's own      | `counterfactualRegister` on the adapter                                                    |
 
 ## License

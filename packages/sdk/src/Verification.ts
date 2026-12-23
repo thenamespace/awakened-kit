@@ -62,6 +62,8 @@ export type Outcome = "passed" | "failed" | "warning" | "skipped" | "unknown"
  * - `"identity.unique"`: the NFT has no second agent.
  * - `"identity.file"`: the agent's file is one (ERC-8004).
  * - `"identity.registration"`: the file names this agent, so it was not taken from another one.
+ * - `"wallet.access"`: nobody next to the holder can use the NFT's wallet (`NftWalletAccess`). It is `"unknown"` with an RPC
+ *   that does not serve the wallet's whole history.
  * - `"name.address"`: the name points to the NFT's wallet.
  * - `"name.claimed"`: the agent's file has the name `Agent.verify` was given.
  * - `"payments.address"`: the agent is paid at its holder's address or the NFT's wallet (ERC-8004 `getAgentWallet`). After
@@ -77,6 +79,7 @@ export type CheckId =
   | "identity.file"
   | "identity.registration"
   | "wallet.address"
+  | "wallet.access"
   | "name.record"
   | "name.address"
   | "name.claimed"

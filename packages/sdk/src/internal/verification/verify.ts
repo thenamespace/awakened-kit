@@ -14,7 +14,7 @@ import { walletAddress } from "../nftWallet/address.ts"
 import { currentBlock } from "../rpc/block.ts"
 import { check, failed, passed, skipped, verdictOf } from "./check.ts"
 import { fileCheck, registrationCheck, uniqueCheck } from "./identity.ts"
-import { paymentsCheck, walletCheck } from "./money.ts"
+import { accessCheck, paymentsCheck, walletCheck } from "./money.ts"
 import { nameChecks } from "./name.ts"
 
 const others: ReadonlyArray<Verification.CheckId> = [
@@ -22,6 +22,7 @@ const others: ReadonlyArray<Verification.CheckId> = [
   "identity.file",
   "identity.registration",
   "wallet.address",
+  "wallet.access",
   "name.record",
   "name.address",
   "name.claimed",
@@ -92,6 +93,7 @@ export const verify = Effect.fn("Agent.verify")(function*(
         fileCheck(file),
         registrationCheck(context, agentId, file),
         walletCheck(context, wallet),
+        accessCheck(context, wallet),
         ...nameChecks(context, { agentId, given, file, wallet }),
         paymentsCheck(context, agentId, holder, wallet)
       ], { concurrency: "unbounded" }),

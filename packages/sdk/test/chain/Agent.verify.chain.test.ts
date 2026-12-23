@@ -68,6 +68,7 @@ const bare = {
   "identity.file": "skipped",
   "identity.registration": "skipped",
   "wallet.address": "skipped",
+  "wallet.access": "skipped",
   "name.record": "skipped",
   "name.address": "skipped",
   "name.claimed": "skipped",
@@ -97,6 +98,7 @@ DevnetTest.layer(Local, { isolate: true })("Agent.verify", (it) => {
         ["identity.file", "passed", null],
         ["identity.registration", "passed", null],
         ["wallet.address", "passed", null],
+        ["wallet.access", "passed", null],
         ["name.record", "passed", null],
         ["name.address", "passed", null],
         ["name.claimed", "passed", null],
@@ -202,7 +204,8 @@ DevnetTest.layer(Local, { isolate: true })("Agent.verify", (it) => {
 
       assert.deepStrictEqual([verification?.verdict, outcomes(verification)], ["invalid", {
         ...bare,
-        "wallet.address": "failed"
+        "wallet.address": "failed",
+        "wallet.access": "passed"
       }])
     }))
 

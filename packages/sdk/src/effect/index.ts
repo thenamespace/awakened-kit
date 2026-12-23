@@ -6,7 +6,7 @@
  * @since 0.1.0
  */
 
-// @barrel(*.ts, !Claim.ts, !Wagmi.ts): Auto-generated exports. Do not edit manually.
+// @barrel(*.ts, !Claim.ts, !NftWalletAccess.ts, !Wagmi.ts): Auto-generated exports. Do not edit manually.
 
 /**
  * @stability unstable

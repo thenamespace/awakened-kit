@@ -1,5 +1,5 @@
 import * as Effect from "effect/Effect"
-import { type Address, isAddressEqual } from "viem"
+import { type Address, isAddressEqual, zeroAddress } from "viem"
 
 import * as AgentError from "../../AgentError.ts"
 import type * as Nft from "../../Nft.ts"
@@ -149,4 +149,50 @@ export const requireWallet = Effect.fnUntraced(function*(
   }
 
   return { address, holder, setup: isCreated || createsWallet(earlier, address) ? [] : [createCall(context, options)] }
+})
+
+/**
+ * Fails with `NotSupportedByWallet` for a contract of the app's own that lacks the function `probe` reads: a call of the
+ * others would do nothing, or something else.
+ *
+ * @internal
+ */
+export const requireFeature = Effect.fnUntraced(function*(
+  { contracts, reader }: NftContext,
+  { implementation = contracts.accountImplementation }: NftWallet.Selection,
+  { feature, probe }: { readonly feature: string; readonly probe: "lockedUntil" | "permissions" }
+): Effect.fn.Return<void, NftWalletError.NftWalletError | ReadError> {
+  if (isAddressEqual(implementation, contracts.accountImplementation)) return
+  const contract = { address: implementation, abi: accountAbi } as const
+  const answer = yield* probe === "lockedUntil"
+    ? probeContract(reader, { ...contract, functionName: probe })
+    : probeContract(reader, { ...contract, functionName: probe, args: [zeroAddress, zeroAddress] })
+  if (answer !== undefined) return
+
+  return yield* new NftWalletError.NftWalletError({
+    reason: new NftWalletError.NotSupportedByWallet({ feature, implementation }),
+    ...reader.context
+  })
+})
+
+/**
+ * Fails with `NotHolder` unless `sender` is the holder: the one at the end, when the NFT is in the wallet of another NFT.
+ * Accounts the holder allowed can send from the wallet, and no more.
+ *
+ * @internal
+ */
+export const requireRoot = Effect.fnUntraced(function*(
+  context: NftContext,
+  holder: Address | null,
+  sender: Address | undefined
+): Effect.fn.Return<void, AgentError.AgentError | ReadError> {
+  if (holder === null || sender === undefined) return
+  const { root } = yield* nftsAbove(context, holder)
+  if (isAddressEqual(root, sender)) return
+
+  return yield* new AgentError.AgentError({
+    reason: new AgentError.NotHolder({ sender, holder: root, detail: "only the holder can change the wallet's rules" }),
+    ...context.reader.context,
+    account: sender
+  })
 })

@@ -1,7 +1,5 @@
 import * as Arr from "effect/Array"
-import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
-import * as Result from "effect/Result"
 import {
   type Address,
   getAddress,
@@ -15,53 +13,16 @@ import {
 } from "viem"
 
 import type * as Awakened from "../../Awakened.ts"
-import * as InputError from "../../InputError.ts"
 import type * as NftWallet from "../../NftWallet.ts"
 import { approvalAbi, nftAbi } from "../abis.ts"
 import type { ReadError } from "../errors/fromViem.ts"
-import { inChainOrder, type LogQuery, makeScanner, scanLogs } from "../event/scan.ts"
-import { latestBlock } from "../rpc/block.ts"
 import { probeContract } from "../rpc/readContract.ts"
 import type { Reader } from "../rpc/reader.ts"
 import { contextOf, isWalletCreated, walletAddress } from "./address.ts"
-
-const maxRequests = 100
-const maxDuration = 30_000
+import { readHistory, requireBlock } from "./history.ts"
 
 const approval = toEventSelector("Approval(address,address,uint256)")
 const approvalForAll = toEventSelector("ApprovalForAll(address,address,bool)")
-
-// The newest blocks first: when the RPC refuses the whole history, what was read is what matters most. No contract is
-// named, so an RPC may refuse a wide range, or work on it until it gives up. Both mean "ask for less".
-const readNewestFirst = Effect.fnUntraced(function*(
-  reader: Reader,
-  query: LogQuery,
-  fromBlock: bigint
-): Effect.fn.Return<{ readonly logs: ReadonlyArray<Log>; readonly isComplete: boolean }, ReadError> {
-  const one = BigInt(1)
-  const start = yield* Clock.currentTimeMillis
-  const newest = yield* latestBlock(reader)
-  const logs: Array<Log> = []
-  let to = newest
-  let span = to - fromBlock + one
-  for (let sent = 0; sent < maxRequests && to >= fromBlock; sent++) {
-    const from = to - span + one > fromBlock ? to - span + one : fromBlock
-    const chunk = yield* Effect.result(
-      scanLogs(makeScanner(reader, 1, 0), [query], { fromBlock: from, toBlock: to })
-    )
-    if (Result.isSuccess(chunk)) {
-      logs.push(...chunk.success)
-      to = from - one
-      if ((yield* Clock.currentTimeMillis) - start > maxDuration) break
-    } else if (span > one) {
-      span = (span + BigInt(9)) / BigInt(10)
-    } else if (to === newest) {
-      return yield* chunk.failure
-    } else break
-  }
-
-  return { logs: inChainOrder(logs), isComplete: to < fromBlock }
-})
 
 // What an event says was allowed once. Only the contract knows what is left of it.
 interface Approved {
@@ -130,22 +91,12 @@ export const getExposure = Effect.fn("NftWallet.getExposure")(function*(
   const { fromBlock = BigInt(0) } = options
   const context = yield* contextOf(awakened, options, operation)
   const { reader } = context
-  if (fromBlock < BigInt(0)) {
-    return yield* new InputError.InputError({
-      reason: new InputError.InvalidArgument({
-        argument: "fromBlock",
-        input: fromBlock,
-        detail: "block numbers start at 0"
-      }),
-      ...reader.context
-    })
-  }
-
+  yield* requireBlock(fromBlock, reader.context)
   const address = yield* walletAddress(context, options)
   // A wallet that does not exist never allowed anything.
   if (!(yield* isWalletCreated(context, address))) return { allowances: [], nfts: [], operators: [], isComplete: true }
 
-  const { isComplete, logs } = yield* readNewestFirst(
+  const { isComplete, logs } = yield* readHistory(
     reader,
     { topics: [[approval, approvalForAll], pad(address)] },
     fromBlock

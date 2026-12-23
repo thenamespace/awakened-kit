@@ -460,8 +460,9 @@ export declare namespace verify {
  *
  * - `verdict` is `"invalid"` only for something the chain denies, and `"unknown"` when a read that decides it failed. A
  *   server that is down never makes an agent invalid.
- * - It reads `bindingOf`, `tokenURI` and `getAgentWallet` on the ERC-8217 adapter, `token` on the ERC-6551 account and the
- *   `agent-registration` record of ENSIP-25, all of the NFT's chain at one block.
+ * - It reads `bindingOf`, `tokenURI` and `getAgentWallet` on the ERC-8217 adapter, `token` and the
+ *   `PermissionUpdated` events of the ERC-6551 account, and the `agent-registration` record of ENSIP-25, all of the NFT's
+ *   chain at one block.
  * - It rejects when it cannot find out which agent the NFT has, as `Agent.get` does.
  *
  * **Gotchas**
@@ -469,7 +470,7 @@ export declare namespace verify {
  * - It does not say that the agent is honest, or that the collection is the one it looks like. A copy of a famous
  *   collection can have a valid agent: compare `nft.address` with the address you expect.
  * - A valid agent can have warnings. Show `"payments.address"` before somebody pays: after a sale the money can still go
- *   to the seller.
+ *   to the seller. Show `"wallet.access"` before somebody trusts what is in the wallet.
  *
  * **Example** (Showing a badge, and the reasons without one)
  *

@@ -1,10 +1,13 @@
+import * as Arr from "effect/Array"
 import * as Effect from "effect/Effect"
 import { type Address, isAddressEqual } from "viem"
 
+import * as ChainError from "../../ChainError.ts"
 import type * as Verification from "../../Verification.ts"
 import type { ReadError } from "../errors/fromViem.ts"
 import type { NftContext } from "../nft/reader.ts"
-import { readAccountToken } from "../nftWallet/address.ts"
+import { readAllowed } from "../nftWallet/access.ts"
+import { isWalletCreated, readAccountToken } from "../nftWallet/address.ts"
 import { readPaymentAddress } from "../payments/get.ts"
 import { check, failed, passed, skipped, warning } from "./check.ts"
 
@@ -34,6 +37,39 @@ export const walletCheck = (
           isAddressEqual(token.address, nft.address)
         ? passed(`${address} is the NFT's wallet.`)
         : failed(`${address} is the wallet of another NFT.`)
+    })
+  )
+
+// A check answers fast or not at all. An RPC that indexes logs needs one request.
+const accessLimits = { maxDuration: 5000, maxRequests: 5 }
+
+/**
+ * Whether somebody next to the holder can use the NFT's wallet.
+ *
+ * @internal
+ */
+export const accessCheck = (
+  context: NftContext,
+  wallet: Effect.Effect<Address | null, ReadError>
+): Effect.Effect<Verification.Check> =>
+  check(
+    "wallet.access",
+    Effect.gen(function*() {
+      const address = yield* wallet
+      if (address === null) return manyHolders
+      if (!(yield* isWalletCreated(context, address))) return skipped("The NFT's wallet is not created yet.")
+
+      const { addresses, isComplete } = yield* readAllowed(context, address, BigInt(0), accessLimits)
+      if (addresses.length > 0) {
+        return warning(`${Arr.join(addresses, ", ")} can use the NFT's wallet: take all it has, and sign for it.`)
+      }
+      if (isComplete) return passed("Only the holder can use the NFT's wallet.")
+
+      return yield* new ChainError.ChainError({
+        reason: new ChainError.LogRangeTooLarge({ detail: "it does not serve the whole history of the wallet" }),
+        ...context.reader.context,
+        contract: address
+      })
     })
   )
 

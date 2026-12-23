@@ -64,7 +64,10 @@ export const accountAbi = parseAbi([
   "function execute(address to, uint256 value, bytes data, uint8 operation) payable returns (bytes)",
   "function executeBatch(Operation[] operations) payable returns (bytes[])",
   "function lock(uint256 lockedUntil)",
-  "function lockedUntil() view returns (uint256)"
+  "function lockedUntil() view returns (uint256)",
+  "function setPermissions(address[] callers, bool[] permissions)",
+  "function permissions(address owner, address caller) view returns (bool)",
+  "event PermissionUpdated(address owner, address caller, bool hasPermission)"
 ])
 
 // The ERC-4337 EntryPoint, version 0.6.

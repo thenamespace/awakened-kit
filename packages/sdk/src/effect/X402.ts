@@ -9,6 +9,7 @@ import * as Effect from "effect/Effect"
 
 import * as fetching from "../internal/x402/fetch.ts"
 import * as reads from "../internal/x402/pay.ts"
+import * as payees from "../internal/x402/payee.ts"
 import type * as Root from "../X402.ts"
 import { Awakened } from "./Awakened.ts"
 
@@ -65,6 +66,60 @@ export type Payment = Root.Payment
  * @since 0.1.0
  */
 export type SignedPayment = Root.SignedPayment
+
+/**
+ * An agent, by its ID in ERC-8004's registry on a chain; see `X402.Agent` in the Promise API.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type Agent = Root.Agent
+
+/**
+ * Who a payment goes to, in the words of ERC-8478; see `X402.PayeeOutcome` in the Promise API.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type PayeeOutcome = Root.PayeeOutcome
+
+/**
+ * The rules a delegation has to keep, in ERC-8478's order; see `X402.DelegationRule` in the Promise API.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type DelegationRule = Root.DelegationRule
+
+/**
+ * What did not answer when the outcome is `"not-read"`; see `X402.UnreadPart` in the Promise API.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type UnreadPart = Root.UnreadPart
+
+/**
+ * What a check of the payee found (ERC-8478); see `X402.PayeeCheck` in the Promise API.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type PayeeCheck = Root.PayeeCheck
+
+/**
+ * The payment address's permission to pay an agent somewhere else (ERC-8478); see `X402.Delegation` in the Promise API.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type Delegation = Root.Delegation
 
 /**
  * A payment a server took; see `X402.Receipt` in the Promise API.
@@ -159,6 +214,35 @@ export const fetch = (
   options: Root.fetch.Parameters
 ): Effect.Effect<Paid, fetch.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => fetching.fetch(awakened, options))
+
+/**
+ * Types of `X402.verifyPayee`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace verifyPayee {
+  /**
+   * What `X402.verifyPayee` fails with; see `X402.verifyPayee.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.verifyPayee.ErrorType
+}
+
+/**
+ * Checks whether the money would go to the agent a server names, before you pay (ERC-8478); see `X402.verifyPayee` in the Promise API.
+ *
+ * @stability unstable
+ * @category payments
+ * @since 0.1.0
+ */
+export const verifyPayee = (
+  options: Root.verifyPayee.Parameters
+): Effect.Effect<PayeeCheck, verifyPayee.ErrorType, Awakened> =>
+  Effect.flatMap(Awakened, (awakened) => payees.verifyPayee(awakened, options))
 
 /**
  * Types of `X402.wasUsed`.

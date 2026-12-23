@@ -8,7 +8,8 @@ import type * as X402 from "../../X402.ts"
 import { isEndpointUrl } from "../endpoints/endpoints.ts"
 import { invalidArgument } from "../errors/invalidArgument.ts"
 import { readSettlement } from "./message.ts"
-import { payFor, requireLimit } from "./pay.ts"
+import { prepare, requireLimit, sign } from "./pay.ts"
+import { checkPayee, isVerified } from "./payee.ts"
 
 const operation = "X402.fetch"
 
@@ -21,7 +22,7 @@ const isRedirect = ({ status, type }: Response) => type === "opaqueredirect" || 
 const settled = Effect.fnUntraced(function*(
   response: Response,
   payment: X402.Payment
-): Effect.fn.Return<X402.Receipt, PaymentError.PaymentError> {
+): Effect.fn.Return<Omit<X402.Receipt, "payee">, PaymentError.PaymentError> {
   const { chainId, ...fields } = payment
   const { errorReason, success, transaction: hash = "" } = readSettlement(response.headers.get("PAYMENT-RESPONSE")) ??
     {}
@@ -54,7 +55,7 @@ export const fetch = Effect.fn(operation)(function*(
   awakened: Awakened.Awakened,
   options: X402.fetch.Parameters
 ): Effect.fn.Return<X402.Paid, X402.fetch.ErrorType> {
-  const { init, limit, url, ...rest } = options
+  const { account, init, limit, payee = "any", url } = options
   if (!isEndpointUrl(url, true)) return yield* invalidArgument("url", url, "it is no https: URL", { operation })
   if (init?.body instanceof ReadableStream) {
     return yield* invalidArgument("init.body", "a stream", "it is sent twice, and a stream can be read once", {
@@ -87,15 +88,36 @@ export const fetch = Effect.fn(operation)(function*(
     )
   }
 
-  const { header, payment } = yield* payFor(awakened, { ...rest, limit, required }, operation)
-  const headers = new Headers(init?.headers)
-  headers.set("PAYMENT-SIGNATURE", header)
-  // Sent once: another try would be the same payment, but the server may do its work again.
-  const response = yield* Effect.mapError(send({ headers, redirect: "manual" }), ({ cause }) => {
-    const { chainId, ...fields } = payment
-
-    return failWith(new PaymentError.PaymentUnclear({ ...fields, cause }), { chainId })
+  const prepared = yield* prepare(awakened, { limit, required }, operation)
+  const check = checkPayee(awakened, {
+    requirements: prepared.choice.requirements,
+    url,
+    agent: typeof payee === "string" ? undefined : payee
   })
+  const pay = Effect.gen(function*() {
+    const { header, payment } = yield* sign(prepared, account)
+    const headers = new Headers(init?.headers)
+    headers.set("PAYMENT-SIGNATURE", header)
+    // Sent once: another try would be the same payment, but the server may do its work again.
+    const response = yield* Effect.mapError(send({ headers, redirect: "manual" }), ({ cause }) => {
+      const { chainId, ...fields } = payment
 
-  return { response, receipt: yield* settled(response, payment) }
+      return failWith(new PaymentError.PaymentUnclear({ ...fields, cause }), { chainId })
+    })
+
+    return { response, receipt: yield* settled(response, payment) }
+  })
+  if (payee === "any") {
+    const [{ receipt, response }, checked] = yield* Effect.all([pay, check], { concurrency: "unbounded" })
+
+    return { response, receipt: { ...receipt, payee: checked } }
+  }
+
+  const checked = yield* check
+  if (!isVerified(checked)) {
+    return yield* failWith(new PaymentError.PayeeNotVerified({ check: checked }), prepared.reader.context)
+  }
+  const { receipt, response } = yield* pay
+
+  return { response, receipt: { ...receipt, payee: checked } }
 })

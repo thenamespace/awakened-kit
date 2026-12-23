@@ -499,6 +499,17 @@ const { response, receipt } = await X402.fetch(awakened, {
   before you try again.
 - `X402.pay` only signs, for an HTTP client of your own or for MCP.
 
+A server can say which agent it is, and anybody can put any address next to that name. `payee` pays only an address the
+agent stands behind (ERC-8478):
+
+```ts
+await X402.fetch(awakened, { url, limit, payee: { chainId: 1, agentId: 57013n } })
+```
+
+- `payee: "verified"` takes any agent that proves itself. **It does not mean that the agent is honest.** The default, `"any"`,
+  takes every server, because few name an agent yet. `receipt.payee` says what was found.
+- `X402.verifyPayee` checks without paying. After a sale the money can still go to the seller, and `isHolder` is `false`.
+
 ## Send writes
 
 A write does nothing until you send it. Send several together, and they share one transaction when the wallet can do
@@ -628,6 +639,7 @@ The SDK names what you do, and the standards name how. To find the function for 
 | `Endpoints.get`                                                | ERC-8004, ENSIP-26           | `tokenURI` on the adapter, and the `agent-endpoint[…]` and `agent-context` text records                |
 | `Endpoints.check`                                              | ERC-8004                     | none: the domain's `/.well-known/agent-registration.json`                                              |
 | `X402.fetch`, `pay`                                            | x402, ERC-3009               | none: a signed `TransferWithAuthorization`, and `DOMAIN_SEPARATOR` and `balanceOf` on the token        |
+| `X402.verifyPayee`                                             | ERC-8478, ERC-8004           | `ownerOf`, `getAgentWallet` and `tokenURI` on the registry, and its `MetadataSet` events               |
 | `X402.wasUsed`                                                 | ERC-3009                     | `authorizationState` on the token                                                                      |
 | `Claim.make`                                                   | None, the adapter's own      | `counterfactualRegister` on the adapter                                                                |
 

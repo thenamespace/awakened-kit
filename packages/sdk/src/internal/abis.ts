@@ -58,7 +58,18 @@ export const validationAbi = parseAbi([
 export const riskAbi = parseAbi(["function getLatestRiskScore(uint256 agentId) view returns (uint8)"])
 
 /** @internal */
-export const identityRegistryAbi = parseAbi(["function register() returns (uint256 agentId)"])
+export const identityRegistryAbi = parseAbi([
+  "function register() returns (uint256 agentId)",
+  "function ownerOf(uint256 agentId) view returns (address)",
+  "function tokenURI(uint256 agentId) view returns (string)",
+  "function getAgentWallet(uint256 agentId) view returns (address)"
+])
+
+// Not with the registry's functions: the adapter has an event of the same name.
+/** @internal */
+export const agentMetadataAbi = parseAbi([
+  "event MetadataSet(uint256 indexed agentId, string indexed indexedMetadataKey, string metadataKey, bytes metadataValue)"
+])
 
 /** @internal */
 export const nftAbi = parseAbi([

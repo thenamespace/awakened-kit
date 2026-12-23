@@ -96,6 +96,31 @@ export class TokenMismatch extends Data.TaggedError("TokenMismatch")<
 }
 
 /**
+ * The money would not go to an agent for certain, and the call pays verified payees only (ERC-8478).
+ *
+ * **Details**
+ *
+ * Code `PAYEE_NOT_VERIFIED`. Nothing was signed. `check.outcome` says why. Retrying can help for `"not-read"` alone.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class PayeeNotVerified extends Data.TaggedError("PayeeNotVerified")<
+  AwakenedError.ReasonFields & { readonly check: X402.PayeeCheck }
+> {
+  readonly code = "PAYEE_NOT_VERIFIED"
+  readonly isRetryable: boolean = this.check.outcome === "not-read"
+  readonly hint: string = "Look at `check`. Do not pay, unless you trust the server for another reason."
+  override get message(): string {
+    return internal.withDetail(
+      `The payee ${internal.describeInput(this.check.payTo)} is not verified: ${this.check.outcome}`,
+      this.detail
+    )
+  }
+}
+
+/**
  * The server did not answer the first request, so it was not paid.
  *
  * **Details**
@@ -197,6 +222,7 @@ export type Reason =
   | NoPaymentOption
   | OverLimit
   | TokenMismatch
+  | PayeeNotVerified
   | RequestFailed
   | PaymentRefused
   | PaymentUnclear

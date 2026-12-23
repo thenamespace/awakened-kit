@@ -1,17 +1,20 @@
-import type { AwakenedError, X402 as PromiseX402 } from "@awakened-fun/sdk"
-import { Awakened, X402 } from "@awakened-fun/sdk/effect"
+import { AgentFile, type AwakenedError, Deployments, type X402 as PromiseX402 } from "@awakened-fun/sdk"
+import { Awakened, Identity, NftWallet, Payments, Write, X402 } from "@awakened-fun/sdk/effect"
 import { afterAll, afterEach, assert, beforeAll } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"
 import { TestClock } from "effect/testing"
 import { http, HttpResponse, passthrough } from "msw"
 import { setupServer } from "msw/node"
-import { createWalletClient, custom, type Hash, type Hex, http as rpc } from "viem"
+import { type Address, createWalletClient, custom, type Hash, type Hex, http as rpc } from "viem"
 
-import { usdc, usdcAbi } from "../devnet/agentContracts.ts"
+import { newestAgentId, nft as ape, usdc, usdcAbi } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { giveUsdc, spender as seller, usdcOf, withWallet } from "./clients.test-utils.ts"
+import { giveUsdc, holdNft, other, spender as seller, usdcOf, withWallet } from "./clients.test-utils.ts"
 
+const nft = { chainId: 1, ...ape } as const
+const agentId = newestAgentId + 1n
+const { contracts } = Deployments.ethereum
 const url = "https://api.example.com/premium-data"
 const limit = { token: usdc, amount: 100_000n } as const
 const price: PromiseX402.Requirements = {
@@ -298,6 +301,130 @@ DevnetTest.layer(Local, { isolate: true })("X402.fetch", (it) => {
       yield* X402.fetch({ url, limit }).pipe(Effect.provide(Awakened.layer({ ...options, wallet: old })))
 
       assert.strictEqual(yield* usdcOf(seller), 100_000n)
+    }))
+})
+
+// An ape's agent that sells at `url`, and is paid at `to`: the NFT's wallet unless it says otherwise.
+const withSeller = Effect.fnUntraced(function*(to?: Address) {
+  const setup = yield* withFacilitator
+  yield* holdNft(setup.account.address)
+  const file = AgentFile.make({
+    name: "Momo",
+    description: "",
+    image: "",
+    services: [{ name: "x402", endpoint: url }]
+  })
+
+  return yield* Effect.gen(function*() {
+    yield* Write.send([
+      Identity.register({ nft, fileUrl: AgentFile.toDataUrl(file) }),
+      Payments.set({ nft, ...(to === undefined ? {} : { to }) })
+    ])
+    const payTo = to ?? (yield* NftWallet.getAddress({ nft }))
+    const erc8004 = { registry: `eip155:1:${contracts.identityRegistry}`, agentId: `${agentId}`, delegation: null }
+
+    return { ...setup, payTo, asked: { ...price, payTo, extra: { ...price.extra, erc8004 } } }
+  }).pipe(Effect.provide(setup.layer))
+})
+
+DevnetTest.layer(Local, { isolate: true })("X402 payees", (it) => {
+  it.effect("pays an agent that proves itself, and nobody else when asked to", () =>
+    Effect.gen(function*() {
+      const { asked, layer, payTo, settle, wallet } = yield* withSeller()
+      const accepts: Array<PromiseX402.Requirements> = [asked]
+      const { requests } = openShop(
+        accepts,
+        async (payment) => answers({ success: true, transaction: await settle(payment) })
+      )
+      const before = signatures(wallet.requests).length
+
+      const { paid, refused } = yield* Effect.gen(function*() {
+        const { receipt } = yield* X402.fetch({ url, limit, payee: "verified" })
+        const another = yield* failure(X402.fetch({ url, limit, payee: { chainId: 1, agentId: 57013n } }))
+        accepts[0] = { ...asked, payTo: seller }
+        const mismatch = yield* failure(X402.fetch({ url, limit, payee: { chainId: 1, agentId } }))
+        accepts[0] = price
+        const nameless = yield* failure(X402.fetch({ url, limit, payee: "verified" }))
+
+        return { paid: receipt, refused: [another, mismatch, nameless] }
+      }).pipe(Effect.provide(layer))
+
+      assert.deepInclude(paid?.payee, {
+        outcome: "verified-wallet",
+        agent: { chainId: 1, agentId },
+        agentWallet: payTo,
+        isHolder: true
+      })
+      assert.strictEqual(yield* usdcOf(payTo), 100_000n)
+      assert.deepStrictEqual(
+        refused.map((reason) => reason._tag === "PayeeNotVerified" ? reason.check.outcome : reason),
+        ["endpoint-unlisted", "mismatch", "no-identity"]
+      )
+      assert.lengthOf(requests, 5)
+      assert.lengthOf(signatures(wallet.requests), before + 1)
+    }))
+
+  it.effect("pays any server unless asked, and says in the receipt who got the money", () =>
+    Effect.gen(function*() {
+      const { layer } = yield* withFacilitator
+      openShop([price], () => answers({ success: true }))
+
+      const { receipt } = yield* X402.fetch({ url, limit }).pipe(Effect.provide(layer))
+
+      assert.deepInclude(receipt?.payee, { outcome: "no-identity", agent: null, payTo: seller })
+    }))
+
+  it.effect("says that the money goes to the seller of the NFT after a sale", () =>
+    Effect.gen(function*() {
+      const { account } = yield* withFacilitator
+      const { asked: requirements, layer } = yield* withSeller(account.address)
+      const verify = X402.verifyPayee({ requirements, url }).pipe(Effect.provide(layer))
+
+      const before = yield* verify
+      yield* holdNft(other.address)
+      const after = yield* verify
+
+      assert.deepStrictEqual([before.outcome, before.isHolder], ["verified-wallet", true])
+      assert.deepStrictEqual([after.outcome, after.isHolder], ["verified-wallet", false])
+    }))
+
+  it.effect("finds no payment address for an agent that never got one", () =>
+    Effect.gen(function*() {
+      const { account, layer } = yield* withFacilitator
+      yield* holdNft(account.address)
+      const file = AgentFile.make({
+        name: "Momo",
+        description: "",
+        image: "",
+        services: [{ name: "x402", endpoint: url }]
+      })
+      const erc8004 = { registry: `eip155:1:${contracts.identityRegistry}`, agentId: `${agentId}`, delegation: null }
+
+      const { agentWallet, outcome } = yield* Effect.gen(function*() {
+        yield* Write.send(Identity.register({ nft, fileUrl: AgentFile.toDataUrl(file) }))
+
+        return yield* X402.verifyPayee({
+          requirements: { ...price, payTo: contracts.adapter, extra: { erc8004 } },
+          url
+        })
+      }).pipe(Effect.provide(layer))
+
+      assert.deepStrictEqual([outcome, agentWallet], ["owner-only", null])
+    }))
+
+  // The adapter owns the IDs of agents. It has no way to give the money back.
+  it.effect("never pays the contract that holds the agents' IDs", () =>
+    Effect.gen(function*() {
+      const { layer, wallet } = yield* withFacilitator
+      openShop([{ ...price, payTo: contracts.adapter }], () => answers({ success: true }))
+
+      const reason = yield* failure(X402.fetch({ url, limit })).pipe(Effect.provide(layer))
+
+      assert.deepStrictEqual(
+        reason._tag === "NoPaymentOption" ? reason.options.map((option) => option.reason) : reason,
+        ["payee"]
+      )
+      assert.deepStrictEqual(signatures(wallet.requests), [])
     }))
 })
 

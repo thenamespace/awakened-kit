@@ -2,7 +2,7 @@ import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
-import { type Address, isAddress, isAddressEqual, isHex } from "viem"
+import { type Address, isAddress, isAddressEqual, isHex, maxUint256 } from "viem"
 import { signMessage, verifyMessage } from "viem/actions"
 
 import type * as Awakened from "../../Awakened.ts"
@@ -21,7 +21,9 @@ import { recordsOf } from "./records.ts"
 const lifetime = 600
 
 const AddressText = Schema.String.pipe(Schema.refine((text): text is Address => isAddress(text, { strict: false })))
-const Digits = Schema.String.pipe(Schema.refine((text): text is string => /^\d{1,78}$/u.test(text)))
+const Digits = Schema.String.pipe(
+  Schema.refine((text): text is string => /^\d{1,78}$/u.test(text) && BigInt(text) <= maxUint256)
+)
 const Hex = Schema.String.pipe(Schema.refine((text): text is `0x${string}` => isHex(text)))
 
 // `records` is not read: whoever made the request could have written any.

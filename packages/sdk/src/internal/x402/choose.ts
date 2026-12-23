@@ -28,7 +28,18 @@ const amountOf = (text: string): bigint | undefined => {
   return amount === undefined || amount > maxUint256 ? undefined : amount
 }
 
-const read = (requirements: unknown, limit: X402.Limit & { readonly chainId: number }): Choice | X402.SkipReason => {
+/**
+ * What a payment is chosen by.
+ *
+ * @internal
+ */
+export interface Terms {
+  readonly limit: X402.Limit & { readonly chainId: number }
+  /** The adapter of the limit's chain. It owns the agents of NFTs, and money it gets is lost. */
+  readonly adapter: Address | undefined
+}
+
+const read = (requirements: unknown, { adapter, limit }: Terms): Choice | X402.SkipReason => {
   if (!isRequirements(requirements)) return "malformed"
 
   const { asset: token, extra = {}, maxTimeoutSeconds, payTo } = requirements
@@ -42,6 +53,8 @@ const read = (requirements: unknown, limit: X402.Limit & { readonly chainId: num
   if (assetTransferMethod !== "eip3009" || paymentFlow !== "authorization") return "method"
   if (typeof name !== "string" || typeof version !== "string") return "malformed"
 
+  if (adapter !== undefined && isAddressEqual(payTo, adapter)) return "payee"
+
   return amount > limit.amount
     ? "over-limit"
     : { requirements, token, payTo, amount, maxTimeoutSeconds, domain: { name, version } }
@@ -54,13 +67,13 @@ const read = (requirements: unknown, limit: X402.Limit & { readonly chainId: num
  */
 export const choose = (
   accepts: ReadonlyArray<unknown>,
-  limit: X402.Limit & { readonly chainId: number },
+  terms: Terms,
   context: AwakenedError.Context
 ): Result.Result<Choice, PaymentError.PaymentError> => {
   const fail = (reason: PaymentError.Reason) => Result.fail(new PaymentError.PaymentError({ reason, ...context }))
   const options: Array<X402.SkippedOption> = []
   for (const requirements of accepts) {
-    const choice = read(requirements, limit)
+    const choice = read(requirements, terms)
     if (typeof choice !== "string") return Result.succeed(choice)
     options.push({ requirements, reason: choice })
   }
@@ -68,6 +81,7 @@ export const choose = (
   const tooMuch = options.find(({ reason }) => reason === "over-limit")
   if (tooMuch === undefined) return fail(new PaymentError.NoPaymentOption({ options }))
 
+  const { limit } = terms
   const { amount } = tooMuch.requirements as X402.Requirements
 
   return fail(new PaymentError.OverLimit({ token: limit.token, amount: BigInt(amount), limit: limit.amount }))

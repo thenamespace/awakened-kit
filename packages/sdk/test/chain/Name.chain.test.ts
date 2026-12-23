@@ -176,7 +176,8 @@ DevnetTest.layer(Local, { isolate: true })("Name.issue", (it) => {
           unsigned: yield* check(unsigned),
           signedByAnother: yield* check(signed, other.address),
           notHolder: yield* check(unsigned, other.address),
-          notARequest: yield* check({ label: "momo" })
+          notARequest: yield* check({ label: "momo" }),
+          noAgentId: yield* check({ ...unsigned, agentId: "9".repeat(78) }, account.address)
         }
         const session = yield* Name.checkRequest({ request: unsigned, account: account.address })
         yield* TestClock.adjust("11 minutes")
@@ -193,6 +194,7 @@ DevnetTest.layer(Local, { isolate: true })("Name.issue", (it) => {
         signedByAnother: "REQUEST_INVALID",
         notHolder: "NOT_HOLDER",
         notARequest: "REQUEST_INVALID",
+        noAgentId: "REQUEST_INVALID",
         session: account.address,
         expired: "REQUEST_INVALID"
       })

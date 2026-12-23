@@ -25,6 +25,7 @@ import type * as InputError from "./InputError.ts"
 import { run } from "./internal/run.ts"
 import * as fetching from "./internal/x402/fetch.ts"
 import * as internal from "./internal/x402/pay.ts"
+import * as payees from "./internal/x402/payee.ts"
 import type * as PaymentError from "./PaymentError.ts"
 import type * as WalletError from "./WalletError.ts"
 
@@ -154,6 +155,133 @@ export interface SignedPayment {
 }
 
 /**
+ * An agent, by its ID in ERC-8004's registry on a chain.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface Agent {
+  readonly chainId: number
+  readonly agentId: bigint
+}
+
+/**
+ * Who a payment goes to, in the words of ERC-8478.
+ *
+ * **Details**
+ *
+ * - `"verified-wallet"`: the agent's payment address.
+ * - `"verified-delegation"`: an address the agent's payment address signed for.
+ * - `"mismatch"`: somebody else.
+ * - `"invalid-delegation"`: an address the agent did sign for, but `delegationRule` does not hold.
+ * - `"endpoint-unlisted"`: the agent's file does not have this server.
+ * - `"no-agent-wallet"`: the agent has no payment address. With `"owner-only"`, the money would go to the owner of its ID.
+ * - `"no-identity"`: the server names no agent, or none in the registry the SDK knows.
+ * - `"not-read"`: it is not known. `notRead` says what did not answer.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type PayeeOutcome =
+  | "verified-wallet"
+  | "verified-delegation"
+  | "mismatch"
+  | "invalid-delegation"
+  | "endpoint-unlisted"
+  | "owner-only"
+  | "no-agent-wallet"
+  | "no-identity"
+  | "not-read"
+
+/**
+ * The rules a delegation has to keep, in ERC-8478's order.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type DelegationRule =
+  | "identity"
+  | "agent-wallet"
+  | "wallet-set-at"
+  | "window"
+  | "network"
+  | "pay-to"
+  | "asset"
+  | "origin"
+  | "not-declared"
+  | "signature"
+
+/**
+ * What did not answer when the outcome is `"not-read"`.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type UnreadPart = "registry" | "registration-file" | "code" | "wallet-event" | "signature"
+
+/**
+ * What a check of the payee found (ERC-8478).
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface PayeeCheck {
+  /** Pay on `"verified-wallet"` and `"verified-delegation"`. */
+  readonly outcome: PayeeOutcome
+  /** The agent that was checked, or `null` when there is none. */
+  readonly agent: Agent | null
+  /** The block of the registry's chain it was read at. */
+  readonly blockNumber: bigint | null
+  /** The agent's payment address. */
+  readonly agentWallet: Address | null
+  readonly network: string
+  readonly payTo: string
+  /**
+   * Whether the payment address is the NFT holder's, or the NFT's own wallet. `false` often means that the NFT was sold and
+   * the money still goes to the seller. `null` when the payee is not verified, or the agent has no single holder.
+   */
+  readonly isHolder: boolean | null
+  /** The first rule that does not hold, for `"invalid-delegation"`. */
+  readonly delegationRule: DelegationRule | null
+  /** What did not answer, for `"not-read"`. */
+  readonly notRead: UnreadPart | null
+  /** `"payee-not-declared"`: the agent's file lists payees, and not this one. */
+  readonly notes: ReadonlyArray<"payee-not-declared">
+}
+
+/**
+ * The payment address's permission to pay an agent somewhere else (ERC-8478).
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface Delegation {
+  /** What was signed. Numbers are digits, and times are in seconds. */
+  readonly message: {
+    readonly chainId: string
+    readonly registry: Address
+    readonly agentId: string
+    readonly agentWallet: Address
+    /** The block in which `agentWallet` became the payment address. */
+    readonly walletSetAt: string
+    readonly network: string
+    readonly payTo: string
+    readonly asset: string
+    readonly origin: string
+    readonly validAfter: string
+    readonly validUntil: string
+    readonly nonce: Hex
+  }
+  readonly signature: Hex
+}
+
+/**
  * A payment a server took.
  *
  * @stability unstable
@@ -163,6 +291,8 @@ export interface SignedPayment {
 export interface Receipt extends Payment {
   /** The transaction the server names, or `null` when it names none. The SDK does not look it up. */
   readonly transaction: Hash | null
+  /** Who got the money. */
+  readonly payee: PayeeCheck
 }
 
 /**
@@ -186,13 +316,14 @@ export interface Paid {
  * - `"scheme"`, `"method"`: it is not `exact` over ERC-3009.
  * - `"network"`, `"token"`: it is another chain or token than the limit's.
  * - `"over-limit"`: it costs more than the limit.
+ * - `"payee"`: the money would go to the contract that holds the IDs of agents, and be lost.
  * - `"malformed"`: it is not written as x402 says.
  *
  * @stability unstable
  * @category models
  * @since 0.1.0
  */
-export type SkipReason = "scheme" | "method" | "network" | "token" | "over-limit" | "malformed"
+export type SkipReason = "scheme" | "method" | "network" | "token" | "over-limit" | "payee" | "malformed"
 
 /**
  * A way to pay that was left out.
@@ -322,6 +453,12 @@ export declare namespace fetch {
     /** The most it may cost. */
     readonly limit: Limit
     /**
+     * Who may be paid: `"any"` server, one whose payee is `"verified"` as an agent's, or this one agent.
+     *
+     * @default "any"
+     */
+    readonly payee?: "any" | "verified" | Agent | undefined
+    /**
      * Who pays.
      *
      * @default the client's account
@@ -365,6 +502,8 @@ export declare namespace fetch {
  *
  * - An answer such as 500 after a payment is returned, with a receipt. `transaction` says whether the server took the money.
  * - It pays no server it was redirected to. The error names the URL to ask.
+ * - `payee: "verified"` says that the money goes to the agent the server names. Anybody can register an agent, so it does not
+ *   say that the agent is honest. Name the agent when you know it.
  *
  * **Example** (Buying one answer for up to 0.10 USDC)
  *
@@ -384,6 +523,84 @@ export declare namespace fetch {
  */
 export const fetch = (awakened: Awakened.Awakened, options: fetch.Options): Promise<Paid> =>
   run(fetching.fetch(awakened, options), options)
+
+/**
+ * Types of `X402.verifyPayee`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace verifyPayee {
+  /**
+   * What `X402.verifyPayee` checks.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Parameters {
+    /** The way to pay you would take. */
+    readonly requirements: Requirements
+    /** The URL you pay for. */
+    readonly url: string
+    /**
+     * The agent you mean to pay.
+     *
+     * @default the one the server names
+     */
+    readonly agent?: Agent | undefined
+  }
+
+  /**
+   * Options for `X402.verifyPayee`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Options extends Parameters {
+    /** Aborts the check: it rejects with `signal.reason` and stops its requests. */
+    readonly signal?: AbortSignal | undefined
+  }
+
+  /**
+   * What `X402.verifyPayee` fails with. A failed read is no failure: it is the outcome `"not-read"`.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = InputError.InputError
+}
+
+/**
+ * Checks whether the money would go to the agent a server names, before you pay (ERC-8478).
+ *
+ * **Details**
+ *
+ * - It reads the agent's owner, file and payment address from ERC-8004's registry, all at one block.
+ * - `X402.fetch` does it too, and pays only a verified payee with `payee: "verified"`.
+ *
+ * **Gotchas**
+ *
+ * - After a sale the payment address is still the seller's until the new holder changes it. `isHolder` is `false` then.
+ * - It says where the money goes, not whether the agent is honest.
+ *
+ * **Example** (Checking before you pay)
+ *
+ * ```ts
+ * import { X402 } from "@awakened-fun/sdk"
+ *
+ * const { isHolder, outcome } = await X402.verifyPayee(awakened, { requirements, url })
+ * ```
+ *
+ * @see fetch
+ * @stability unstable
+ * @category payments
+ * @since 0.1.0
+ */
+export const verifyPayee = (awakened: Awakened.Awakened, options: verifyPayee.Options): Promise<PayeeCheck> =>
+  run(payees.verifyPayee(awakened, options), options)
 
 /**
  * Types of `X402.wasUsed`.

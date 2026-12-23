@@ -86,15 +86,26 @@ const requireBalance = Effect.fnUntraced(function*(reader: Reader, payer: Addres
 })
 
 /**
- * `X402.pay` for the public function `operation`.
+ * A payment that is decided and not signed.
  *
  * @internal
  */
-export const payFor = Effect.fnUntraced(function*(
+export interface Prepared {
+  readonly reader: Reader
+  readonly required: X402.PaymentRequired
+  readonly choice: Choice
+}
+
+/**
+ * Reads what a server asks for and chooses how to pay it, for the public function `operation`.
+ *
+ * @internal
+ */
+export const prepare = Effect.fnUntraced(function*(
   awakened: Awakened.Awakened,
   options: X402.pay.Parameters,
   operation: string
-): Effect.fn.Return<X402.SignedPayment, X402.pay.ErrorType> {
+): Effect.fn.Return<Prepared, ConfigError.ConfigError | InputError.InputError | PaymentError.PaymentError> {
   const { limit } = options
   const chainId = limit.chainId ?? awakened.chain.id
   const reader = yield* readerOn(awakened, chainId, { operation })
@@ -111,10 +122,27 @@ export const payFor = Effect.fnUntraced(function*(
       ...context
     })
   }
-  const choice = yield* Effect.fromResult(choose(required.accepts, { ...limit, chainId }, context))
+  const adapter = awakened.deployments[chainId]?.contracts.adapter
+  const choice = yield* Effect.fromResult(
+    choose(required.accepts, { limit: { ...limit, chainId }, adapter }, context)
+  )
+
+  return { reader, required, choice }
+})
+
+/**
+ * Signs a payment as `given`, or as the client's account.
+ *
+ * @internal
+ */
+export const sign = Effect.fnUntraced(function*(
+  { choice, reader, required }: Prepared,
+  given: X402.pay.Parameters["account"]
+): Effect.fn.Return<X402.SignedPayment, X402.pay.ErrorType> {
+  const { awakened, chainId, context } = reader
   const { amount, maxTimeoutSeconds, payTo, requirements, token } = choice
   const domain = yield* requireToken(reader, choice)
-  const { account, address: payer, wallet } = yield* resolveSigner(awakened, chainId, options.account)
+  const { account, address: payer, wallet } = yield* resolveSigner(awakened, chainId, given)
   yield* requireBalance(reader, payer, choice)
 
   const now = Math.floor((yield* Clock.currentTimeMillis) / 1000)
@@ -163,7 +191,7 @@ export const pay = Effect.fn("X402.pay")(function*(
   awakened: Awakened.Awakened,
   options: X402.pay.Parameters
 ): Effect.fn.Return<X402.SignedPayment, X402.pay.ErrorType> {
-  return yield* payFor(awakened, options, "X402.pay")
+  return yield* sign(yield* prepare(awakened, options, "X402.pay"), options.account)
 })
 
 /** @internal */

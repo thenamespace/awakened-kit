@@ -1,0 +1,54 @@
+import type { Awakened, AwakenedError, ChainError, InputError, Plan, Write } from "@awakened/sdk"
+import { Write as PromiseWrite } from "@awakened/sdk"
+import { Write as EffectWrite } from "@awakened/sdk/effect"
+import type { Effect } from "effect"
+import { describe, expect, it } from "tstyche"
+
+declare const register: Write.Write<bigint, InputError.InputError>
+declare const call: Write.Write<void, ChainError.ChainError>
+declare const plan: Plan.Plan
+declare const awakened: Awakened.Awakened
+declare const route: Write.Write.Via<InputError.InputError>
+
+describe("Write.Success", () => {
+  it("is a write's value, a tuple of values for a tuple, and nothing for a plan", () => {
+    expect<Write.Write.Success<typeof register>>().type.toBe<bigint>()
+    expect<Write.Write.Success<readonly [typeof register, typeof call]>>().type.toBe<[bigint, void]>()
+    expect<Write.Write.Success<Plan.Plan>>().type.toBe<void>()
+  })
+})
+
+describe("Write.Error", () => {
+  it("is a write's errors, their union for a tuple, and any Awakened error for a plan", () => {
+    expect<Write.Write.Error<typeof register>>().type.toBe<InputError.InputError>()
+    expect<Write.Write.Error<readonly [typeof register, typeof call]>>().type.toBe<
+      InputError.InputError | ChainError.ChainError
+    >()
+    expect<Write.Write.Error<Plan.Plan>>().type.toBe<AwakenedError.AwakenedError>()
+  })
+})
+
+describe("Write.send", () => {
+  it("types the value and errors of what it sends", () => {
+    expect(EffectWrite.send([register, call])).type.toBeAssignableTo<
+      Effect.Effect<Write.Write.Result<[bigint, void]>, InputError.InputError | Write.Write.SendError, unknown>
+    >()
+    expect(EffectWrite.send(plan)).type.toBeAssignableTo<Effect.Effect<Write.Write.Result<void>, unknown, unknown>>()
+  })
+
+  it("returns a tuple of values for a tuple of writes in the Promise API", () => {
+    expect(PromiseWrite.send(awakened, [register, call])).type.toBe<Promise<Write.Write.Result<[bigint, void]>>>()
+  })
+
+  it("adds a route's errors to the Effect API's only when it is passed as `via`", () => {
+    expect(EffectWrite.send(call)).type.toBeAssignableTo<
+      Effect.Effect<Write.Write.Result<void>, Write.Write.SendError, unknown>
+    >()
+    expect(EffectWrite.send(call, { via: route })).type.not.toBeAssignableTo<
+      Effect.Effect<Write.Write.Result<void>, Write.Write.SendError, unknown>
+    >()
+    expect(EffectWrite.send(call, { via: route })).type.toBeAssignableTo<
+      Effect.Effect<Write.Write.Result<void>, InputError.InputError | Write.Write.SendError, unknown>
+    >()
+  })
+})

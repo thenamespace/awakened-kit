@@ -1,0 +1,112 @@
+import * as Cache from "effect/Cache"
+import * as Effect from "effect/Effect"
+import type { Address } from "viem"
+
+import type * as Awakened from "../../Awakened.ts"
+import type * as AwakenedError from "../../AwakenedError.ts"
+import type * as Plan from "../../Plan.ts"
+import * as PlanError from "../../PlanError.ts"
+import type * as Write from "../../Write.ts"
+import { merge } from "../plan/plan.ts"
+import { isPlan } from "../plan/schema.ts"
+import { make as makeReader } from "../rpc/reader.ts"
+import type { Explanation } from "./explain.ts"
+import { context as routeContext, routeOf } from "./route.ts"
+import { type Confirmed, definitionOf } from "./write.ts"
+
+/**
+ * What the pipeline takes: a write, writes to send as one plan, or a plan prepared before.
+ */
+export type Input = Write.Write.Any | Plan.Plan | ReadonlyArray<Write.Write.Any>
+
+/**
+ * A plan ready to simulate or send, the value its writes return, and how its reverts are explained.
+ *
+ * @internal
+ */
+export interface Prepared {
+  readonly plan: Plan.Plan
+  readonly value: unknown
+  readonly explanation: Explanation
+  /** Reads the value again from the receipts, for writes whose value only they know (`Definition.confirmed`). */
+  readonly confirm?:
+    | ((input: Omit<Confirmed<unknown>, "value" | "plan">) => Effect.Effect<unknown, AwakenedError.AwakenedError>)
+    | undefined
+}
+
+/**
+ * Plans the input for `account`, through `via` when given. A tuple runs every planner in order with the same
+ * context, then merges the plans (`Plan.merge`), and its value is the tuple of each write's value. A plan is taken as
+ * it is.
+ *
+ * **Details**
+ *
+ * - A route's `sender` is asked at most once per chain, when a planner or an explainer asks for it.
+ * - A route's `prepare` rewrites the merged plan, which keeps its id.
+ *
+ * @internal
+ */
+export const planInput = Effect.fnUntraced(function*(
+  awakened: Awakened.Awakened,
+  input: Input,
+  account: Address | undefined,
+  via: Write.Write.Via<unknown> | undefined
+): Effect.fn.Return<Prepared, AwakenedError.AwakenedError> {
+  if (isPlan(input)) return { plan: input, value: undefined, explanation: { explainers: [] } }
+
+  const tuple = Array.isArray(input)
+  const writes: ReadonlyArray<Write.Write.Any> = tuple ? input : [input]
+  const definitions = writes.map(definitionOf)
+  const operation = definitions.map((definition) => definition.operation).join("+")
+  const route = via === undefined ? undefined : routeOf(via)
+  const { sender } = route ?? {}
+  const reader = yield* Effect.fromResult(makeReader(awakened, {}, { operation, account }))
+  const senders = yield* Cache.make({
+    capacity: Number.POSITIVE_INFINITY,
+    lookup: (chainId: number): Effect.Effect<Address | undefined, AwakenedError.AwakenedError> =>
+      sender === undefined
+        ? Effect.succeed(account)
+        : Effect.flatMap(routeContext(awakened, chainId, account), (context) => sender(context, awakened))
+  })
+  const routedSender = (chainId: number) => Cache.get(senders, chainId)
+
+  const context = { awakened, account, sender: routedSender, routed: route?.send !== undefined, reader }
+  const plans = yield* Effect.forEach(definitions, (definition) => definition.plan(context))
+  const [first, ...rest] = plans
+  if (first === undefined) {
+    return yield* new PlanError.PlanError({
+      reason: new PlanError.PlanInvalid({ detail: "there are no writes to send" }),
+      operation: "Write.send"
+    })
+  }
+
+  const merged = tuple ? yield* Effect.fromResult(merge([first, ...rest])) : first
+  const plan = route?.prepare === undefined ? merged : {
+    ...(yield* Effect.flatMap(
+      routeContext(awakened, merged.chainId, account),
+      (viaContext) => route.prepare?.(merged, viaContext, awakened) ?? Effect.succeed(merged)
+    )),
+    id: merged.id
+  }
+  const values = definitions.map((definition, index) => definition.value(plans[index] ?? first))
+  const confirm = definitions.every((definition) => definition.confirmed === undefined)
+    ? undefined
+    : (input: Omit<Confirmed<unknown>, "value" | "plan">) =>
+      Effect.map(
+        Effect.forEach(definitions, (definition, index) =>
+          definition.confirmed === undefined
+            ? Effect.succeed(values[index])
+            : definition.confirmed({ ...input, plan: plans[index] ?? first, value: values[index] })),
+        (confirmed) => tuple ? confirmed : confirmed[0]
+      )
+
+  return {
+    plan,
+    value: tuple ? values : values[0],
+    confirm,
+    explanation: {
+      explainers: definitions.flatMap((definition) => definition.explain ?? []),
+      sender: sender === undefined ? undefined : routedSender(plan.chainId)
+    }
+  }
+})

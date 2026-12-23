@@ -338,4 +338,36 @@ DevnetTest.layer(Local, { isolate: true })("Name.getRecords", (it) => {
         addresses: []
       })
     }))
+
+  // A wrong coin type sends another chain's money to the wallet. The copy of Ethereum stands in for Base here.
+  it.effect("points the address of the NFT's own chain at its wallet (ENSIP-11)", () =>
+    Effect.gen(function*() {
+      const { ethereum, layer, options } = yield* withAgent()
+      const { accountImplementation, accountRegistry } = Deployments.ethereum.contracts
+      yield* Write.send(Write.fromCalls({
+        calls: [{
+          to: accountRegistry,
+          data: encodeFunctionData({
+            abi: agentAbi,
+            functionName: "createAccount",
+            args: [accountImplementation, zeroHash, 8453n, nft.address, nft.tokenId]
+          })
+        }]
+      })).pipe(Effect.provide(layer))
+      const onBase = Awakened.layer({
+        ...options,
+        transports: { 1: http(ethereum.rpcUrl), 8453: http(ethereum.rpcUrl) },
+        deployments: { 8453: { ...Deployments.base, contracts: Deployments.ethereum.contracts } }
+      })
+
+      const { addresses, texts } = yield* Name.getRecords({ nft: { ...nft, chainId: 8453 }, agentId }).pipe(
+        Effect.provide(onBase)
+      )
+
+      assert.deepStrictEqual(addresses.map(({ coinType }) => coinType), [2147492101])
+      assert.deepStrictEqual(Object.keys(texts), [
+        "agent-registration[0x00010000022105148004a169fb4a3325136eb29fa0ceb6d2e539a432][58259]",
+        "avatar"
+      ])
+    }))
 })

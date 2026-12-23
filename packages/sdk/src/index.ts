@@ -16,6 +16,12 @@ export * as AdapterScan from "./AdapterScan.ts"
  * @stability unstable
  * @since 0.1.0
  */
+export * as Agent from "./Agent.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
 export * as AgentError from "./AgentError.ts"
 
 /**

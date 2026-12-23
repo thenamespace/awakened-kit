@@ -1,0 +1,114 @@
+import { Agent as PromiseAgent, AgentFile, AwakenedError, Indexer } from "@awakened/sdk"
+import { Agent, Awakened, Identity, Name, NftWallet, Payments, Write } from "@awakened/sdk/effect"
+import { assert } from "@effect/vitest"
+import { DevnetTest } from "devnet/vitest/effect"
+import { Effect } from "effect"
+import { createWalletClient, http } from "viem"
+
+import { awakenedKitty, ensName, nft as ape, punk, wrappedName } from "../devnet/agentContracts.ts"
+import { Local } from "../devnet/index.ts"
+import { holdNft, withWallet } from "./clients.test-utils.ts"
+
+const nft = { chainId: 1, ...ape } as const
+const fileUrl = AgentFile.toDataUrl(
+  AgentFile.make({ name: "Momo", description: "", image: "", ensName: ensName.name })
+)
+
+DevnetTest.layer(Local, { isolate: true })("Agent.get", (it) => {
+  it.effect("tells an NFT without an agent from one with an agent, a wallet and a name", () =>
+    Effect.gen(function*() {
+      const { account, ethereum, layer, options } = yield* withWallet({ atomic: true })
+      yield* holdNft(account.address)
+      yield* ethereum.setBalance({ address: ensName.owner, value: 10n ** 18n })
+      yield* ethereum.use((client) => client.impersonateAccount({ address: ensName.owner }))
+      const nameOwner = Awakened.layer({
+        ...options,
+        wallet: createWalletClient({ account: ensName.owner, chain: ethereum.chain, transport: http(ethereum.rpcUrl) })
+      })
+
+      const { asleep, awake, registered, unconfirmed, wallet } = yield* Effect.gen(function*() {
+        const asleep = yield* Agent.get({ nft })
+        const { value: [registered, { address }] } = yield* Write.send([
+          Identity.register({ nft, fileUrl }),
+          NftWallet.create({ nft }),
+          Payments.set({ nft })
+        ])
+        const unconfirmed = yield* Agent.get({ nft })
+        yield* Effect.provide(Write.send(Name.set({ nft, name: ensName.name })), nameOwner)
+        const awakened = yield* Awakened.Awakened
+        const awake = yield* Effect.promise(() => PromiseAgent.get(awakened, { nft }))
+
+        return { asleep, registered, unconfirmed: unconfirmed.name, awake, wallet: address }
+      }).pipe(Effect.provide(layer))
+
+      const token = { nft, holder: account.address, standard: "erc721", nameError: null } as const
+      assert.deepStrictEqual(asleep, {
+        ...token,
+        identity: null,
+        wallet: { address: wallet, isCreated: false },
+        paymentAddress: null,
+        name: null
+      })
+      assert.isNull(unconfirmed)
+      assert.deepStrictEqual(awake, {
+        ...token,
+        identity: { ...registered, fileUrl, otherAgentIds: [] },
+        wallet: { address: wallet, isCreated: true },
+        paymentAddress: wallet,
+        name: "fox.eth"
+      })
+    }))
+
+  it.effect("keeps the agent when its file does not load, and says why it has no name", () =>
+    Effect.gen(function*() {
+      const { account, layer } = yield* withWallet()
+      yield* holdNft(account.address)
+
+      const { agentId, agent } = yield* Effect.gen(function*() {
+        const { value: { agentId } } = yield* Write.send(Identity.register({ nft, fileUrl: "file:///momo.json" }))
+
+        return { agentId, agent: yield* Agent.get({ nft }) }
+      }).pipe(Effect.provide(layer))
+
+      assert.deepStrictEqual([agent.identity?.agentId, agent.name, agent.nameError?.code], [
+        agentId,
+        null,
+        "FILE_INVALID"
+      ])
+    }))
+
+  it.effect("fails when nobody can say whether the NFT has an agent", () =>
+    Effect.gen(function*() {
+      const indexer = Indexer.fromPromise({
+        id: "offline",
+        getAgents: () => Promise.reject(new Error("offline"))
+      })
+      const { layer } = yield* withWallet({}, { indexer })
+
+      const error = yield* Effect.flip(Agent.get({ nft })).pipe(Effect.provide(layer))
+
+      assert.strictEqual(error._tag, "IndexerError")
+    }))
+})
+
+DevnetTest.layer(Local, { isolate: true })("Agent.getMany", (it) => {
+  it.effect("answers in order, with the error of an NFT in its place", () =>
+    Effect.gen(function*() {
+      const { layer } = yield* withWallet()
+      const nfts = [awakenedKitty, punk, wrappedName, ape].map((token) => ({ chainId: 1, ...token }))
+
+      const agents = yield* Agent.getMany({ nfts }).pipe(Effect.provide(layer))
+
+      const summary = agents.map((agent) =>
+        AwakenedError.isAwakenedError(agent)
+          ? agent.code
+          : [agent.standard, agent.identity?.agentId, agent.holder === null, agent.wallet === null]
+      )
+      assert.deepStrictEqual(summary, [
+        ["erc721", 57013n, false, false],
+        "TOKEN_NOT_SUPPORTED",
+        ["erc1155", undefined, true, true],
+        ["erc721", undefined, false, false]
+      ])
+    }))
+})

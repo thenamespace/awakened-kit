@@ -10,6 +10,12 @@
  * @stability unstable
  * @since 0.1.0
  */
+export * as Awakened from "./Awakened.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
 export * as AwakenedError from "./AwakenedError.ts"
 
 /**

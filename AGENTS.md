@@ -38,7 +38,7 @@ Dependencies point inward: apps depend on packages, packages never depend on app
 | `pnpm test:types` | Type tests (`packages/*/typetest/*.tst.ts`) with tstyche            |
 | `pnpm test:docs`  | Run the `ts import.meta.vitest` examples in TSDoc                   |
 | `pnpm docs:check` | Check TSDoc against the documentation rules                         |
-| `pnpm codegen`    | Regenerate the `@barrel` sections of `index.ts`                     |
+| `pnpm codegen`    | Regenerate the barrels, `exports` maps and version modules          |
 | `pnpm check:dist` | Type-check the built declarations like a consumer                   |
 | `pnpm pack:check` | Pack each package and check it with publint and attw                |
 | `pnpm changeset`  | Record a change to a published package                              |

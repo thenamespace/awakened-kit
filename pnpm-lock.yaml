@@ -218,9 +218,6 @@ importers:
       '@commitlint/types':
         specifier: 21.3.0
         version: 21.3.0
-      '@effect-kit/codegen':
-        specifier: 0.1.0
-        version: 0.1.0(redis@6.4.0)
       '@effect-kit/jsdocs':
         specifier: 0.1.0
         version: 0.1.0
@@ -701,11 +698,6 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@effect-kit/codegen@0.1.0':
-    resolution: {integrity: sha512-4UNZVkLcgt/OlB8uCSE2Td8NB05/ZHmTNPxYs6ZxixhnmeE+ETA7JnnoNb2lrpqu9crfCUcx/iYycQT0nUcHnQ==}
-    engines: {node: '>=22.19.0'}
-    hasBin: true
-
   '@effect-kit/jsdocs@0.1.0':
     resolution: {integrity: sha512-Czk5EFDJ6qQ8vxkNbCt860hnW9TTqBpuDwBBnwNO/94zzQrck/rHE8c4RZkK+VXQbG4vr1DIvpjqr+GC4Zuxng==}
     engines: {node: '>=22.19.0'}
@@ -730,24 +722,11 @@ packages:
     peerDependencies:
       effect: ^4.2.1
 
-  '@effect/platform-node-shared@4.2.2':
-    resolution: {integrity: sha512-Q61yhwkWlxfDVQnkl32talb9ZXkeE+Y9TL3l/3iOrpeaSyAz+s2m3HBKlcj9dREdtcaXc4C2IXmWpWkXw3HC5A==}
-    engines: {node: '>=22.19.0'}
-    peerDependencies:
-      effect: ^4.2.2
-
   '@effect/platform-node@4.2.1':
     resolution: {integrity: sha512-CnhbuIoM8oxEzgsRznv7cCyaQtN8XBMoDuUtd7z/V759GlJOBZccu6L84Su5LQb+i1ywoZQ+K2laF8ZX9v7rHQ==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
       effect: ^4.2.1
-      redis: '>=5.1.0 <7.0.0'
-
-  '@effect/platform-node@4.2.2':
-    resolution: {integrity: sha512-oZq3tVjlIdZrpBq7ZJs1t/HJwCXRqEWb9p3RI1rfNMiWCmiaohq2hSmXmTo3YxmvfFPfBWteCaJccdRuFJ86mQ==}
-    engines: {node: '>=22.19.0'}
-    peerDependencies:
-      effect: ^4.2.2
       redis: '>=5.1.0 <7.0.0'
 
   '@effect/tsgo-darwin-arm64@0.76.2':
@@ -3498,16 +3477,6 @@ snapshots:
   '@dprint/win32-x64@0.66.3':
     optional: true
 
-  '@effect-kit/codegen@0.1.0(redis@6.4.0)':
-    dependencies:
-      '@effect/platform-node': 4.2.2(effect@4.2.1)(redis@6.4.0)
-      effect: 4.2.1
-      glob: 14.0.9
-    transitivePeerDependencies:
-      - bufferutil
-      - redis
-      - utf-8-validate
-
   '@effect-kit/jsdocs@0.1.0':
     dependencies:
       effect: 4.2.1
@@ -3536,28 +3505,9 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@effect/platform-node-shared@4.2.2(effect@4.2.1)':
-    dependencies:
-      '@types/ws': 8.18.2
-      effect: 4.2.1
-      ws: 8.23.4
-    transitivePeerDependencies:
-      - bufferutil
-      - utf-8-validate
-
   '@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0)':
     dependencies:
       '@effect/platform-node-shared': 4.2.1(effect@4.2.1)
-      effect: 4.2.1
-      redis: 6.4.0
-      undici: 8.14.1
-    transitivePeerDependencies:
-      - bufferutil
-      - utf-8-validate
-
-  '@effect/platform-node@4.2.2(effect@4.2.1)(redis@6.4.0)':
-    dependencies:
-      '@effect/platform-node-shared': 4.2.2(effect@4.2.1)
       effect: 4.2.1
       redis: 6.4.0
       undici: 8.14.1

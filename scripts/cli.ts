@@ -2,6 +2,7 @@ import { Command } from "effect/cli"
 
 import { circular } from "./commands/circular.ts"
 import { clean } from "./commands/clean.ts"
+import { codegenCommand } from "./commands/codegen.ts"
 import { distTypes } from "./commands/distTypes.ts"
 import { lint } from "./commands/lint.ts"
 import { packCheck } from "./commands/packCheck.ts"
@@ -13,6 +14,7 @@ export const cli = Command.make("scripts").pipe(
   Command.withSubcommands([
     circular,
     clean,
+    codegenCommand,
     lint,
     distTypes,
     packCheck,

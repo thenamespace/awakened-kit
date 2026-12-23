@@ -40,10 +40,9 @@ jobs:
       - run: pnpm lint
       - run: pnpm circular
       - run: pnpm docs:check
-      - name: Require generated barrels to be committed
-        run: |
-          pnpm codegen
-          git diff --exit-code -- packages
+      # The barrels, the exports maps and the version modules.
+      - name: Require generated files to be committed
+        run: pnpm codegen --check
 
   types:
     name: Types

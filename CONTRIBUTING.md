@@ -49,7 +49,7 @@ pnpm check
 | `pnpm test:types` | Run the type tests                              |
 | `pnpm test:docs`  | Run the examples in the TSDoc                   |
 | `pnpm docs:check` | Check the TSDoc                                 |
-| `pnpm codegen`    | Regenerate the barrel exports in `index.ts`     |
+| `pnpm codegen`    | Regenerate the barrels and the `exports` maps   |
 | `pnpm pack:check` | Check the packed packages with publint and attw |
 
 The Git hooks format and lint staged files on commit, check the commit message, and run lint, type

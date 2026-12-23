@@ -153,3 +153,13 @@ export const ensV2Abi = parseAbi([
   "function setText(bytes name, string key, string value)",
   "function setAddress(bytes name, uint256 coinType, bytes value)"
 ])
+
+/**
+ * What a token with payments by signature has (ERC-3009).
+ *
+ * @internal
+ */
+export const authorizationAbi = parseAbi([
+  "function DOMAIN_SEPARATOR() view returns (bytes32)",
+  "function authorizationState(address authorizer, bytes32 nonce) view returns (bool)"
+])

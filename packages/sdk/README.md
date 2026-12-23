@@ -479,6 +479,26 @@ ends it in the wallet.
 Few wallets can do this. MetaMask can since 13.23. The standards, ERC-7715 and ERC-7710, are drafts, so `Budget` has an
 import of its own.
 
+## Pay for web requests
+
+A server that speaks [x402](https://www.x402.org) answers 402 and names a price. `X402.fetch` pays it and asks again:
+
+```ts
+import { X402 } from "@awakened-fun/sdk"
+
+const { response, receipt } = await X402.fetch(awakened, {
+  url: "https://api.example.com/premium-data",
+  limit: { token: usdc, amount: 100_000n } // 0.10 USDC
+})
+```
+
+- **`limit` is required**, and names the one token it may spend. A server that asks for more fails with `OverLimit`, and
+  nothing is signed.
+- The payer signs a transfer of a token such as USDC (ERC-3009) and needs no ETH.
+- It pays once. `PaymentUnclear` means that the answer got lost: ask `X402.wasUsed(awakened, { chainId, ...error.reason })`
+  before you try again.
+- `X402.pay` only signs, for an HTTP client of your own or for MCP.
+
 ## Send writes
 
 A write does nothing until you send it. Send several together, and they share one transaction when the wallet can do
@@ -607,6 +627,8 @@ The SDK names what you do, and the standards name how. To find the function for 
 | `Budget.spend`                                                 | ERC-7710, ERC-20             | `redeemDelegations` on the wallet's delegation manager, with a `transfer`                              |
 | `Endpoints.get`                                                | ERC-8004, ENSIP-26           | `tokenURI` on the adapter, and the `agent-endpoint[…]` and `agent-context` text records                |
 | `Endpoints.check`                                              | ERC-8004                     | none: the domain's `/.well-known/agent-registration.json`                                              |
+| `X402.fetch`, `pay`                                            | x402, ERC-3009               | none: a signed `TransferWithAuthorization`, and `DOMAIN_SEPARATOR` and `balanceOf` on the token        |
+| `X402.wasUsed`                                                 | ERC-3009                     | `authorizationState` on the token                                                                      |
 | `Claim.make`                                                   | None, the adapter's own      | `counterfactualRegister` on the adapter                                                                |
 
 ## License

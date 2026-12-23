@@ -148,6 +148,12 @@ export * as NftWalletError from "./NftWalletError.ts"
  * @stability unstable
  * @since 0.1.0
  */
+export * as PaymentError from "./PaymentError.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
 export * as Payments from "./Payments.ts"
 
 /**
@@ -197,3 +203,9 @@ export * as WalletError from "./WalletError.ts"
  * @since 0.1.0
  */
 export * as Write from "./Write.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
+export * as X402 from "./X402.ts"

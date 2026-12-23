@@ -3,11 +3,11 @@ import { Awakened, NftWallet, Write } from "@awakened-fun/sdk/effect"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"
-import { encodeAbiParameters, encodeFunctionData, keccak256, toHex, zeroHash } from "viem"
+import { encodeFunctionData, zeroHash } from "viem"
 
 import { moreTokenIds, nft as ape, usdc, usdcAbi } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { holdNft, other, spender, withWallet } from "./clients.test-utils.ts"
+import { giveUsdc, holdNft, other, spender, usdcOf, withWallet } from "./clients.test-utils.ts"
 
 const nft = { chainId: 1, ...ape } as const
 const [second] = moreTokenIds
@@ -114,11 +114,7 @@ DevnetTest.layer(Local, { isolate: true })("NftWallet.lock", (it) => {
   it.effect("does not stop a payment the holder signs", () =>
     Effect.gen(function*() {
       const { address, ethereum, layer, now } = yield* withNft()
-      // USDC keeps balances in its storage slot 9.
-      const slot = keccak256(encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [address, 9n]))
-      yield* ethereum.use((client) =>
-        client.setStorageAt({ address: usdc, index: slot, value: toHex(100_000_000n, { size: 32 }) })
-      )
+      yield* giveUsdc(address, 100_000_000n)
       yield* Write.send(NftWallet.lock({ nft, days: 7 })).pipe(Effect.provide(layer))
       const validBefore = BigInt((yield* now) / 1000 + 3600)
 
@@ -150,9 +146,8 @@ DevnetTest.layer(Local, { isolate: true })("NftWallet.lock", (it) => {
         })
       })
 
-      const paid = yield* ethereum.use((client) =>
-        client.readContract({ address: usdc, abi: usdcAbi, functionName: "balanceOf", args: [spender] })
-      )
+      const paid = yield* usdcOf(spender)
+
       assert.strictEqual(paid, 100_000_000n)
       assert.isNotNull(yield* NftWallet.getLock({ nft }).pipe(Effect.provide(layer)))
     }))

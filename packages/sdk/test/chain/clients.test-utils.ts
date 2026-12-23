@@ -15,7 +15,9 @@ import {
   hashTypedData,
   type Hex,
   http,
-  type LocalAccount
+  keccak256,
+  type LocalAccount,
+  toHex
 } from "viem"
 import { privateKeyToAccount } from "viem/accounts"
 
@@ -27,6 +29,8 @@ import {
   newestAgentId,
   nft,
   twiceRegisteredName,
+  usdc,
+  usdcAbi,
   wrappedName
 } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
@@ -265,6 +269,33 @@ export const holdNft = Effect.fnUntraced(function*(account: Address, token: Toke
   yield* ethereum.setBalance({ address: holder, value: 10n ** 18n })
   yield* ethereum.use((client) => client.impersonateAccount({ address: holder }))
   yield* ethereum.send({ account: holder, to: token.address, data: transferOf(token, holder, account) })
+})
+
+/**
+ * Gives an account `amount` of the captured USDC.
+ *
+ * @internal
+ */
+export const giveUsdc = Effect.fnUntraced(function*(account: Address, amount: bigint) {
+  const ethereum = yield* Devnet.chain(Local, "ethereum")
+  // USDC keeps balances in its storage slot 9.
+  const slot = keccak256(encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [account, 9n]))
+  yield* ethereum.use((client) =>
+    client.setStorageAt({ address: usdc, index: slot, value: toHex(amount, { size: 32 }) })
+  )
+})
+
+/**
+ * What an account has of the captured USDC.
+ *
+ * @internal
+ */
+export const usdcOf = Effect.fnUntraced(function*(account: Address) {
+  const ethereum = yield* Devnet.chain(Local, "ethereum")
+
+  return yield* ethereum.use((client) =>
+    client.readContract({ address: usdc, abi: usdcAbi, functionName: "balanceOf", args: [account] })
+  )
 })
 
 /**

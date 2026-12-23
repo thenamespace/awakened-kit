@@ -27,9 +27,13 @@ import { contextOf, isWalletCreated, walletAddress } from "./address.ts"
 import { requireUser } from "./control.ts"
 import { createCall } from "./create.ts"
 
-// The wallet reads a last byte of 0 as "a contract signed", so a key's signature ends in 27 or 28. Some wallets answer
-// with 0 or 1.
-const keySignature = (signature: Hex, hash: Hex, signer: Address): Effect.Effect<Hex | undefined> =>
+/**
+ * A key's signature with its last byte as contracts expect it, 27 or 28, or `undefined` when no key of `signer` made it.
+ * Some wallets answer with 0 or 1.
+ *
+ * @internal
+ */
+export const keySignature = (signature: Hex, hash: Hex, signer: Address): Effect.Effect<Hex | undefined> =>
   Effect.tryPromise(() => recoverAddress({ hash, signature })).pipe(
     Effect.map((recovered) =>
       isAddressEqual(recovered, signer) ? serializeSignature(parseSignature(signature)) : undefined
@@ -49,6 +53,7 @@ const contractSignature = (signature: Hex, signer: Address): Hex =>
  */
 export const acceptedSignature = (signature: Hex, hash: Hex, signer: Address): Effect.Effect<Hex> =>
   Effect.map(
+    // The NFT's wallet reads a last byte of 0 as "a contract signed".
     keySignature(signature, hash, signer),
     (fromKey) => fromKey ?? contractSignature(signature, signer)
   )

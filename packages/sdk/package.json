@@ -1,0 +1,71 @@
+{
+  "name": "@awakened/sdk",
+  "version": "0.0.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Turn an NFT you already own into an onchain agent",
+  "keywords": [
+    "agent",
+    "effect",
+    "ens",
+    "erc-6551",
+    "erc-8004",
+    "erc-8217",
+    "ethereum",
+    "nft",
+    "typescript",
+    "viem"
+  ],
+  "homepage": "https://github.com/thenamespace/awakened-kit/tree/main/packages/sdk#readme",
+  "bugs": {
+    "url": "https://github.com/thenamespace/awakened-kit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thenamespace/awakened-kit.git",
+    "directory": "packages/sdk"
+  },
+  "author": "Namespace Inc. (https://github.com/thenamespace)",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "sideEffects": [],
+  "exports": {
+    "./package.json": "./package.json",
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts",
+    "./internal/*": null,
+    "./index": null
+  },
+  "files": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "dist/**/*.d.ts",
+    "dist/**/*.d.ts.map",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "exports": {
+      "./package.json": "./package.json",
+      ".": "./dist/index.js",
+      "./*": "./dist/*.js",
+      "./internal/*": null,
+      "./index": null
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json && babel dist --plugins annotate-pure-calls --out-dir dist --source-maps"
+  },
+  "peerDependencies": {
+    "effect": "^4.2.1",
+    "viem": "^2.57.0"
+  },
+  "devDependencies": {
+    "effect": "catalog:",
+    "viem": "2.58.14"
+  }
+}

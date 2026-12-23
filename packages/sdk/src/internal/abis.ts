@@ -5,6 +5,7 @@ import { parseAbi } from "viem"
 /** @internal */
 export const adapterAbi = parseAbi([
   "struct Binding { uint8 standard; address boundAddress; uint256 tokenId; }",
+  "struct MetadataEntry { string metadataKey; bytes metadataValue; }",
   "function register(uint8 standard, address boundAddress, uint256 tokenId, string agentURI) returns (uint256 agentId)",
   "function setAgentURI(uint256 agentId, string newURI)",
   "function tokenURI(uint256 agentId) view returns (string)",
@@ -12,6 +13,8 @@ export const adapterAbi = parseAbi([
   "function getAgentWallet(uint256 agentId) view returns (address)",
   "function setAgentWallet(uint256 agentId, address newWallet, uint256 deadline, bytes signature)",
   "function unsetAgentWallet(uint256 agentId)",
+  "function getMetadata(uint256 agentId, string metadataKey) view returns (bytes)",
+  "function setMetadataBatch(uint256 agentId, MetadataEntry[] metadata)",
   "function isController(uint256 agentId, address account) view returns (bool)",
   "event AgentBound(uint256 indexed agentId, uint8 indexed standard, address indexed boundAddress, uint256 tokenId, address registeredBy)"
 ])

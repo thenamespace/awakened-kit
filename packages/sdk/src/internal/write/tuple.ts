@@ -141,7 +141,7 @@ export const planInput = Effect.fnUntraced(function*(
     value: tuple ? values : values[0],
     confirm,
     explanation: {
-      explainers: definitions.flatMap((definition) => definition.explain ?? []),
+      explainers: [...definitions.flatMap((definition) => definition.explain ?? []), ...route?.explain ?? []],
       sender: sender === undefined ? undefined : routedSender(plan.chainId)
     }
   }

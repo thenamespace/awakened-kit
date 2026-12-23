@@ -242,6 +242,8 @@ const { native, tokens } = await NftWallet.getBalances(awakened, { nft, tokens: 
 - `NftWallet.send` takes `calls` too, for any contracts. They are one transaction with every wallet.
 - A wallet nobody created yet is created first, in the same send.
 - Who holds the NFT controls the wallet. After a sale, that is the buyer, with everything in it. A delegate cannot use it.
+- `NftWallet.via` makes any other write come from the NFT's wallet, so that the agent is the sender:
+  `Write.send(awakened, write, { via: NftWallet.via({ nft }) })`.
 - An NFT inside its own wallet is lost for good, so a transfer that does that fails with `OwnershipCycle`.
 
 ## Send writes
@@ -348,7 +350,7 @@ The SDK names what you do, and the standards name how. To find the function for 
 | `Metadata.set`, `get`            | ERC-8004                     | `setMetadataBatch`, `getMetadata` on the adapter                                    |
 | `NftWallet.create`, `getAddress` | ERC-6551                     | `createAccount`, `account` on the registry                                          |
 | `NftWallet.isCreated`            | ERC-6551                     | `token` on the account                                                              |
-| `NftWallet.send`                 | ERC-6551                     | `execute` on the account, `executeBatch` for several calls                          |
+| `NftWallet.send`, `via`          | ERC-6551                     | `execute` on the account, `executeBatch` for several calls                          |
 | `NftWallet.transferToken`        | ERC-6551, ERC-20             | `transfer` on the token, through `execute`                                          |
 | `NftWallet.transferNft`          | ERC-6551, ERC-721, ERC-1155  | `safeTransferFrom` on the NFT, through `execute`                                    |
 | `Delegate.allow`, `remove`       | delegate.xyz v2              | `delegateERC721` on the registry                                                    |

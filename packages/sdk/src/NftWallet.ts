@@ -22,9 +22,11 @@ import * as reads from "./internal/nftWallet/address.ts"
 import * as balances from "./internal/nftWallet/balances.ts"
 import * as creating from "./internal/nftWallet/create.ts"
 import * as sending from "./internal/nftWallet/send.ts"
+import * as route from "./internal/nftWallet/via.ts"
 import { run } from "./internal/run.ts"
 import type * as Nft from "./Nft.ts"
 import type * as NftWalletError from "./NftWalletError.ts"
+import type * as PlanError from "./PlanError.ts"
 import type * as Write from "./Write.ts"
 
 /**
@@ -338,6 +340,7 @@ export declare namespace send {
  * await Write.send(awakened, NftWallet.send({ nft, calls: [{ to: token, data: approve }, { to: vault, data: deposit }] }))
  * ```
  *
+ * @see via
  * @stability unstable
  * @category writing
  * @since 0.1.0
@@ -437,3 +440,50 @@ export declare namespace transferNft {
  * @since 0.1.0
  */
 export const transferNft: (options: transferNft.Options) => Write.Write<void, send.ErrorType> = sending.transferNft
+
+/**
+ * Types of `NftWallet.via`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace via {
+  /**
+   * What `NftWallet.via` adds to the errors of a write.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = send.ErrorType | PlanError.PlanError
+}
+
+/**
+ * Makes any write come from the NFT's wallet: pass it as `via`. To other contracts, the NFT's wallet is then the sender.
+ *
+ * **When to use**
+ *
+ * Use when the agent itself should own, sign up for or pay for something. `NftWallet.send` is enough for calls you have.
+ *
+ * **Details**
+ *
+ * - It puts the write's calls into `execute` or `executeBatch` on the ERC-6551 account. Several writes in one send become
+ *   one transaction with any wallet, except steps that wait.
+ * - The holder sends it and pays the gas, and the rules of `NftWallet.send` apply: who may use it, a wallet that is
+ *   created first, a locked wallet, and an NFT into its own wallet.
+ * - It fails with `PlanError` (`PlanChainMismatch`) for a write on another chain than the NFT's.
+ *
+ * **Example** (Awakening an NFT that is in the wallet of another)
+ *
+ * ```ts
+ * import { Identity, NftWallet, Write } from "@awakened/sdk"
+ *
+ * await Write.send(awakened, Identity.register({ nft: hat, fileUrl }), { via: NftWallet.via({ nft }) })
+ * ```
+ *
+ * @see send
+ * @stability unstable
+ * @category routes
+ * @since 0.1.0
+ */
+export const via: (options: Selection) => Write.Write.Via<via.ErrorType> = route.via

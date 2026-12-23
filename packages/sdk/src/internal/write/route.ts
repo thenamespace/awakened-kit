@@ -13,6 +13,7 @@ import * as PlanError from "../../PlanError.ts"
 import type * as Write from "../../Write.ts"
 import { clientOf, stateOf } from "../awakened/awakened.ts"
 import { isAwakenedError } from "../errors/awakenedError.ts"
+import type { Explainer } from "./explain.ts"
 
 // The public interface declares the same key (`Write.ts`).
 const TypeId = "~@awakened/sdk/Write/Via" as const
@@ -41,6 +42,8 @@ export interface Route<E> {
       awakened: Awakened.Awakened
     ) => Effect.Effect<Write.Write.Via.Status, E>)
     | undefined
+  /** Explains a revert of a plan the route rewrote, when the write's own explainers do not know why. */
+  readonly explain?: ReadonlyArray<Explainer<E | Write.Write.SendError>> | undefined
 }
 
 // The pipeline is untyped in a route's errors: `E` lives on the public `Via<E>` and `Write.send`'s signature only.

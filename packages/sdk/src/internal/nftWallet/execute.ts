@@ -17,19 +17,28 @@ import type { Explainer } from "../write/explain.ts"
 const plainCall = 0
 
 /**
+ * Whether the wallet runs several calls at once. Every ERC-6551 wallet has `execute`; the batch is Tokenbound's own.
+ *
+ * @internal
+ */
+export const batches = (
+  { contracts }: NftContext,
+  { implementation = contracts.accountImplementation }: NftWallet.Selection
+): boolean => isAddressEqual(implementation, contracts.accountImplementation)
+
+/**
  * The calls that run `calls` from the wallet at `address`, in one when they can share it. The wallet pays their value
  * from its own balance.
  *
  * @internal
  */
 export const executeCalls = (
-  { contracts }: NftContext,
-  { implementation = contracts.accountImplementation }: NftWallet.Selection,
+  context: NftContext,
+  options: NftWallet.Selection,
   address: Address,
   calls: ReadonlyArray<Plan.Call>
 ): ReadonlyArray<Plan.Call> => {
-  // Every ERC-6551 wallet has `execute`. The batch is Tokenbound's own.
-  if (calls.length > 1 && isAddressEqual(implementation, contracts.accountImplementation)) {
+  if (calls.length > 1 && batches(context, options)) {
     return [{
       to: address,
       data: encodeFunctionData({

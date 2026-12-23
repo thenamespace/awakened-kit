@@ -1,5 +1,5 @@
 import { AdapterScan } from "@awakened/sdk"
-import { Agent, Awakened } from "@awakened/sdk/effect"
+import { Agent, Awakened, NftWallet, Write } from "@awakened/sdk/effect"
 import { assert, layer } from "@effect/vitest"
 import { Effect } from "effect"
 import { mainnet } from "viem/chains"
@@ -38,5 +38,21 @@ layer(client, { excludeTestServices: true })("Agents on the real chains", (it) =
 
       assert.strictEqual(verification?.agentId, agentId)
       assert.deepInclude(verification?.checks[0], { id: "identity.bound", outcome: "passed" })
+    }))
+  // Simulated as the holder and never sent, so it needs no key. Robinhood's public RPC slows down after a few calls.
+  it.effect.each([
+    { chain: "Ethereum", nft: pinky },
+    { chain: "Base", nft: onBase }
+  ])("would send from the wallet of an NFT on $chain", ({ nft }) =>
+    Effect.gen(function*() {
+      const { holder } = yield* Agent.get({ nft })
+      const nothing = Write.fromCalls({ chainId: nft.chainId, calls: [{ to: nft.address, data: "0x06fdde03" }] })
+
+      const simulation = yield* Write.simulate(nothing, {
+        account: holder ?? undefined,
+        via: NftWallet.via({ nft })
+      })
+
+      assert.isTrue(simulation.ok)
     }))
 })

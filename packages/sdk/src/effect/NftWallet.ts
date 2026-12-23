@@ -186,3 +186,29 @@ export declare namespace transferNft {
  * @since 0.1.0
  */
 export const transferNft: (options: transferNft.Options) => Write.Write<void, send.ErrorType> = Root.transferNft
+
+/**
+ * Types of `NftWallet.via`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace via {
+  /**
+   * What `NftWallet.via` adds to the errors of a write; see `NftWallet.via.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.via.ErrorType
+}
+
+/**
+ * Makes any write come from the NFT's wallet; see `NftWallet.via` in the Promise API.
+ *
+ * @stability unstable
+ * @category routes
+ * @since 0.1.0
+ */
+export const via: (options: Selection) => Write.Write.Via<via.ErrorType> = Root.via

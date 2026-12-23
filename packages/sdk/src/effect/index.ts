@@ -30,6 +30,12 @@ export * as ConfigError from "./ConfigError.ts"
  * @stability unstable
  * @since 0.1.0
  */
+export * as Deployments from "./Deployments.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
 export * as InputError from "./InputError.ts"
 
 /**

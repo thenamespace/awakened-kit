@@ -22,6 +22,23 @@ import { Awakened } from "./Awakened.ts"
 export type Agent = Root.Agent
 
 /**
+ * Types of `Agent.get`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace get {
+  /**
+   * What `Agent.get` fails with; see `Agent.get.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.get.ErrorType
+}
+
+/**
  * Reads an NFT and its agent; see `Agent.get` in the Promise API.
  *
  * @stability unstable
@@ -30,7 +47,7 @@ export type Agent = Root.Agent
  */
 export const get = (
   options: Root.get.Parameters
-): Effect.Effect<Root.Agent, Root.get.ErrorType, Awakened> =>
+): Effect.Effect<Root.Agent, get.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => internal.get(awakened, options))
 
 /**
@@ -59,5 +76,5 @@ export const get = (
  */
 export const getMany = (
   options: Root.getMany.Parameters
-): Effect.Effect<ReadonlyArray<Result.Result<Root.Agent, Root.get.ErrorType>>, never, Awakened> =>
+): Effect.Effect<ReadonlyArray<Result.Result<Root.Agent, get.ErrorType>>, never, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => internal.getMany(awakened, options))

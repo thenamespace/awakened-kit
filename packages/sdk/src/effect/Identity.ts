@@ -31,6 +31,23 @@ export type Identity = Root.Identity
 export type Registered = Root.Registered
 
 /**
+ * Types of `Identity.register`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace register {
+  /**
+   * What `Identity.register` fails with; see `Identity.register.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.register.ErrorType
+}
+
+/**
  * Gives an NFT an agent; see `Identity.register` in the Promise API.
  *
  * @stability unstable
@@ -39,7 +56,24 @@ export type Registered = Root.Registered
  */
 export const register: (
   options: Root.register.Options
-) => Write.Write<Root.Registered, Root.register.ErrorType> = Root.register
+) => Write.Write<Root.Registered, register.ErrorType> = Root.register
+
+/**
+ * Types of `Identity.setFileUrl`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace setFileUrl {
+  /**
+   * What `Identity.setFileUrl` fails with; see `Identity.setFileUrl.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.setFileUrl.ErrorType
+}
 
 /**
  * Points the agent at another file; see `Identity.setFileUrl` in the Promise API.
@@ -50,7 +84,24 @@ export const register: (
  */
 export const setFileUrl: (
   options: Root.setFileUrl.Options
-) => Write.Write<void, Root.setFileUrl.ErrorType> = Root.setFileUrl
+) => Write.Write<void, setFileUrl.ErrorType> = Root.setFileUrl
+
+/**
+ * Types of `Identity.get`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace get {
+  /**
+   * What `Identity.get` fails with; see `Identity.get.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.get.ErrorType
+}
 
 /**
  * Reads the identity of an NFT's agent, or `null` when the NFT has none; see `Identity.get` in the Promise API.
@@ -61,5 +112,5 @@ export const setFileUrl: (
  */
 export const get = (
   options: Root.get.Parameters
-): Effect.Effect<Root.Identity | null, Root.get.ErrorType, Awakened> =>
+): Effect.Effect<Root.Identity | null, get.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => reads.get(awakened, options))

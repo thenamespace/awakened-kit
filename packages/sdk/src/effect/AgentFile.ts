@@ -49,6 +49,23 @@ export type Registration = Root.Registration
 export const make: (options: Root.make.Options) => Root.AgentFile = Root.make
 
 /**
+ * Types of `AgentFile.get`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace get {
+  /**
+   * What `AgentFile.get` fails with; see `AgentFile.get.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.get.ErrorType
+}
+
+/**
  * Loads the file an NFT's agent publishes now, or `null`; see `AgentFile.get` in the Promise API.
  *
  * @stability unstable
@@ -57,7 +74,7 @@ export const make: (options: Root.make.Options) => Root.AgentFile = Root.make
  */
 export const get = (
   options: Root.get.Parameters
-): Effect.Effect<Root.AgentFile | null, Root.get.ErrorType, Awakened> =>
+): Effect.Effect<Root.AgentFile | null, get.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => loading.get(awakened, options))
 
 /**

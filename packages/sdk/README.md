@@ -219,7 +219,7 @@ const program = Write.send(Write.fromCalls({ calls: [{ to, data }] })).pipe(
 ```
 
 Each function fails with exactly the errors it can have. A read never fails with `WalletError`, and
-`Identity.get.ErrorType` from `@awakened/sdk` names what `Identity.get` can fail with. Where the two APIs differ:
+`Identity.get.ErrorType` names what `Identity.get` can fail with. Where the two APIs differ:
 
 - `Agent.getMany` answers with a `Result` for each NFT, where the Promise API has `{ agent, error }`.
 - An issuer is made of effects. Its own error type stays: `Name.issue` with a `Name.Issuer<ApiDown>` can fail with

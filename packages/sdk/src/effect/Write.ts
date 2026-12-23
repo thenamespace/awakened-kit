@@ -26,6 +26,23 @@ import { Awakened } from "./Awakened.ts"
 export type Write<A = void, E = never> = Root.Write<A, E>
 
 /**
+ * Types of `Write.Write`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace Write {
+  /**
+   * The failures any send can have, whatever it sends; see `Write.Write.SendError` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type SendError = Root.Write.SendError
+}
+
+/**
  * Checks whether a value is a write.
  *
  * @stability unstable
@@ -134,6 +151,23 @@ export type PrepareOptions<V> = Omit<Root.prepare.Options, "signal" | "via"> & {
 export type SendOptions<V> = Omit<Root.send.Options, "signal" | "via"> & { readonly via?: V | undefined }
 
 /**
+ * Types of `Write.send`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace send {
+  /**
+   * What `Write.send` fails with for `W`, besides the errors of its route (`via`).
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType<W> = Root.send.ErrorType<W>
+}
+
+/**
  * Plans, simulates and sends a write, writes merged into one plan, or a plan; see `Write.send` in the Promise API.
  *
  * @stability unstable
@@ -152,13 +186,13 @@ export const send = <
   options?: SendOptions<V>
 ): Effect.Effect<
   Root.Write.Result<Root.Write.Success<W>>,
-  Root.send.ErrorType<W> | Root.Write.Via.Error<V>,
+  send.ErrorType<W> | Root.Write.Via.Error<V>,
   Awakened
 > =>
   // The pipeline is untyped in the write's value and errors; `Write.Success` and `Write.Error` name them.
   Effect.flatMap(Awakened, (awakened) => pipeline.send(awakened, write, options ?? {})) as Effect.Effect<
     Root.Write.Result<Root.Write.Success<W>>,
-    Root.send.ErrorType<W> | Root.Write.Via.Error<V>,
+    send.ErrorType<W> | Root.Write.Via.Error<V>,
     Awakened
   >
 
@@ -275,6 +309,23 @@ export const listProgress = (
   Effect.flatMap(Awakened, (awakened) => progress.listProgress(awakened, options ?? {}))
 
 /**
+ * Types of `Write.reconcile`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace reconcile {
+  /**
+   * What `Write.reconcile` fails with; see `Write.reconcile.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.reconcile.ErrorType
+}
+
+/**
  * Records a transaction sent outside the SDK for a step; see `Write.reconcile` in the Promise API.
  *
  * @stability unstable
@@ -283,5 +334,5 @@ export const listProgress = (
  */
 export const reconcile = (
   options: Omit<Root.reconcile.Options, "signal">
-): Effect.Effect<Plan.Progress, Root.reconcile.ErrorType, Awakened> =>
+): Effect.Effect<Plan.Progress, reconcile.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => progress.reconcile(awakened, options))

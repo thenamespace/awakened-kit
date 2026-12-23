@@ -31,13 +31,47 @@ export type Claim = Root.Claim
 export type Claimed = Root.Claimed
 
 /**
+ * Types of `Claim.make`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace make {
+  /**
+   * What `Claim.make` fails with; see `Claim.make.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.make.ErrorType
+}
+
+/**
  * Claims an identity for the NFT; see `Claim.make` in the Promise API.
  *
  * @stability unstable
  * @category writing
  * @since 0.1.0
  */
-export const make: (options: Root.make.Options) => Write.Write<Root.Claimed, Root.make.ErrorType> = Root.make
+export const make: (options: Root.make.Options) => Write.Write<Root.Claimed, make.ErrorType> = Root.make
+
+/**
+ * Types of `Claim.get`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace get {
+  /**
+   * What `Claim.get` fails with; see `Claim.get.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.get.ErrorType
+}
 
 /**
  * Asks the client's indexer for the NFT's claim; see `Claim.get` in the Promise API.
@@ -48,5 +82,5 @@ export const make: (options: Root.make.Options) => Write.Write<Root.Claimed, Roo
  */
 export const get = (
   options: Root.get.Parameters
-): Effect.Effect<Root.Claim | null, Root.get.ErrorType, Awakened> =>
+): Effect.Effect<Root.Claim | null, get.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => reads.get(awakened, options))

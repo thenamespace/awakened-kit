@@ -40,13 +40,47 @@ export type Signer = Root.Signer
 export type Receiver = Root.Receiver
 
 /**
+ * Types of `Payments.set`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace set {
+  /**
+   * What `Payments.set` fails with; see `Payments.set.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.set.ErrorType
+}
+
+/**
  * Sets where the agent gets paid; see `Payments.set` in the Promise API.
  *
  * @stability unstable
  * @category writing
  * @since 0.1.0
  */
-export const set: (options: Root.set.Options) => Write.Write<Receiver, Root.set.ErrorType> = Root.set
+export const set: (options: Root.set.Options) => Write.Write<Receiver, set.ErrorType> = Root.set
+
+/**
+ * Types of `Payments.clear`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace clear {
+  /**
+   * What `Payments.clear` fails with; see `Payments.clear.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.clear.ErrorType
+}
 
 /**
  * Removes the agent's payment address; see `Payments.clear` in the Promise API.
@@ -55,7 +89,24 @@ export const set: (options: Root.set.Options) => Write.Write<Receiver, Root.set.
  * @category writing
  * @since 0.1.0
  */
-export const clear: (options: Root.clear.Options) => Write.Write<void, Root.clear.ErrorType> = Root.clear
+export const clear: (options: Root.clear.Options) => Write.Write<void, clear.ErrorType> = Root.clear
+
+/**
+ * Types of `Payments.get`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace get {
+  /**
+   * What `Payments.get` fails with; see `Payments.get.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.get.ErrorType
+}
 
 /**
  * Reads where the agent gets paid, or `null`; see `Payments.get` in the Promise API.
@@ -66,5 +117,5 @@ export const clear: (options: Root.clear.Options) => Write.Write<void, Root.clea
  */
 export const get = (
   options: Root.get.Parameters
-): Effect.Effect<Address | null, Root.get.ErrorType, Awakened> =>
+): Effect.Effect<Address | null, get.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => reads.get(awakened, options))

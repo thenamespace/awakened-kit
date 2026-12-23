@@ -66,6 +66,23 @@ export const make: (adapter: Root.Indexer.Adapter) => Root.Indexer = Root.make
 export const fromPromise: (adapter: Root.Indexer.PromiseAdapter) => Root.Indexer = Root.fromPromise
 
 /**
+ * Types of `Indexer.getAgents`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace getAgents {
+  /**
+   * What `Indexer.getAgents` fails with; see `Indexer.getAgents.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.getAgents.ErrorType
+}
+
+/**
  * Asks the client's indexer which agents an NFT has; see `Indexer.getAgents` in the Promise API.
  *
  * @stability unstable
@@ -74,7 +91,7 @@ export const fromPromise: (adapter: Root.Indexer.PromiseAdapter) => Root.Indexer
  */
 export const getAgents = (
   options: Root.getAgents.Parameters
-): Effect.Effect<Root.IndexedAgents, Root.getAgents.ErrorType, Awakened> =>
+): Effect.Effect<Root.IndexedAgents, getAgents.ErrorType, Awakened> =>
   Effect.flatMap(
     Awakened,
     (awakened) => callIndexer(awakened, "getAgents", options, options.nft.chainId, { operation: "Indexer.getAgents" })

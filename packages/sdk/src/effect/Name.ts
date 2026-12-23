@@ -98,6 +98,23 @@ export interface Issuer<out E = never> {
 }
 
 /**
+ * Types of `Name.get`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace get {
+  /**
+   * What `Name.get` fails with, besides the issuer's own errors.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.get.ErrorType
+}
+
+/**
  * Reads the agent's name, or `null` when it has none; see `Name.get` in the Promise API.
  *
  * @stability unstable
@@ -106,8 +123,25 @@ export interface Issuer<out E = never> {
  */
 export const get = <E = never>(
   options: Root.get.Parameters & { readonly issuer?: Issuer<E> | undefined }
-): Effect.Effect<Root.Name | null, E | Root.get.ErrorType, Awakened> =>
+): Effect.Effect<Root.Name | null, E | get.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => reads.get(awakened, options))
+
+/**
+ * Types of `Name.check`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace check {
+  /**
+   * What `Name.check` fails with, besides the issuer's own errors.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.check.ErrorType
+}
 
 /**
  * Asks the issuer whether a label is free; see `Name.check` in the Promise API.
@@ -118,8 +152,25 @@ export const get = <E = never>(
  */
 export const check = <E>(
   options: { readonly issuer: Issuer<E>; readonly label: string }
-): Effect.Effect<Root.Availability, E | Root.check.ErrorType, Awakened> =>
+): Effect.Effect<Root.Availability, E | check.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => internal.check(awakened, options))
+
+/**
+ * Types of `Name.issue`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace issue {
+  /**
+   * What `Name.issue` fails with, besides the issuer's own errors.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.issue.ErrorType
+}
 
 /**
  * Asks the issuer to give the agent a name; see `Name.issue` in the Promise API.
@@ -130,8 +181,25 @@ export const check = <E>(
  */
 export const issue = <E>(
   options: Root.issue.Parameters & { readonly issuer: Issuer<E> }
-): Effect.Effect<Root.Name, E | Root.issue.ErrorType, Awakened> =>
+): Effect.Effect<Root.Name, E | issue.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => issuing.issue(awakened, options))
+
+/**
+ * Types of `Name.set`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace set {
+  /**
+   * What `Name.set` fails with; see `Name.set.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.set.ErrorType
+}
 
 /**
  * Gives the agent an ENS name its holder already has; see `Name.set` in the Promise API.
@@ -140,7 +208,24 @@ export const issue = <E>(
  * @category writing
  * @since 0.1.0
  */
-export const set: (options: Root.set.Options) => Write.Write<void, Root.set.ErrorType> = Root.set
+export const set: (options: Root.set.Options) => Write.Write<void, set.ErrorType> = Root.set
+
+/**
+ * Types of `Name.getRecords`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace getRecords {
+  /**
+   * What `Name.getRecords` fails with; see `Name.getRecords.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.getRecords.ErrorType
+}
 
 /**
  * The records that belong on the agent's name; see `Name.getRecords` in the Promise API.
@@ -151,8 +236,25 @@ export const set: (options: Root.set.Options) => Write.Write<void, Root.set.Erro
  */
 export const getRecords = (
   options: Root.getRecords.Parameters
-): Effect.Effect<Root.Records, Root.getRecords.ErrorType, Awakened> =>
+): Effect.Effect<Root.Records, getRecords.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => belonging.getRecords(awakened, options))
+
+/**
+ * Types of `Name.checkRequest`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace checkRequest {
+  /**
+   * What `Name.checkRequest` fails with; see `Name.checkRequest.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.checkRequest.ErrorType
+}
 
 /**
  * Checks a name request on the issuer's server; see `Name.checkRequest` in the Promise API.
@@ -163,5 +265,5 @@ export const getRecords = (
  */
 export const checkRequest = (
   options: Root.checkRequest.Parameters
-): Effect.Effect<Root.CheckedRequest, Root.checkRequest.ErrorType, Awakened> =>
+): Effect.Effect<Root.CheckedRequest, checkRequest.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => requests.checkRequest(awakened, options))

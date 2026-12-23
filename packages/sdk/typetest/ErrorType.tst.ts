@@ -1,13 +1,4 @@
-import type {
-  ChainError,
-  ConfigError,
-  IndexerError,
-  InputError,
-  Name as RootName,
-  NameError,
-  Nft,
-  Write as RootWrite
-} from "@awakened/sdk"
+import type { ChainError, ConfigError, IndexerError, InputError, NameError, Nft } from "@awakened/sdk"
 import { Identity, Name, Write } from "@awakened/sdk/effect"
 import type { Effect } from "effect"
 import { describe, expect, it } from "tstyche"
@@ -29,7 +20,7 @@ describe("the errors of the Effect API", () => {
     const sent = Write.send(Identity.register({ nft, fileUrl: "" }))
 
     expect<Effect.Error<typeof sent>>().type.toBe<
-      IndexerError.IndexerError | InputError.InputError | RootWrite.Write.SendError
+      IndexerError.IndexerError | InputError.InputError | Write.Write.SendError
     >()
   })
 
@@ -44,6 +35,6 @@ describe("the errors of the Effect API", () => {
   it("have none of an issuer that is not there", () => {
     const read = Name.get({ nft })
 
-    expect<Effect.Error<typeof read>>().type.toBe<RootName.get.ErrorType>()
+    expect<Effect.Error<typeof read>>().type.toBe<Name.get.ErrorType>()
   })
 })

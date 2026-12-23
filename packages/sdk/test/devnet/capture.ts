@@ -27,6 +27,8 @@ import {
   nft,
   punk,
   twiceRegisteredName,
+  usdc,
+  usdcAbi,
   wrappedName
 } from "./agentContracts.ts"
 
@@ -233,7 +235,23 @@ export class CaptureSource extends Devnet.make("awakened-capture-source").add({
           functionName: "findResolver",
           args: [toHex(packetToBytes(`agent.${ensV2Name.name}`))]
         }),
-        ...[ensName, ensV2Name].flatMap(ensWrites)
+        ...[ensName, ensV2Name].flatMap(ensWrites),
+        {
+          label: "usdc balanceOf",
+          to: usdc,
+          data: encodeFunctionData({ abi: usdcAbi, functionName: "balanceOf", args: [receiver] })
+        },
+        // Signed by nobody, so this reverts, after it read what a right one needs.
+        {
+          label: "usdc transferWithAuthorization",
+          from: receiver,
+          to: usdc,
+          data: encodeFunctionData({
+            abi: usdcAbi,
+            functionName: "transferWithAuthorization",
+            args: [holder, receiver, 1n, 0n, 2n ** 40n, zeroHash, `0x${"11".repeat(64)}1b`]
+          })
+        }
       ]
     },
     // Making an account never calls its implementation, so nothing above copies its code.

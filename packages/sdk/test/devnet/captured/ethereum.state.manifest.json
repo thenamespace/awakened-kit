@@ -17,14 +17,14 @@
     "timestamp": "1798043351",
     "baseFeePerGas": "0"
   },
-  "accounts": 52,
-  "sha256": "6afa672fe94d3da69f298fa2ca48b05b5e6c010d99877379939632ada1ac6c8f",
-  "bytes": 506475,
+  "accounts": 55,
+  "sha256": "a97808106e7770922ad051c35a6c2d0cef0319540a01b22cc62463ad4318e660",
+  "bytes": 562516,
   "modules": {
     "layer": {
       "format": 1,
-      "staticKey": "39f50a1e71304ed655b0dd09f5b993c518b6124313fd204f932a8609f0bce148",
-      "resolvedKey": "b395366ee7e9d7f713fbb5e1896d5785696e5baa70d3ff082788bf95521cd38f",
+      "staticKey": "b281c63f4c40eb9acb0c3b7db365be6794707f7bd09d90999fe7148062de4c7e",
+      "resolvedKey": "81f4d99006d48c4336c458374f83bafa0f12446e781b97a063fe6a9c40781e5d",
       "module": "capture",
       "chain": "ethereum",
       "entry": {
@@ -38,8 +38,8 @@
               "$bigint": "1798043351"
             }
           },
-          "accounts": 39,
-          "slots": 178,
+          "accounts": 42,
+          "slots": 185,
           "gateways": [],
           "identityRegistry": {
             "$contract": {

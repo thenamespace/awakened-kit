@@ -159,3 +159,21 @@ export const ensV2Abi = parseAbi([
  * @internal
  */
 export const identityRegistryAbi = parseAbi(["function register() returns (uint256 agentId)"])
+
+/**
+ * Circle's USDC on Ethereum. Unlike the devnet's own token, it takes payments by signature from smart accounts (ERC-3009
+ * with ERC-1271).
+ *
+ * @internal
+ */
+export const usdc = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
+
+/**
+ * What the tests do with USDC.
+ *
+ * @internal
+ */
+export const usdcAbi = parseAbi([
+  "function balanceOf(address account) view returns (uint256)",
+  "function transferWithAuthorization(address from, address to, uint256 value, uint256 validAfter, uint256 validBefore, bytes32 nonce, bytes signature)"
+])

@@ -13,7 +13,11 @@ import * as Result from "effect/Result"
 import type { Address } from "viem"
 
 import type * as AgentError from "./AgentError.ts"
+import type * as Awakened from "./Awakened.ts"
 import * as internal from "./internal/agentFile/agentFile.ts"
+import * as loading from "./internal/agentFile/load.ts"
+import { run } from "./internal/run.ts"
+import type * as Nft from "./Nft.ts"
 
 /**
  * An agent's file, as its JSON is. `JSON.stringify` writes it back.
@@ -151,6 +155,73 @@ export declare namespace make {
  * @since 0.1.0
  */
 export const make = (options: make.Options): AgentFile => internal.make(options)
+
+/**
+ * Types of `AgentFile.get`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace get {
+  /**
+   * What `AgentFile.get` reads.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Parameters {
+    readonly nft: Nft.Nft
+    /**
+     * The agent to read, when you know it: it saves the lookup.
+     *
+     * @default the NFT's newest agent
+     */
+    readonly agentId?: bigint | undefined
+  }
+
+  /**
+   * Options for `AgentFile.get`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Options extends Parameters {
+    /** Aborts the read: it rejects with `signal.reason` and stops its requests. */
+    readonly signal?: AbortSignal | undefined
+  }
+}
+
+/**
+ * Loads the file an NFT's agent publishes now, or `null` when the NFT has no agent or the agent has no file.
+ *
+ * **Details**
+ *
+ * - It loads `https:`, `ipfs:`, `ar:` and `data:` URLs, up to 256 KB, and waits 10 seconds at most.
+ * - A file that does not load rejects with `AgentError` (`FileUnavailable`), and one that is no agent file with
+ *   `FileInvalid`.
+ *
+ * **Gotchas**
+ *
+ * - Whoever holds the NFT chose the URL. On a server, give the client a `fetch` that refuses private addresses.
+ * - Nothing in the file is proven. `Name.get` checks its ENS name.
+ *
+ * **Example** (Loading an agent's file)
+ *
+ * ```ts
+ * import { AgentFile } from "@awakened/sdk"
+ *
+ * const file = await AgentFile.get(awakened, { nft })
+ * file?.name
+ * ```
+ *
+ * @stability unstable
+ * @category reading
+ * @since 0.1.0
+ */
+export const get = (awakened: Awakened.Awakened, options: get.Options): Promise<AgentFile | null> =>
+  run(loading.get(awakened, options), options)
 
 /**
  * Reads an agent's file from JSON text, or from JSON already parsed.

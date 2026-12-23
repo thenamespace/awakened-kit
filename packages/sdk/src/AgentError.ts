@@ -235,7 +235,8 @@ export class SignatureExpired extends Data.TaggedError("SignatureExpired")<Awake
 }
 
 /**
- * The text is not an ERC-8004 agent file: it is not JSON, or a field has the wrong type.
+ * The agent has no ERC-8004 file: what its URL gives is not JSON, a field has the wrong type, it is larger than 256 KB,
+ * or the URL is of a kind the SDK does not load.
  *
  * **Details**
  *
@@ -257,6 +258,30 @@ export class FileInvalid extends Data.TaggedError("FileInvalid")<
 }
 
 /**
+ * The agent's file did not load: a network failure, a timeout, or an HTTP error.
+ *
+ * **Details**
+ *
+ * Code `FILE_UNAVAILABLE`. Retrying can succeed.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class FileUnavailable extends Data.TaggedError("FileUnavailable")<
+  AwakenedError.ReasonFields & { readonly url: string; readonly status?: number | undefined }
+> {
+  readonly code = "FILE_UNAVAILABLE"
+  readonly isRetryable: boolean = true
+  readonly hint: string = "Retry later. For a file on IPFS or Arweave, set `gateways` to one of your own."
+  override get message(): string {
+    const status = this.status === undefined ? "" : ` (HTTP ${this.status})`
+
+    return internal.withDetail(`The agent's file at ${this.url} did not load${status}`, this.detail)
+  }
+}
+
+/**
  * The reason behind an `AgentError`.
  *
  * @stability unstable
@@ -274,6 +299,7 @@ export type Reason =
   | SignatureRequired
   | SignatureExpired
   | FileInvalid
+  | FileUnavailable
 
 /**
  * The call cannot be done for this agent or NFT. `isRetryable` says whether the same call can succeed later.

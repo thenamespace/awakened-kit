@@ -4,10 +4,14 @@
  * @stability unstable
  * @since 0.1.0
  */
+import * as Effect from "effect/Effect"
 import type * as Result from "effect/Result"
 
 import type * as AgentError from "../AgentError.ts"
 import * as Root from "../AgentFile.ts"
+import type * as AwakenedError from "../AwakenedError.ts"
+import * as loading from "../internal/agentFile/load.ts"
+import { Awakened } from "./Awakened.ts"
 
 /**
  * An agent's file, as its JSON is; see `AgentFile.AgentFile` in the Promise API.
@@ -44,6 +48,18 @@ export type Registration = Root.Registration
  * @since 0.1.0
  */
 export const make: (options: Root.make.Options) => Root.AgentFile = Root.make
+
+/**
+ * Loads the file an NFT's agent publishes now, or `null`; see `AgentFile.get` in the Promise API.
+ *
+ * @stability unstable
+ * @category reading
+ * @since 0.1.0
+ */
+export const get = (
+  options: Root.get.Parameters
+): Effect.Effect<Root.AgentFile | null, AwakenedError.AwakenedError, Awakened> =>
+  Effect.flatMap(Awakened, (awakened) => loading.get(awakened, options))
 
 /**
  * Reads an agent's file from JSON; see `AgentFile.parse` in the Promise API.

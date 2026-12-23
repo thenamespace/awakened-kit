@@ -152,6 +152,33 @@ export declare namespace Awakened {
      * @default none
      */
     readonly indexer?: Indexer.Indexer | undefined
+    /**
+     * Where agent files on IPFS and Arweave are loaded from. The default gateways limit how often you may ask: set your
+     * own in production.
+     *
+     * @default https://ipfs.io and https://arweave.net
+     */
+    readonly gateways?: Gateways | undefined
+    /**
+     * Loads agent files. Anybody can write a file's URL, so on a server pass a `fetch` that refuses private addresses.
+     *
+     * @default the platform's `fetch`
+     */
+    readonly fetch?: typeof globalThis.fetch | undefined
+  }
+
+  /**
+   * HTTP gateways for agent files in decentralized storage. Each is an origin, such as `https://ipfs.io`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Gateways {
+    /** For `ipfs://`, `ipns://` and bare CIDs. */
+    readonly ipfs?: string | undefined
+    /** For `ar://`. */
+    readonly arweave?: string | undefined
   }
 
   /**
@@ -167,6 +194,9 @@ export declare namespace Awakened {
     readonly simulate: boolean
     readonly storage: Plan.Storage
     readonly indexer: Indexer.Indexer | undefined
+    /** Gateway origins, without a trailing slash. */
+    readonly gateways: { readonly [Protocol in keyof Gateways]-?: string }
+    readonly fetch: typeof globalThis.fetch
   }
 
   /**

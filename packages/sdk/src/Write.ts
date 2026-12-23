@@ -540,6 +540,15 @@ export declare namespace send {
 /**
  * Plans a write, or writes merged in order, against current state, without sending it.
  *
+ * **Details**
+ *
+ * `Write.send` takes the plan, so what the user reviewed is what is sent. Sending the write instead plans it again.
+ *
+ * **Gotchas**
+ *
+ * `Payments.set` needs a signature in its plan, so planning it opens the wallet. Prepare it when the user presses the
+ * button, not when the page opens, and send the plan so that the wallet asks once.
+ *
  * @stability unstable
  * @category sending
  * @since 0.1.0

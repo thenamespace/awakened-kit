@@ -142,7 +142,8 @@ const checked = await Name.checkRequest(awakened, { request: await httpRequest.j
 await names.save(checked.label, checked.nft, checked.records)
 ```
 
-A holder with a name of their own writes the records to it instead, in a transaction on Ethereum:
+`Name.issue` calls your API at once. A holder with a name of their own writes the records to it instead. `Name.set` is a
+write like the others, a transaction on Ethereum that waits for `Write.send`:
 
 ```ts
 await Write.send(awakened, Name.set({ nft, name: "momo.eth" }))
@@ -165,6 +166,8 @@ const { hash } = await Write.send(awakened, [approve, deposit], {
 ```
 
 - Calls are simulated before the wallet opens.
+- `Write.prepare` returns the plan for a review screen, and `Write.send` takes that plan. Planning `Payments.set` opens the
+  wallet for a signature, so prepare it when the user presses the button.
 - A wallet with atomic batches (EIP-5792) gets one batch of up to 10 calls. MetaMask may first ask the holder to upgrade
   the account; if they refuse, the calls go as separate transactions. Other wallets get one transaction per call, in
   order.

@@ -357,6 +357,7 @@ export declare namespace issue {
  *
  * **Details**
  *
+ * - It runs at once and answers with the name. `Name.set` is the one that returns a write to send.
  * - The NFT needs an agent first: it rejects with `AgentError` (`NotRegistered`) otherwise.
  * - `isConfirmed` says whether the records can be read already. An issuer that writes onchain needs a moment.
  * - When the NFT's wallet is created after the name, ask for the same label again: the records then have the wallet.
@@ -441,6 +442,7 @@ export declare namespace set {
  *
  * **Details**
  *
+ * - It returns a write, and nothing happens until `Write.send` sends it. `Name.issue` is the one that runs at once.
  * - It is a transaction on Ethereum. For an NFT on another chain it cannot share a `Write.send` with the agent's writes.
  * - The NFT needs an agent first. The name confirms the agent's ID, which is certain only once the agent is registered,
  *   so it cannot share a send with `Identity.register` either.

@@ -6,6 +6,7 @@ Thanks for helping improve awakened-kit. Bug fixes, features, tests and document
 
 - Node.js 26 (pinned in `.node-version`; packages support Node.js 22.19 and later)
 - pnpm 12 (pinned in `package.json`)
+- [Foundry](https://getfoundry.sh) 1.10.1 or later, for the chain tests: `foundryup --install v1.10.1`
 
 ## Setup
 
@@ -37,20 +38,24 @@ Run everything CI runs before opening a pull request:
 
 ```sh
 pnpm check
+pnpm test:chain
 ```
 
-| Command           | What it does                                    |
-| ----------------- | ----------------------------------------------- |
-| `pnpm format`     | Format with dprint                              |
-| `pnpm lint:fix`   | Apply oxlint's automatic fixes                  |
-| `pnpm typecheck`  | Type-check with the Effect language service     |
-| `pnpm test`       | Run the tests once (`pnpm test:watch` to watch) |
-| `pnpm build`      | Build every package                             |
-| `pnpm test:types` | Run the type tests                              |
-| `pnpm test:docs`  | Run the examples in the TSDoc                   |
-| `pnpm docs:check` | Check the TSDoc                                 |
-| `pnpm codegen`    | Regenerate the barrels and the `exports` maps   |
-| `pnpm pack:check` | Check the packed packages with publint and attw |
+| Command            | What it does                                            |
+| ------------------ | ------------------------------------------------------- |
+| `pnpm format`      | Format with dprint                                      |
+| `pnpm lint:fix`    | Apply oxlint's automatic fixes                          |
+| `pnpm typecheck`   | Type-check with the Effect language service             |
+| `pnpm test`        | Run the tests once (`pnpm test:watch` to watch)         |
+| `pnpm test:chain`  | Run the tests on local chains                           |
+| `pnpm build`       | Build every package                                     |
+| `pnpm test:types`  | Run the type tests                                      |
+| `pnpm test:docs`   | Run the examples in the TSDoc                           |
+| `pnpm docs:check`  | Check the TSDoc                                         |
+| `pnpm codegen`     | Regenerate the barrels and the `exports` maps           |
+| `pnpm api-parity`  | Check that both APIs export the same names              |
+| `pnpm bundle-size` | Check bundle sizes against their budgets, after a build |
+| `pnpm pack:check`  | Check the packed packages with publint and attw         |
 
 The Git hooks format and lint staged files on commit, check the commit message, and run lint, type
 checking and tests before a push.
@@ -59,6 +64,10 @@ checking and tests before a push.
 
 Each package keeps its tests in `test/`, written with `@effect/vitest`. Packages export their
 source during development, so tests need no build.
+
+The chain tests in `packages/sdk/test/chain/` run the real contracts on local chains with
+[devnet](https://www.npmjs.com/package/devnet). The contracts are captured from Ethereum and committed, so the tests
+need anvil but no RPC.
 
 ## Commits and pull requests
 

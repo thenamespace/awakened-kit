@@ -26,22 +26,26 @@ Dependencies point inward: apps depend on packages, packages never depend on app
 
 ## Commands
 
-| Command           | What it does                                                        |
-| ----------------- | ------------------------------------------------------------------- |
-| `pnpm check`      | Everything CI runs, in order. Run it before every push.             |
-| `pnpm typecheck`  | Type-check everything with tsrs (TypeScript 7 + Effect diagnostics) |
-| `pnpm lint`       | oxlint with Effect's rules (`lint:fix` applies fixes)               |
-| `pnpm format`     | Format with dprint (`format:check` only checks)                     |
-| `pnpm test`       | Run every Vitest project once (`test:watch` for watch mode)         |
-| `pnpm build`      | `tsc -b`, then each package's build                                 |
-| `pnpm circular`   | Fail on import cycles between modules                               |
-| `pnpm test:types` | Type tests (`packages/*/typetest/*.tst.ts`) with tstyche            |
-| `pnpm test:docs`  | Run the `ts import.meta.vitest` examples in TSDoc                   |
-| `pnpm docs:check` | Check TSDoc against the documentation rules                         |
-| `pnpm codegen`    | Regenerate the barrels, `exports` maps and version modules          |
-| `pnpm check:dist` | Type-check the built declarations like a consumer                   |
-| `pnpm pack:check` | Pack each package and check it with publint and attw                |
-| `pnpm changeset`  | Record a change to a published package                              |
+| Command               | What it does                                                            |
+| --------------------- | ----------------------------------------------------------------------- |
+| `pnpm check`          | Everything CI runs but the chain tests. Run it before every push.       |
+| `pnpm typecheck`      | Type-check everything with tsrs (TypeScript 7 + Effect diagnostics)     |
+| `pnpm lint`           | oxlint with Effect's rules (`lint:fix` applies fixes)                   |
+| `pnpm format`         | Format with dprint (`format:check` only checks)                         |
+| `pnpm test`           | Run the unit and script tests once (`test:watch` for watch mode)        |
+| `pnpm test:chain`     | Run the chain tests: real contracts on local anvil chains (`devnet`)    |
+| `pnpm build`          | `tsc -b`, then each package's build                                     |
+| `pnpm circular`       | Fail on import cycles between modules                                   |
+| `pnpm test:types`     | Type tests (`packages/*/typetest/*.tst.ts`) with tstyche                |
+| `pnpm test:docs`      | Run the `ts import.meta.vitest` examples in TSDoc                       |
+| `pnpm docs:check`     | Check TSDoc against the documentation rules                             |
+| `pnpm codegen`        | Regenerate the barrels, `exports` maps and version modules              |
+| `pnpm api-parity`     | Check that each module's Promise and Effect files export the same names |
+| `pnpm bundle-size`    | Check the built bundles against `packages/sdk/bundle/budgets.json`      |
+| `pnpm devnet:capture` | Capture the contracts the chain tests use from Ethereum again           |
+| `pnpm check:dist`     | Type-check the built declarations like a consumer                       |
+| `pnpm pack:check`     | Pack each package and check it with publint and attw                    |
+| `pnpm changeset`      | Record a change to a published package                                  |
 
 `pnpm typecheck:tsc` runs the official `tsc` and is for CI. Agents use `pnpm typecheck`.
 
@@ -49,14 +53,15 @@ Dependencies point inward: apps depend on packages, packages never depend on app
 
 Use the narrowest validation that covers the change, then `pnpm check` before pushing:
 
-| Change                         | Validation                                                                   |
-| ------------------------------ | ---------------------------------------------------------------------------- |
-| Source or tests                | `pnpm lint:fix`, `pnpm format`, `pnpm test <file>`, `pnpm typecheck`         |
-| Public API                     | Also `pnpm docs:check`, and `pnpm codegen` when a module is added or removed |
-| Type-level behaviour           | `pnpm test:types <file>`, `pnpm typecheck`                                   |
-| TSDoc examples                 | `pnpm test:docs <file>`, `pnpm docs:check`                                   |
-| Exports, `package.json`, build | `pnpm build`, `pnpm check:dist`, `pnpm pack:check`                           |
-| Docs only                      | `pnpm format`                                                                |
+| Change                         | Validation                                                                                      |
+| ------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Source or tests                | `pnpm lint:fix`, `pnpm format`, `pnpm test <file>`, `pnpm typecheck`                            |
+| Reads and writes               | Also `pnpm test:chain`                                                                          |
+| Public API                     | Also `pnpm api-parity`, `pnpm docs:check`, and `pnpm codegen` when a module is added or removed |
+| Type-level behaviour           | `pnpm test:types <file>`, `pnpm typecheck`                                                      |
+| TSDoc examples                 | `pnpm test:docs <file>`, `pnpm docs:check`                                                      |
+| Exports, `package.json`, build | `pnpm build`, `pnpm check:dist`, `pnpm bundle-size`, `pnpm pack:check`                          |
+| Docs only                      | `pnpm format`                                                                                   |
 
 Report every command you could not run.
 
@@ -70,12 +75,23 @@ TypeScript is TypeScript 7 (tsgo), patched with the Effect language service by `
 (`effect-tsgo patch`), so `pnpm typecheck` reports Effect diagnostics. Fix what they flag; silence
 one only when the flagged pattern is the point, for the next line only
 (`// @effect-diagnostics-next-line <rule>:off`). oxlint runs Effect's own rules
-(`@effect-kit/oxc`): import modules (`effect/Effect`), not barrels; relative imports end in `.ts`;
-`Array<T>`, not `T[]`. Never disable a rule file-wide.
+(`@effect-kit/oxc`) and this repository's (`scripts/oxlint/`): import modules (`effect/Effect`), not
+barrels; relative imports end in `.ts`; `Array<T>`, not `T[]`. Never disable a rule file-wide.
 
 Packages export their source during development (`"./*": "./src/*.ts"`) and their build when
 published (`publishConfig.exports` → `dist`), so tests and type checks never need a build. Builds
 are `tsc -b` plus Babel's pure-call annotations, so bundlers tree-shake them like Effect.
+
+## The SDK
+
+`packages/sdk` follows ensforge's SDK (`thenamespace/ensforge`): the same file names, client, writes and errors, so a
+fix there ports here.
+
+- `src/<Module>.ts` is the Promise API and `src/effect/<Module>.ts` its Effect twin. Both call one implementation in
+  `src/internal/`. Only `src/internal/run.ts` runs effects.
+- `Wagmi.ts` stays out of the barrels, so an app without wagmi never loads it. A barrel leaves a module out with
+  `// @barrel(*.ts, !Wagmi.ts)`.
+- A module imports the `internal/` folder of its own feature or the root one, never another feature's.
 
 ## Repository scripts
 
@@ -118,6 +134,11 @@ Tests live in each package's `test/` folder and use `@effect/vitest` (`it.effect
 regressions; leave what the type checker proves to `typetest/`. The landmines testing rules are
 enforced: no test doubles (use real implementations, test layers, MSW for the network), no fixed
 sleeps (`TestClock`, or await a signal), no polling races, and no retries or raised timeouts.
+
+- `test/unit/` needs no chain. `test/chain/*.chain.test.ts` runs on the chains `test/devnet/index.ts` declares, and
+  needs anvil 1.10.1 or later (`foundryup --install v1.10.1`).
+- The agent contracts in those chains come from Ethereum: `test/devnet/captured/`, written by `pnpm devnet:capture` and
+  committed. Capture again only to add a contract or move the block, both in `test/devnet/`.
 
 ## Commits and pull requests
 

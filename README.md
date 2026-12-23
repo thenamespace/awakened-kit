@@ -10,11 +10,12 @@ TypeScript SDK that turns an NFT you already own into an onchain agent, with a P
 
 ## Development
 
-Requires Node.js 26 (`.node-version`) and pnpm 12.
+Requires Node.js 26 (`.node-version`), pnpm 12, and [Foundry](https://getfoundry.sh) for the chain tests.
 
 ```sh
 pnpm install
 pnpm check
+pnpm test:chain
 ```
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for the workflow and [SECURITY.md](./SECURITY.md) to

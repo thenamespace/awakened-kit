@@ -12,6 +12,8 @@ Initial release.
 - `NftWallet.sponsoredVia` does that while your server, or an ERC-4337 bundler and its paymaster, pays the gas.
 - `NftWallet.lock` locks that wallet for a time, for a sale, and `NftWallet.getExposure` lists who can take from it anyway.
 - `@awakened-fun/sdk/NftWalletAccess` lets an agent's own key use that wallet, with full control.
+- `@awakened-fun/sdk/Budget` lets an agent spend an amount of a token each day from the holder's own wallet, when the wallet
+  can do that (ERC-7715).
 - `Agent.verify` checks that an agent's ID, file, wallet, name and payment address belong together.
 - `Agent.find` and `Agent.findAll` search agents by holder, collection, words or ID. `AdapterScan` is the ready indexer,
   and `Indexer` makes one of your own.

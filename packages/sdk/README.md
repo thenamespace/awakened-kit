@@ -332,6 +332,38 @@ little in it. Access ends when the NFT is sold, and comes back when the same hol
 
 It has an import of its own, because most apps do not need it.
 
+### Give an agent a spending limit
+
+This is the safer way to let an agent pay. The holder allows an amount each period, once, in their own wallet:
+
+```ts
+import { isSupported, request, spend } from "@awakened-fun/sdk/Budget"
+
+if (await isSupported(awakened)) {
+  const grant = await request(awakened, {
+    spender: agentKey,
+    token: usdc,
+    amount: 10_000_000n,
+    every: "day",
+    expires: new Date("2027-06-01")
+  })
+}
+```
+
+The holder can change the amount and the end in the wallet, so read them from `grant`. It is plain JSON: store it, and the
+agent spends from it with its own key, which pays the gas:
+
+```ts
+const agent = Awakened.make({ chain: base, account: agentAccount })
+await Write.send(agent, spend({ grant, to: shop, amount: 2_000_000n }))
+```
+
+**The money comes from the holder's wallet, not from the NFT's.** So a budget does not end when the NFT is sold: the holder
+ends it in the wallet.
+
+Few wallets can do this. MetaMask can since 13.23. The standards, ERC-7715 and ERC-7710, are drafts, so `Budget` has an
+import of its own.
+
 ## Send writes
 
 A write does nothing until you send it. Send several together, and they share one transaction when the wallet can do
@@ -448,6 +480,8 @@ The SDK names what you do, and the standards name how. To find the function for 
 | `Name.set`                                                   | ENS, ENSIP-25                | `setText` and `setAddr` on the resolver, in a `multicall`                                  |
 | `Name.get`                                                   | ENSIP-25                     | the `agent-registration` text record                                                       |
 | `NftWalletAccess.allow`, `remove`, `isAllowed`, `getAll`     | None, Tokenbound's own       | `setPermissions`, `permissions` on the account, and its `PermissionUpdated` events         |
+| `Budget.isSupported`, `request`                              | ERC-7715                     | none: the wallet's `wallet_requestExecutionPermissions`                                    |
+| `Budget.spend`                                               | ERC-7710, ERC-20             | `redeemDelegations` on the wallet's delegation manager, with a `transfer`                  |
 | `Claim.make`                                                 | None, the adapter's own      | `counterfactualRegister` on the adapter                                                    |
 
 ## License

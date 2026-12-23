@@ -31,6 +31,7 @@ import {
   usdcAbi,
   wrappedName
 } from "./agentContracts.ts"
+import { delegationAbi, delegationContracts } from "./delegation.ts"
 
 const { contracts } = Deployments.ethereum
 // Where the captured transfers send the NFTs. Any account with none gives the same slots.
@@ -236,6 +237,11 @@ export class CaptureSource extends Devnet.make("awakened-capture-source").add({
           args: [toHex(packetToBytes(`agent.${ensV2Name.name}`))]
         }),
         ...[ensName, ensV2Name].flatMap(ensWrites),
+        ...(["paused", "getDomainHash"] as const).map((functionName) => ({
+          label: `delegation ${functionName}`,
+          to: delegationContracts.manager,
+          data: encodeFunctionData({ abi: delegationAbi, functionName })
+        })),
         {
           label: "usdc balanceOf",
           to: usdc,
@@ -254,8 +260,14 @@ export class CaptureSource extends Devnet.make("awakened-capture-source").add({
         }
       ]
     },
-    // Making an account never calls its implementation, so nothing above copies its code.
-    reads: ({ client }) => getCode(client, { address: contracts.accountImplementation }),
+    // Nothing above calls these, so nothing copies their code: making an account never calls its implementation, and only a
+    // budget a holder signed gets to MetaMask's contracts.
+    reads: ({ client }) =>
+      Promise.all(
+        [contracts.accountImplementation, ...Object.values(delegationContracts)].map((address) =>
+          getCode(client, { address })
+        )
+      ),
     contracts: {
       identityRegistry: { address: contracts.identityRegistry, abi: agentAbi },
       adapter: { address: contracts.adapter, abi: agentAbi },

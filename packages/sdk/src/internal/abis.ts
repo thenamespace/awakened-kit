@@ -77,6 +77,12 @@ export const entryPointAbi = parseAbi([
   "event UserOperationEvent(bytes32 indexed userOpHash, address indexed sender, address indexed paymaster, uint256 nonce, bool success, uint256 actualGasCost, uint256 actualGasUsed)"
 ])
 
+// What spends an ERC-7710 permission.
+/** @internal */
+export const delegationManagerAbi = parseAbi([
+  "function redeemDelegations(bytes[] permissionContexts, bytes32[] modes, bytes[] executionCallDatas)"
+])
+
 // How tokens of every standard move. ERC-20 shares the first two with ERC-721.
 /** @internal */
 export const tokenTransferAbi = parseAbi([

@@ -197,6 +197,26 @@ export class WalletBatchUnsupported extends Data.TaggedError("WalletBatchUnsuppo
 }
 
 /**
+ * The wallet cannot give an address a budget on this chain (ERC-7715).
+ *
+ * **Details**
+ *
+ * Code `PERMISSIONS_NOT_SUPPORTED`. Retrying fails the same way.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class PermissionsNotSupported extends Data.TaggedError("PermissionsNotSupported")<AwakenedError.ReasonFields> {
+  readonly code = "PERMISSIONS_NOT_SUPPORTED"
+  readonly isRetryable: boolean = false
+  readonly hint: string = "Ask `Budget.isSupported` first. MetaMask 13.23 and later has it, for its smart accounts."
+  override get message(): string {
+    return internal.withDetail("The wallet cannot give a budget on this chain", this.detail)
+  }
+}
+
+/**
  * The reason behind a `WalletError`.
  *
  * @stability unstable
@@ -212,6 +232,7 @@ export type Reason =
   | InsufficientTokenBalance
   | InsufficientAllowance
   | WalletBatchUnsupported
+  | PermissionsNotSupported
 
 /**
  * The wallet could not sign or pay for the call. Connect a wallet, switch its chain, fund it, or ask the user again.

@@ -12,6 +12,7 @@ import type * as IndexerError from "../../IndexerError.ts"
 import type * as Reviews from "../../Reviews.ts"
 import { attestationAbi } from "../abis.ts"
 import { fromRead, type ReadError } from "../errors/fromViem.ts"
+import { requireAddress } from "../errors/invalidArgument.ts"
 import { bindingHash } from "../identity/bindingHash.ts"
 import { type BoundAgent, findAgent } from "../identity/find.ts"
 import { callIndexer } from "../indexer/call.ts"
@@ -203,6 +204,7 @@ const read = Effect.fnUntraced(function*(
 ): Effect.fn.Return<Reviews.Listed, Reviews.list.ErrorType> {
   const context = yield* nftContext(awakened, options.nft, { operation })
   const { author, type } = options
+  yield* requireAddress("author", author, context.reader.context)
   const [token, agent] = yield* Effect.all([readToken(context), findAgent(context, options.agentId)], {
     concurrency: "unbounded"
   })
@@ -214,7 +216,12 @@ const read = Effect.fnUntraced(function*(
       && (author === undefined || isAddressEqual(review.author, author))
   )
   const related = isRelated
-    ? yield* relate(context, { token, agent, statements: live })
+    ? yield* relate(context, {
+      token,
+      agent,
+      statements: live,
+      blocksOf: (reviews) => Effect.succeed(Arr.map(reviews, ({ blockNumber }) => blockNumber))
+    })
     : { statements: Arr.map(live, (review) => ({ ...review, relation: null })), isComplete: true }
 
   return {

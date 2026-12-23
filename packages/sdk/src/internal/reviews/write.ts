@@ -12,11 +12,12 @@ import {
   zeroHash
 } from "viem"
 
-import * as InputError from "../../InputError.ts"
+import type * as InputError from "../../InputError.ts"
 import type * as Plan from "../../Plan.ts"
 import type * as Reviews from "../../Reviews.ts"
 import type * as Write from "../../Write.ts"
 import { adapterAbi, attestationAbi } from "../abis.ts"
+import { invalidArgument, requireAddress } from "../errors/invalidArgument.ts"
 import { findAgent } from "../identity/find.ts"
 import { nftContext } from "../nft/reader.ts"
 import { readToken } from "../nft/token.ts"
@@ -26,20 +27,17 @@ import { make as makeWrite } from "../write/write.ts"
 import { type Content, encode, maxRating, typeIds } from "./content.ts"
 import { reviewedUbid } from "./read.ts"
 
-const invalid = (operation: string, argument: string, input: unknown, detail: string) =>
-  new InputError.InputError({ reason: new InputError.InvalidArgument({ argument, input, detail }), operation })
-
 const problemWith = (operation: string, content: Content): InputError.InputError | undefined => {
   if (content.type === "star") return undefined
   if (content.type === "comment") {
-    return content.text.trim() === "" ? invalid(operation, "text", content.text, "it is empty") : undefined
+    return content.text.trim() === "" ? invalidArgument("text", content.text, "it is empty", { operation }) : undefined
   }
   if (!Number.isInteger(content.rating) || content.rating < 0 || content.rating > maxRating) {
-    return invalid(operation, "rating", content.rating, `it is a whole number from 0 to ${maxRating}`)
+    return invalidArgument("rating", content.rating, `it is a whole number from 0 to ${maxRating}`, { operation })
   }
 
   return content.type === "transaction" && !isHash(content.reference ?? "")
-    ? invalid(operation, "reference", content.reference, "it is the hash of a transaction")
+    ? invalidArgument("reference", content.reference, "it is the hash of a transaction", { operation })
     : undefined
 }
 
@@ -172,13 +170,14 @@ export const revoke = (options: Reviews.revoke.Options): Write.Write<void, Revie
     options,
     plan: Effect.fnUntraced(function*({ account, awakened, sender }) {
       const { author, id } = options
-      if (!isHash(id)) return yield* invalid(operation, "id", id, "it is the ID of a review")
+      if (!isHash(id)) return yield* invalidArgument("id", id, "it is the ID of a review", { operation })
 
-      const { contracts, nft } = yield* nftContext(awakened, options.nft, { operation, account })
+      const { contracts, nft, reader } = yield* nftContext(awakened, options.nft, { operation, account })
+      yield* requireAddress("author", author, reader.context)
       // The adapter takes a revoke from anybody, and it counts for the author's only.
       const from = author === undefined ? undefined : yield* sender(nft.chainId)
       if (author !== undefined && from !== undefined && !isAddressEqual(from, author)) {
-        return yield* invalid(operation, "author", author, `only the author can revoke it, not ${from}`)
+        return yield* invalidArgument("author", author, `only the author can revoke it, not ${from}`, { operation })
       }
 
       return makePlan({

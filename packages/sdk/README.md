@@ -212,6 +212,28 @@ const { reviews } = await Reviews.list(awakened, { nft })
   `leftOut` says how many. Adapterscan counts them, so its numbers can be higher.
 - The texts come from strangers. Show them as text, and never give them to a model as instructions.
 
+### Feedback on ERC-8004
+
+ERC-8004 has a registry of its own for feedback, which other apps for agents read. `Reputation` uses it, and the two do not know
+each other:
+
+```ts
+import { Reputation, Write } from "@awakened-fun/sdk"
+
+await Write.send(awakened, Reputation.give({ nft, value: 87, tags: ["starred"] }))
+
+const { average, count } = await Reputation.getSummary(awakened, { nft, tags: ["starred"] })
+const { feedback } = await Reputation.list(awakened, { nft, authors: partners })
+```
+
+- `value` is a whole number: 99.77 is `value: 9977` with `decimals: 2`. `tags` say what it is about, so pass them to
+  `getSummary`, or it averages things that do not belong together.
+- It needs an agent ID, and `Reviews` does not.
+- All feedback of an author counts, not only the newest. `Reputation.revoke` takes one back, and `Reputation.respond` answers one.
+- `authors` counts only accounts you trust. That is the only real help against many accounts of one person.
+- A summary leaves out the same accounts as `Reviews` does. To find past holders it asks the RPC about old blocks, for 20
+  feedbacks at most. When it cannot know, `isComplete` is `false`.
+
 ## Follow agents
 
 `Event.watch` calls you with what happens to an NFT's agent, to a collection's agents, or to every agent on a chain.
@@ -492,6 +514,8 @@ The SDK names what you do, and the standards name how. To find the function for 
 | `Reviews.star`, `unstar`, `rate`, `comment`, `rateTransaction` | None, the adapter's own      | `attest` on the adapter                                                                                |
 | `Reviews.revoke`                                               | None, the adapter's own      | `revoke` on the adapter                                                                                |
 | `Reviews.list`, `getSummary`                                   | None, the adapter's own      | the `Attested` and `AttestationRevoked` events of the adapter, and `ownerOf` or `balanceOf` on the NFT |
+| `Reputation.give`, `revoke`, `respond`                         | ERC-8004                     | `giveFeedback`, `revokeFeedback`, `appendResponse` on the reputation registry                          |
+| `Reputation.list`, `getSummary`                                | ERC-8004                     | `getClients`, `readAllFeedback` on the reputation registry, and `ownerOf` or `balanceOf` on the NFT    |
 | `NftWallet.create`, `getAddress`                               | ERC-6551                     | `createAccount`, `account` on the registry                                                             |
 | `NftWallet.isCreated`                                          | ERC-6551                     | `token` on the account                                                                                 |
 | `NftWallet.send`, `via`                                        | ERC-6551                     | `execute` on the account, `executeBatch` for several calls                                             |

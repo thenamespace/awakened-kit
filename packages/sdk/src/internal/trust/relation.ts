@@ -21,8 +21,6 @@ import type { Reader } from "../rpc/reader.ts"
  */
 export interface Statement {
   readonly author: Address
-  /** The block it was said in, when known. */
-  readonly blockNumber: bigint | undefined
 }
 
 /**
@@ -92,10 +90,12 @@ const holdsNow = (context: NftContext, token: Token, author: Address): Effect.Ef
  */
 export const relate = Effect.fnUntraced(function*<S extends Statement>(
   context: NftContext,
-  { agent, statements, token }: {
+  { agent, blocksOf, statements, token }: {
     readonly token: Token
     readonly agent: BoundAgent | undefined
     readonly statements: ReadonlyArray<S>
+    /** The block each of these was said in, or `undefined` when it is not known. It gets those of nobody known yet. */
+    readonly blocksOf: (statements: ReadonlyArray<S>) => Effect.Effect<ReadonlyArray<bigint | undefined>, ReadError>
   }
 ): Effect.fn.Return<Relations<S>, ReadError> {
   if (statements.length === 0) return { statements: [], isComplete: true }
@@ -105,13 +105,14 @@ export const relate = Effect.fnUntraced(function*<S extends Statement>(
   const now = yield* Effect.forEach(statements, ({ author }) => relationOf(author), { concurrency: "unbounded" })
 
   const others = Arr.filter(statements, (_, index) => now[index] === null)
+  const said = Arr.zip(others, yield* blocksOf(others))
   const blocks = Arr.take(
-    Arr.dedupe(Arr.filter(Arr.map(others, ({ blockNumber }) => blockNumber), Predicate.isNotUndefined)),
+    Arr.dedupe(Arr.filter(Arr.map(said, ([, blockNumber]) => blockNumber), Predicate.isNotUndefined)),
     maxBlocks
   )
   const before = new Map(
     yield* Effect.forEach(blocks, (blockNumber) => {
-      const authors = Arr.map(Arr.filter(others, (other) => other.blockNumber === blockNumber), ({ author }) => author)
+      const authors = Arr.flatMap(said, ([{ author }, block]) => block === blockNumber ? [author] : [])
 
       return Effect.map(
         Effect.forEach(
@@ -119,7 +120,7 @@ export const relate = Effect.fnUntraced(function*<S extends Statement>(
           (author) =>
             Effect.map(
               holds({ ...context.reader, blockNumber }, context, token, author),
-              (held): readonly [Address, boolean] => [author, held]
+              (isHolder): readonly [Address, boolean] => [author, isHolder]
             ),
           { concurrency: "unbounded" }
         ).pipe(Effect.orElseSucceed(() => [])),
@@ -127,15 +128,20 @@ export const relate = Effect.fnUntraced(function*<S extends Statement>(
       )
     }, { concurrency })
   )
-  const heldAt = ({ author, blockNumber }: Statement): boolean | undefined =>
-    blockNumber === undefined ? undefined : before.get(blockNumber)?.get(author)
+  const held = new Map(
+    Arr.map(
+      said,
+      ([statement, block]) =>
+        [statement, block === undefined ? undefined : before.get(block)?.get(statement.author)] as const
+    )
+  )
 
   return {
     statements: Arr.map(statements, (statement, index) => ({
       ...statement,
-      relation: now[index] ?? (heldAt(statement) === true ? "past_holder" : null)
+      relation: now[index] ?? (held.get(statement) === true ? "past_holder" : null)
     })),
-    isComplete: Arr.every(others, (statement) => heldAt(statement) !== undefined)
+    isComplete: Arr.every(others, (statement) => held.get(statement) !== undefined)
   }
 })
 

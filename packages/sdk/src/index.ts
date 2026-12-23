@@ -160,6 +160,12 @@ export * as PlanError from "./PlanError.ts"
  * @stability unstable
  * @since 0.1.0
  */
+export * as Reputation from "./Reputation.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
 export * as Reviews from "./Reviews.ts"
 
 /**

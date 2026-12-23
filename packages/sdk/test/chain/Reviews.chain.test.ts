@@ -3,31 +3,17 @@ import { Awakened, Identity, NftWallet, Payments, Reviews, Write } from "@awaken
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"
-import { createWalletClient, encodeFunctionData, type Hex, http, parseAbi, zeroHash } from "viem"
+import { encodeFunctionData, type Hex, parseAbi, zeroHash } from "viem"
 
 import { moreTokenIds, newestAgentId, nft as ape, wrappedName } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { holdNft, nodeBehind, other, sent, spender, withWallet } from "./clients.test-utils.ts"
+import { holdNft, nodeBehind, other, sent, spender, withPeople, withWallet } from "./clients.test-utils.ts"
 
 const nft = { chainId: 1, ...ape } as const
 const reference = "0x81857ade3fe8c82429a4a1a4aab4c904939d3d625760a96be453c726e888c21f"
 
 const code = <A, R>(effect: Effect.Effect<A, AwakenedError.AwakenedError, R>) =>
   Effect.map(Effect.flip(effect), (error) => error.code)
-
-// Clients of three people. The first is the test's account, and nobody holds the NFT until the test gives it to one.
-const withPeople = Effect.gen(function*() {
-  const setup = yield* withWallet()
-  const { ethereum, options } = setup
-  const layerOf = (account: typeof other) =>
-    Awakened.layer({
-      ...options,
-      wallet: createWalletClient({ account, chain: ethereum.chain, transport: http(ethereum.rpcUrl) })
-    })
-  yield* ethereum.setBalance({ address: other.address, value: 10n ** 18n })
-
-  return { ...setup, otherLayer: layerOf(other), thirdLayer: layerOf(ethereum.accounts[5]!) }
-})
 
 // An attestation as anybody can write it, without the SDK's rules.
 const attest = (ubid: Hex, ...attestations: ReadonlyArray<readonly [type: number, data: Hex]>) =>

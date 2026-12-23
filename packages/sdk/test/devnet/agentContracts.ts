@@ -177,3 +177,31 @@ export const usdcAbi = parseAbi([
   "function balanceOf(address account) view returns (uint256)",
   "function transferWithAuthorization(address from, address to, uint256 value, uint256 validAfter, uint256 validBefore, bytes32 nonce, bytes signature)"
 ])
+
+/**
+ * What a test or the capture does in ERC-8004's reputation registry without the SDK.
+ *
+ * @internal
+ */
+export const reputationAbi = parseAbi([
+  "function giveFeedback(uint256 agentId, int128 value, uint8 valueDecimals, string tag1, string tag2, string endpoint, string feedbackURI, bytes32 feedbackHash)",
+  "function getClients(uint256 agentId) view returns (address[])",
+  "function getResponseCount(uint256 agentId, address clientAddress, uint64 feedbackIndex, address[] responders) view returns (uint64 count)"
+])
+
+/**
+ * ERC-8004's validation registry on Ethereum. It reads the identity registry of the testnets, so the tests change that.
+ *
+ * @internal
+ */
+export const validationRegistry = "0x8004Cb1BF31DAf7788923b405b754f57acEB4272"
+
+/**
+ * What the tests ask of the validation registry without the SDK.
+ *
+ * @internal
+ */
+export const validationAbi = parseAbi([
+  "function getIdentityRegistry() view returns (address)",
+  "function validationRequest(address validatorAddress, uint256 agentId, string requestURI, bytes32 requestHash)"
+])

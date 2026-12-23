@@ -26,9 +26,12 @@ import {
   moreTokenIds,
   nft,
   punk,
+  reputationAbi,
   twiceRegisteredName,
   usdc,
   usdcAbi,
+  validationAbi,
+  validationRegistry,
   wrappedName
 } from "./agentContracts.ts"
 import { delegationAbi, delegationContracts } from "./delegation.ts"
@@ -242,6 +245,26 @@ export class CaptureSource extends Devnet.make("awakened-capture-source").add({
           to: delegationContracts.manager,
           data: encodeFunctionData({ abi: delegationAbi, functionName })
         })),
+        {
+          label: "reputation getClients",
+          to: contracts.reputationRegistry,
+          data: encodeFunctionData({ abi: reputationAbi, functionName: "getClients", args: [agentId] })
+        },
+        {
+          label: "reputation giveFeedback",
+          from: receiver,
+          to: contracts.reputationRegistry,
+          data: encodeFunctionData({
+            abi: reputationAbi,
+            functionName: "giveFeedback",
+            args: [agentId, 87n, 0, "starred", "", "", "", zeroHash]
+          })
+        },
+        {
+          label: "validation getIdentityRegistry",
+          to: validationRegistry,
+          data: encodeFunctionData({ abi: validationAbi, functionName: "getIdentityRegistry" })
+        },
         {
           label: "usdc balanceOf",
           to: usdc,

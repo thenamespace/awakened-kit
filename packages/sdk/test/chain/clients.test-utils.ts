@@ -14,7 +14,8 @@ import {
   hashMessage,
   hashTypedData,
   type Hex,
-  http
+  http,
+  type LocalAccount
 } from "viem"
 import { privateKeyToAccount } from "viem/accounts"
 
@@ -146,6 +147,24 @@ export const withWallet = Effect.fnUntraced(function*(
   const layer = Awakened.layer({ ...setup.options, wallet: wallet.client, storage: Plan.memoryStorage(), ...client })
 
   return { ...setup, wallet, layer }
+})
+
+/**
+ * `withWallet`, and the clients of two more people: `other` and one of the devnet's accounts.
+ *
+ * @internal
+ */
+export const withPeople = Effect.gen(function*() {
+  const setup = yield* withWallet()
+  const { ethereum, options } = setup
+  const layerOf = (account: LocalAccount) =>
+    Awakened.layer({
+      ...options,
+      wallet: createWalletClient({ account, chain: ethereum.chain, transport: http(ethereum.rpcUrl) })
+    })
+  yield* ethereum.setBalance({ address: other.address, value: 10n ** 18n })
+
+  return { ...setup, otherLayer: layerOf(other), thirdLayer: layerOf(ethereum.accounts[5]!) }
 })
 
 /**

@@ -1,3 +1,4 @@
+import * as Effect from "effect/Effect"
 import * as Result from "effect/Result"
 import type { BlockTag } from "viem"
 
@@ -59,6 +60,21 @@ export const on = (reader: Reader, chainId: number): Result.Result<Reader, Confi
       blockTag: "latest",
       context: { ...reader.context, chainId }
     })
+  )
+
+/**
+ * Reads on a chain that may have none of the agent contracts.
+ *
+ * @internal
+ */
+export const readerOn = (
+  awakened: Awakened.Awakened,
+  chainId: number,
+  context: AwakenedError.Context
+): Effect.Effect<Reader, ConfigError.ConfigError> =>
+  Effect.fromResult(
+    Result.flatMap(make(awakened, {}, context), (main) =>
+      chainId === main.chainId ? Result.succeed(main) : on(main, chainId))
   )
 
 /**

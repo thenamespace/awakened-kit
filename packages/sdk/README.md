@@ -582,6 +582,37 @@ const { value: tool } = await Write.send(
 - `Tools.get` reads somebody's tool and makes the four checks of the standard. It rejects for a tool that fails one.
 - **A manifest is a stranger's text.** Do not let a model take it for instructions.
 
+## Work for money in escrow
+
+`@awakened-fun/sdk/Jobs` hires an agent, or lets one be hired (ERC-8183). The client pays into a contract, and an evaluator
+decides whether the provider gets the money:
+
+```ts
+import { NftWallet, Write } from "@awakened-fun/sdk"
+import * as Jobs from "@awakened-fun/sdk/Jobs"
+
+const price = { token: usdc, amount: 25_000_000n }
+
+// The client.
+const { value: { jobId } } = await Write.send(
+  awakened,
+  Jobs.create({ contract, description: "Draw a banner", evaluator, expires, provider: agentWallet })
+)
+// The provider, as the agent.
+await Write.send(awakened, Jobs.setPrice({ contract, jobId, price }), { via: NftWallet.via({ nft }) })
+// The client pays, in one approval with the token's `approve` when the wallet can batch.
+await Write.send(awakened, Jobs.fund({ contract, jobId, price }))
+// The provider hands in the hash of the work, and the evaluator releases the money.
+await Write.send(awakened, Jobs.submit({ contract, jobId, deliverable }), { via: NftWallet.via({ nft }) })
+await Write.send(awakened, Jobs.complete({ contract, jobId }))
+```
+
+- `fund` pays the price you pass and no other: it fails with `PriceChanged` when the provider changed it.
+- `Jobs.reject` gives the client the money back. So does `Jobs.refund` when the time is over, one hour later when work was handed
+  in.
+- **You choose the contract, and it holds the money.** Its admin can change its code, pause it and take what is in it. The SDK
+  knows the contract of ERC-8183's authors (`erc-8183/base-contracts`) and names no address, because there is no official one.
+
 ## Send writes
 
 A write does nothing until you send it. Send several together, and they share one transaction when the wallet can do
@@ -718,6 +749,10 @@ The SDK names what you do, and the standards name how. To find the function for 
 | `Tools.publish`, `update`, `remove`                            | ERC-8257                     | `registerTool`, `updateToolMetadata`, `deregisterTool` on the tool registry                            |
 | `Tools.setAccess`                                              | ERC-8257                     | `setAccessPredicate` on the tool registry, and `setCollections` on OpenSea's `ERC721OwnerPredicate`    |
 | `Tools.get`, `canUse`                                          | ERC-8257                     | `getToolConfig`, `tryHasAccess` on the tool registry                                                   |
+| `Jobs.create`, `setProvider`, `setPrice`                       | ERC-8183                     | `createJob`, `setProvider`, `setBudget` on the job contract you name                                   |
+| `Jobs.fund`                                                    | ERC-8183                     | `approve` on the token, then `fund`                                                                    |
+| `Jobs.submit`, `complete`, `reject`, `refund`                  | ERC-8183                     | `submit`, `complete`, `reject`, `claimRefund`                                                          |
+| `Jobs.get`                                                     | ERC-8183                     | `getJob`                                                                                               |
 | `Claim.make`                                                   | None, the adapter's own      | `counterfactualRegister` on the adapter                                                                |
 
 ## License

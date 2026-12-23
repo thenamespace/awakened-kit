@@ -13,7 +13,7 @@ import { authorizationAbi } from "../abis.ts"
 import { invalidArgument, requireAddress } from "../errors/invalidArgument.ts"
 import { nftContext } from "../nft/reader.ts"
 import { readContract } from "../rpc/readContract.ts"
-import { make, on, type Reader } from "../rpc/reader.ts"
+import { type Reader, readerOn } from "../rpc/reader.ts"
 import { type Choice, choose } from "./choose.ts"
 import { readPaymentRequired, toHeader } from "./message.ts"
 import { accountPayer, nftWalletPayer, type Payer } from "./payer.ts"
@@ -32,18 +32,6 @@ const authorizationTypes = {
     { name: "nonce", type: "bytes32" }
   ]
 } as const
-
-/**
- * Reads on a chain that may have none of the agent contracts.
- *
- * @internal
- */
-export const readerOn = (awakened: Awakened.Awakened, chainId: number, context: AwakenedError.Context) =>
-  Effect.fromResult(make(awakened, {}, context)).pipe(
-    Effect.flatMap((main): Effect.Effect<Reader, ConfigError.ConfigError> =>
-      chainId === main.chainId ? Effect.succeed(main) : Effect.fromResult(on(main, chainId))
-    )
-  )
 
 /**
  * Checks an amount of a token that the option `argument` has.

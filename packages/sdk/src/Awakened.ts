@@ -12,6 +12,7 @@ import type { Account, Address, BlockTag, Chain, Client as ViemBaseClient, EIP11
 
 import type * as ConfigError from "./ConfigError.ts"
 import type * as Deployments from "./Deployments.ts"
+import type * as Indexer from "./Indexer.ts"
 import * as internal from "./internal/awakened/awakened.ts"
 import { version as packageVersion } from "./internal/version.ts"
 import type * as Plan from "./Plan.ts"
@@ -144,6 +145,13 @@ export declare namespace Awakened {
      * @default Plan.memoryStorage()
      */
     readonly storage?: Plan.Storage | undefined
+    /**
+     * Where the SDK looks up an NFT's agent, such as `AdapterScan.make()`. No contract answers "which agent does this
+     * NFT have", so without one the SDK reads the adapter's whole event history, which many public RPCs refuse.
+     *
+     * @default none
+     */
+    readonly indexer?: Indexer.Indexer | undefined
   }
 
   /**
@@ -158,6 +166,7 @@ export declare namespace Awakened {
     readonly blockTag: BlockTag
     readonly simulate: boolean
     readonly storage: Plan.Storage
+    readonly indexer: Indexer.Indexer | undefined
   }
 
   /**
@@ -417,8 +426,8 @@ export declare namespace viemClient {
 }
 
 /**
- * A key that changes when what a read's answer depends on changes: the main chain and the signer's account. Two clients
- * with equal keys answer reads alike.
+ * A key that changes when what a read's answer depends on changes: the main chain, the signer's account and the indexer.
+ * Two clients with equal keys answer reads alike.
  *
  * **When to use**
  *
@@ -427,7 +436,8 @@ export declare namespace viemClient {
  *
  * **Details**
  *
- * - The key is `<chainId>:<account>`: the account lowercase, and empty when the client has none.
+ * - The key is `<chainId>:<account>:<indexer>`: the account lowercase, and the indexer's `key`. Each is empty when the
+ *   client has none.
  * - It reads the account on each call. With a wallet getter, the account is the one of the wallet the getter returned
  *   last, so it follows a wallet that switches accounts from the next write on.
  *
@@ -439,8 +449,8 @@ export declare namespace viemClient {
  *
  * const account = "0x225f137127d9067788314bc7fcc1f36746a3c3B5"
  *
- * Awakened.cacheKey(Awakened.make({ chain: mainnet })) // => "1:"
- * Awakened.cacheKey(Awakened.make({ chain: mainnet, account })) // => "1:0x225f137127d9067788314bc7fcc1f36746a3c3b5"
+ * Awakened.cacheKey(Awakened.make({ chain: mainnet })) // => "1::"
+ * Awakened.cacheKey(Awakened.make({ chain: mainnet, account })) // => "1:0x225f137127d9067788314bc7fcc1f36746a3c3b5:"
  * ```
  *
  * @stability unstable

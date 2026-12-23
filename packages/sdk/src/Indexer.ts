@@ -1,0 +1,295 @@
+/**
+ * Where the SDK looks up which agents an NFT has. No contract answers that, so an indexer that read the chain's events
+ * does.
+ *
+ * **Details**
+ *
+ * - `AdapterScan.make()` is the ready one. `make` and `fromPromise` wrap an API of your own.
+ * - The SDK never trusts an indexer alone. It confirms every agent it names on the chain, and reads the agents
+ *   registered since the indexer last looked itself.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+import type * as Effect from "effect/Effect"
+import type * as Inspectable from "effect/Inspectable"
+import type * as Pipeable from "effect/Pipeable"
+
+import type * as Awakened from "./Awakened.ts"
+import type * as AwakenedError from "./AwakenedError.ts"
+import type * as Deployments from "./Deployments.ts"
+import * as adapters from "./internal/indexer/adapter.ts"
+import { callIndexer } from "./internal/indexer/call.ts"
+import * as internal from "./internal/indexer/indexer.ts"
+import { run } from "./internal/run.ts"
+import type * as Nft from "./Nft.ts"
+
+const TypeId = "~@awakened/sdk/Indexer" as const
+
+/**
+ * An indexer the client looks agents up with: pass it as `indexer` to `Awakened.make`.
+ *
+ * **Details**
+ *
+ * An immutable value. Make one with `AdapterScan.make`, `Indexer.make` or `Indexer.fromPromise`.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface Indexer extends Pipeable.Pipeable, Inspectable.Inspectable {
+  readonly [TypeId]: typeof TypeId
+  /** The adapter's id, which its errors name. */
+  readonly id: string
+  /**
+   * The adapter and where it reads from, such as `adapterscan:default`. Two indexers with the same key answer alike,
+   * so caches can share their answers.
+   */
+  readonly key: string
+}
+
+/**
+ * The agents an indexer has seen for one NFT.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface IndexedAgents {
+  /** The IDs of the agents bound to the NFT, in any order. Empty when the indexer has seen none. */
+  readonly agentIds: ReadonlyArray<bigint>
+  /**
+   * The highest agent ID the indexer has read on the chain, of any NFT, or `null` when it has read none. Agent IDs
+   * count up, so the SDK checks every ID above it itself. Read it before `agentIds`: a value that is too low only
+   * costs reads, and one that is too high can hide an agent.
+   */
+  readonly newestAgentId: bigint | null
+}
+
+/**
+ * Types of `Indexer.Indexer`: its methods, their queries and answers, and the adapters `make` and `fromPromise` take.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace Indexer {
+  /**
+   * The query of each method, as adapters receive it.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Queries {
+    readonly getAgents: { readonly nft: Nft.Nft }
+  }
+
+  /**
+   * The answer of each method.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Answers {
+    readonly getAgents: IndexedAgents
+  }
+
+  /**
+   * The name of an indexer method.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export type Method = keyof Answers
+
+  /**
+   * What an adapter knows about the call besides its query.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Context {
+    /** The chain the query is about. */
+    readonly chainId: number
+    /** The contracts the client uses on that chain. */
+    readonly deployment: Deployments.Deployment
+  }
+
+  /**
+   * An adapter whose methods return Effects, for `Indexer.make`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export type Adapter =
+    & {
+      /** Names the indexer in its errors. */
+      readonly id: string
+      /** What sets this indexer apart from others with the same id (see `Indexer.key`); the id when unset. */
+      readonly key?: string | undefined
+    }
+    & {
+      readonly [M in Method]?: (
+        query: Queries[M],
+        context: Context
+      ) => Effect.Effect<Answers[M], AwakenedError.AwakenedError>
+    }
+
+  /**
+   * An adapter whose methods return Promises, for `Indexer.fromPromise`. `signal` aborts when the read is cancelled.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export type PromiseAdapter =
+    & {
+      /** Names the indexer in its errors. */
+      readonly id: string
+      /** What sets this indexer apart from others with the same id (see `Indexer.key`); the id when unset. */
+      readonly key?: string | undefined
+    }
+    & {
+      readonly [M in Method]?: (
+        query: Queries[M],
+        context: Context & { readonly signal: AbortSignal }
+      ) => Promise<Answers[M]>
+    }
+}
+
+/**
+ * Checks whether a value is an indexer.
+ *
+ * @stability unstable
+ * @category guards
+ * @since 0.1.0
+ */
+export const isIndexer: (u: unknown) => u is Indexer = internal.isIndexer
+
+/**
+ * Makes an indexer from Effect functions: an API of your own, or a cache in front of another indexer.
+ *
+ * **Details**
+ *
+ * An answer of another shape fails with `IndexerError` (`IndexerResponseInvalid`), so it never reads as "no agent".
+ *
+ * **Example** (An indexer that knows one agent)
+ *
+ * ```ts import.meta.vitest
+ * import { Indexer } from "@awakened/sdk"
+ * import { Effect } from "effect"
+ *
+ * const indexer = Indexer.make({
+ *   id: "fixed",
+ *   getAgents: () => Effect.succeed({ agentIds: [57013n], newestAgentId: 58258n })
+ * })
+ *
+ * indexer.key // => "fixed"
+ * ```
+ *
+ * @see fromPromise
+ * @stability unstable
+ * @category constructors
+ * @since 0.1.0
+ */
+export const make: (adapter: Indexer.Adapter) => Indexer = adapters.make
+
+/**
+ * Makes an indexer from Promise functions, as `Indexer.make` does from Effect functions.
+ *
+ * **Details**
+ *
+ * - Each method receives the query and `{ chainId, deployment, signal }`; `signal` aborts when the read is cancelled.
+ * - A rejection with an Awakened error keeps it. Any other rejection fails with `IndexerError`
+ *   (`IndexerUnavailable`), its `cause` the rejection.
+ *
+ * **Example** (An in-house API)
+ *
+ * ```ts
+ * import { Indexer } from "@awakened/sdk"
+ *
+ * const inHouse = Indexer.fromPromise({
+ *   id: "in-house",
+ *   getAgents: async ({ nft }, { signal }) => {
+ *     const newestAgentId = await api.newestAgentId(nft.chainId, { signal })
+ *
+ *     return { agentIds: await api.agentIds(nft, { signal }), newestAgentId }
+ *   }
+ * })
+ * ```
+ *
+ * @see make
+ * @stability unstable
+ * @category constructors
+ * @since 0.1.0
+ */
+export const fromPromise: (adapter: Indexer.PromiseAdapter) => Indexer = adapters.fromPromise
+
+/**
+ * Types of `Indexer.getAgents`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace getAgents {
+  /**
+   * What `Indexer.getAgents` reads.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Parameters {
+    readonly nft: Nft.Nft
+  }
+
+  /**
+   * Options for `Indexer.getAgents`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Options extends Parameters {
+    /** Aborts the read: it rejects with `signal.reason` and stops its requests. */
+    readonly signal?: AbortSignal | undefined
+  }
+}
+
+/**
+ * Asks the client's indexer which agents an NFT has, and returns its answer as it is.
+ *
+ * **When to use**
+ *
+ * Use to look at an indexer's answer. `Identity.get` and `Agent.get` give an answer that is confirmed on the chain.
+ *
+ * **Details**
+ *
+ * - Rejects with `ConfigError` (`IndexerNotConfigured`) for a client without an indexer.
+ * - Rejects with `IndexerError` when the indexer cannot answer.
+ *
+ * **Example** (Reading what Adapterscan knows)
+ *
+ * ```ts
+ * import { AdapterScan, Awakened, Indexer } from "@awakened/sdk"
+ * import { mainnet } from "viem/chains"
+ *
+ * const awakened = Awakened.make({ chain: mainnet, indexer: AdapterScan.make() })
+ * const nft = { chainId: 1, address: "0x06012c8cf97BEaD5deAe237070F9587f8E7A266d", tokenId: 92044n } as const
+ *
+ * const { agentIds } = await Indexer.getAgents(awakened, { nft })
+ * ```
+ *
+ * @stability unstable
+ * @category reading
+ * @since 0.1.0
+ */
+export const getAgents = (awakened: Awakened.Awakened, options: getAgents.Options): Promise<IndexedAgents> =>
+  run(
+    callIndexer(awakened, "getAgents", { nft: options.nft }, options.nft.chainId, { operation: "Indexer.getAgents" }),
+    options
+  )

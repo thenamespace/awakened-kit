@@ -10,6 +10,12 @@
  * @stability unstable
  * @since 0.1.0
  */
+export * as AdapterScan from "./AdapterScan.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
 export * as Awakened from "./Awakened.ts"
 
 /**
@@ -35,6 +41,18 @@ export * as ConfigError from "./ConfigError.ts"
  * @since 0.1.0
  */
 export * as Deployments from "./Deployments.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
+export * as Indexer from "./Indexer.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
+export * as IndexerError from "./IndexerError.ts"
 
 /**
  * @stability unstable

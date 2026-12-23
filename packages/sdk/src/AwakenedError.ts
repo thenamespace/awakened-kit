@@ -15,6 +15,7 @@ import type { Address } from "viem"
 
 import type { ChainError } from "./ChainError.ts"
 import type { ConfigError } from "./ConfigError.ts"
+import type { IndexerError } from "./IndexerError.ts"
 import type { InputError } from "./InputError.ts"
 import * as internal from "./internal/errors/awakenedError.ts"
 import type { PlanError } from "./PlanError.ts"
@@ -49,6 +50,7 @@ export const TypeId: "~@awakened/sdk/AwakenedError" = internal.TypeId
 export type AwakenedError =
   | ChainError
   | ConfigError
+  | IndexerError
   | InputError
   | PlanError
   | WalletError

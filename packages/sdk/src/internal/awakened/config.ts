@@ -20,6 +20,7 @@ export const resolve = (options: Awakened.Awakened.Options): Awakened.Awakened.C
     }),
     blockTag: options.blockTag ?? "latest",
     storage: options.storage ?? memoryStorage(),
-    simulate: options.simulate ?? true
+    simulate: options.simulate ?? true,
+    indexer: options.indexer
   })
 }

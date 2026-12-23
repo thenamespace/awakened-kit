@@ -63,7 +63,7 @@ DevnetTest.layer(Local, { isolate: true })("Wagmi.fromConfig on two chains", (it
       const second = PromiseAwakened.cacheKey(awakened)
       yield* send(2n)
 
-      assert.deepStrictEqual([first, second], [`1:${alice.toLowerCase()}`, `1:${bob.toLowerCase()}`])
+      assert.deepStrictEqual([first, second], [`1:${alice.toLowerCase()}:`, `1:${bob.toLowerCase()}:`])
       assert.deepStrictEqual([yield* allowance(alice), yield* allowance(bob)], [1n, 2n])
     }))
 

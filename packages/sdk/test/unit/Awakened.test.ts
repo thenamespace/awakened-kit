@@ -41,10 +41,10 @@ describe("Awakened", () => {
   it("keys a client by its chain and lowercase account", () => {
     const account = "0xAbCdEf0123456789aBCdEf0123456789AbcDEF01"
 
-    assert.strictEqual(Awakened.cacheKey(Awakened.make({ chain: mainnet })), "1:")
+    assert.strictEqual(Awakened.cacheKey(Awakened.make({ chain: mainnet })), "1::")
     assert.strictEqual(
       Awakened.cacheKey(Awakened.make({ chain: base, account })),
-      "8453:0xabcdef0123456789abcdef0123456789abcdef01"
+      "8453:0xabcdef0123456789abcdef0123456789abcdef01:"
     )
   })
 
@@ -64,9 +64,9 @@ describe("Awakened", () => {
       current = walletOf("0x00000000000000000000000000000000000000bb")
       yield* send
 
-      assert.strictEqual(before, "1:")
-      assert.strictEqual(first, "1:0x00000000000000000000000000000000000000aa")
-      assert.strictEqual(Awakened.cacheKey(awakened), "1:0x00000000000000000000000000000000000000bb")
+      assert.strictEqual(before, "1::")
+      assert.strictEqual(first, "1:0x00000000000000000000000000000000000000aa:")
+      assert.strictEqual(Awakened.cacheKey(awakened), "1:0x00000000000000000000000000000000000000bb:")
     }))
 
   it.effect.each(

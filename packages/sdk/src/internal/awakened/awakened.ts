@@ -207,13 +207,31 @@ export const clientOf = (
 }
 
 /**
- * A key that changes when the client's chain or signer does: `<chainId>:<account>`, the account lowercase and empty
- * without one.
+ * The contracts on a chain, or `ConfigError` (`UnknownChain`) when the client knows none.
+ *
+ * @internal
+ */
+export const deploymentOf = (
+  awakened: Awakened.Awakened,
+  chainId: number
+): Result.Result<Deployments.Deployment, ConfigError.ConfigError> => {
+  const deployment = awakened.deployments[chainId]
+
+  return deployment === undefined
+    ? Result.fail(new ConfigError.ConfigError({ reason: new ConfigError.UnknownChain({ chainId }), chainId }))
+    : Result.succeed(deployment)
+}
+
+/**
+ * A key that changes when the client's chain, signer or indexer does: `<chainId>:<account>:<indexer>`, the account
+ * lowercase, and each empty without one.
  *
  * @internal
  */
 export const cacheKey = (awakened: Awakened.Awakened): string => {
   const account = stateOf(awakened).currentAccount()
 
-  return `${awakened.chain.id}:${account === undefined ? "" : Str.toLowerCase(account)}`
+  return `${awakened.chain.id}:${account === undefined ? "" : Str.toLowerCase(account)}:${
+    awakened.config.indexer?.key ?? ""
+  }`
 }

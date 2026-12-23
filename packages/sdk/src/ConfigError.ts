@@ -152,6 +152,26 @@ export class InvalidOption extends Data.TaggedError("InvalidOption")<
 }
 
 /**
+ * A read that only an indexer can answer was called on a client made without `indexer`.
+ *
+ * **Details**
+ *
+ * Code `INDEXER_NOT_CONFIGURED`. Retrying fails the same way.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class IndexerNotConfigured extends Data.TaggedError("IndexerNotConfigured")<AwakenedError.ReasonFields> {
+  readonly code = "INDEXER_NOT_CONFIGURED"
+  readonly isRetryable: boolean = false
+  readonly hint: string = "Pass `indexer` to `Awakened.make`, such as `AdapterScan.make()`."
+  override get message(): string {
+    return internal.withDetail("The client has no indexer", this.detail)
+  }
+}
+
+/**
  * The reason behind a `ConfigError`.
  *
  * @stability unstable
@@ -165,6 +185,7 @@ export type Reason =
   | ContractNotDeployed
   | UnsupportedOnDeployment
   | InvalidOption
+  | IndexerNotConfigured
 
 /**
  * The client's setup cannot serve the call. Fix the options passed to `Awakened.make`; retrying does not help.

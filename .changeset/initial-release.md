@@ -10,4 +10,6 @@ Initial release.
 - `Agent.verify` checks that an agent's ID, file, wallet, name and payment address belong together.
 - `Agent.find` and `Agent.findAll` search agents by holder, collection, words or ID. `AdapterScan` is the ready indexer,
   and `Indexer` makes one of your own.
+- `Event.get` and `Event.watch` report what happens to agents: a registration, a new file, payment address, value or
+  holder.
 - `@awakened/sdk/effect` has the same functions as effects, each with its exact errors and a span.

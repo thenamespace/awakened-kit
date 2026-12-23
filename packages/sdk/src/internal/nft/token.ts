@@ -35,7 +35,14 @@ const interfaceIds = [["erc721", "0x80ac58cd"], ["erc1155", "0xd9b67a26"], ["erc
  */
 export const delegateRights = keccak256(stringToBytes("adapter8004.manage"))
 
-const standardOf = Effect.fnUntraced(function*({ nft: { address }, reader }: NftContext) {
+/**
+ * The standard the contract says it has (ERC-165), or `undefined` when it says nothing.
+ *
+ * @internal
+ */
+export const standardOf = Effect.fnUntraced(function*(
+  { nft: { address }, reader }: NftContext
+): Effect.fn.Return<Nft.Standard | undefined, ReadError> {
   // One request each, not one for all: an old contract burns all the gas of a call it does not know.
   for (const [standard, interfaceId] of interfaceIds) {
     const parameters = { address, abi: nftAbi, functionName: "supportsInterface", args: [interfaceId] } as const

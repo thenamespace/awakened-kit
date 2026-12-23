@@ -46,3 +46,22 @@ export const run = <A, E>(effect: Effect.Effect<A, E>, options?: RunOptions): Pr
  * @internal
  */
 export const iterate = <A, E>(stream: Stream.Stream<A, E>): AsyncIterable<A> => Stream.toAsyncIterable(stream)
+
+/**
+ * Runs a stream in the background, calling `onItem` with each element, and returns the function that stops it. A
+ * failure ends the stream and goes to `onError`, as `run` would reject with it; stopping it calls neither.
+ *
+ * @internal
+ */
+export const subscribe = <A, E>(
+  stream: Stream.Stream<A, E>,
+  options: { readonly onItem: (item: A) => void; readonly onError: (error: unknown) => void }
+): () => void => {
+  const interrupt = Effect.runCallback(Stream.runForEach(stream, (item) => Effect.sync(() => options.onItem(item))), {
+    onExit: (exit) => {
+      if (Exit.isFailure(exit) && !Cause.hasInterruptsOnly(exit.cause)) options.onError(failureOf(exit.cause))
+    }
+  })
+
+  return () => interrupt()
+}

@@ -70,6 +70,12 @@ export * as Deployments from "./Deployments.ts"
  * @stability unstable
  * @since 0.1.0
  */
+export * as Event from "./Event.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
 export * as Identity from "./Identity.ts"
 
 /**

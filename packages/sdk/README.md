@@ -188,6 +188,42 @@ const warnings = verification?.checks.filter(({ outcome }) => outcome === "warni
 - A valid agent can have warnings. After a sale, `"payments.address"` warns that the money still goes to the seller.
 - If your app shows a name from its issuer, pass it as `name`. If somebody gave you an agent ID, pass it as `agentId`.
 
+## Follow agents
+
+`Event.watch` calls you with what happens to an NFT's agent, to a collection's agents, or to every agent on a chain.
+`Event.get` reads what already happened:
+
+```ts
+import { Event } from "@awakened/sdk"
+
+const unwatch = Event.watch(awakened, {
+  nft,
+  onEvents: (events) => {
+    for (const event of events) {
+      if (event.type === "holder_changed") console.log("sold to", event.args.to)
+      if (event.type === "file_changed") console.log("new file", event.args.newURI)
+    }
+  },
+  onError: (error) => console.error(error.message)
+})
+
+const awakenings = await Event.get(awakened, { chainId: 1, fromBlock: 26_690_000n, types: ["registered"] })
+```
+
+| `type`             | `event`, the contract's own name       | Emitted by  |
+| ------------------ | -------------------------------------- | ----------- |
+| `registered`       | `AgentBound`                           | The adapter |
+| `file_changed`     | `AgentURISet`                          | The adapter |
+| `payments_changed` | `AgentWalletSet` or `AgentWalletUnset` | The adapter |
+| `metadata_changed` | `MetadataSet`                          | The adapter |
+| `holder_changed`   | `Transfer`                             | The NFT     |
+
+- An event counts once 2 blocks follow it. `confirmations` changes that.
+- A failed poll goes to `onError`, and the next one reads the same blocks again. To go on after a restart, store the last
+  `blockNumber` and pass the one after it as `fromBlock`.
+- Transfers come for an NFT and for a collection, not for a whole chain.
+- Both read logs from your RPC. Public ones limit that, so use your own for long ranges.
+
 ## Send writes
 
 A write does nothing until you send it. Send several together, and they share one transaction when the wallet can do
@@ -256,6 +292,8 @@ Each function fails with exactly the errors it can have. A read never fails with
 
 - `Agent.getMany` answers with a `Result` for each NFT, where the Promise API has `{ agent, error }`.
 - `Agent.findAll` is a `Stream`, where the Promise API has an async iterable.
+- `Event.watch` is a `Stream` of single events, and a failed poll ends it. Start it again with `fromBlock`, so that
+  no event is lost.
 - An issuer is made of effects. Its own error type stays: `Name.issue` with a `Name.Issuer<ApiDown>` can fail with
   `ApiDown`.
 
@@ -284,6 +322,7 @@ The SDK names what you do, and the standards name how. To find the function for 
 | `Identity.get`                   | ERC-8217, ERC-8004           | `bindingOf` and `tokenURI` on the adapter                                           |
 | `Agent.find`                     | ERC-8217, ERC-721            | `bindingOf` and `tokenURI` on the adapter, `ownerOf` on the NFT                     |
 | `Agent.verify`                   | ERC-8217, ERC-6551, ENSIP-25 | `bindingOf`, `tokenURI` and `getAgentWallet` on the adapter, `token` on the account |
+| `Event.get`, `watch`             | ERC-8217, ERC-8004, ERC-721  | the events of the adapter, and `Transfer` on the NFT                                |
 | `AgentFile.get`                  | ERC-8004                     | `tokenURI` on the adapter                                                           |
 | `Payments.set`, `clear`, `get`   | ERC-8004                     | `setAgentWallet`, `unsetAgentWallet`, `getAgentWallet` on the adapter               |
 | `Metadata.set`, `get`            | ERC-8004                     | `setMetadataBatch`, `getMetadata` on the adapter                                    |

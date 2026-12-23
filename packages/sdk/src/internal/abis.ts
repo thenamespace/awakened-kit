@@ -17,7 +17,11 @@ export const adapterAbi = parseAbi([
   "function getMetadata(uint256 agentId, string metadataKey) view returns (bytes)",
   "function setMetadataBatch(uint256 agentId, MetadataEntry[] metadata)",
   "function isController(uint256 agentId, address account) view returns (bool)",
-  "event AgentBound(uint256 indexed agentId, uint8 indexed standard, address indexed boundAddress, uint256 tokenId, address registeredBy)"
+  "event AgentBound(uint256 indexed agentId, uint8 indexed standard, address indexed boundAddress, uint256 tokenId, address registeredBy)",
+  "event AgentURISet(uint256 indexed agentId, string newURI, address indexed updatedBy)",
+  "event AgentWalletSet(uint256 indexed agentId, address indexed newWallet, address indexed updatedBy)",
+  "event AgentWalletUnset(uint256 indexed agentId, address indexed updatedBy)",
+  "event MetadataSet(uint256 indexed agentId, string metadataKey, bytes metadataValue, address indexed updatedBy)"
 ])
 
 /** @internal */
@@ -30,6 +34,15 @@ export const nftAbi = parseAbi([
   // One signature in ERC-1155 and ERC-6909.
   "function balanceOf(address account, uint256 id) view returns (uint256)"
 ])
+
+/** @internal */
+export const transferAbi = parseAbi([
+  "event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)"
+])
+
+// CryptoKitties is older than ERC-721 and indexes nothing. The event has the same topic.
+/** @internal */
+export const oldTransferAbi = parseAbi(["event Transfer(address from, address to, uint256 tokenId)"])
 
 /** @internal */
 export const delegateRegistryAbi = parseAbi([

@@ -1,6 +1,7 @@
 # Pull requests, pushes to main, the merge queue and manual runs. Each job runs one stage of
-# `pnpm check`, so a failure names the stage; tests also run on the oldest supported Node. The jobs
-# start together: none waits for another, so the run takes as long as its slowest job.
+# `pnpm check`, so a failure names the stage; tests also run on the oldest supported Node. `Chain` is
+# the one stage `pnpm check` leaves out, because it needs anvil. The jobs start together: none waits
+# for another, so the run takes as long as its slowest job.
 name: CI
 
 on:
@@ -12,6 +13,10 @@ on:
 
 permissions:
   contents: read
+
+env:
+  # The first anvil release devnet supports; the captured chain state was written by it.
+  FOUNDRY_VERSION: v1.10.1
 
 concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
@@ -61,6 +66,7 @@ jobs:
         with:
           cache: pnpm
       - run: pnpm typecheck:tsc
+      - run: pnpm api-parity
       - run: pnpm test:types
 
   build:
@@ -81,6 +87,7 @@ jobs:
           cache: pnpm
       - run: pnpm build
       - run: pnpm check:dist
+      - run: pnpm bundle-size
       - run: pnpm pack:check
 
   test:
@@ -107,6 +114,33 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: pnpm test
       - run: pnpm test:docs
+
+  # The real contracts on local chains, from the state committed in packages/sdk/test/devnet: no RPC, no secret.
+  chain:
+    name: Chain (Node ${{ matrix.node || 'from .node-version' }})
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.user.login != 'github-actions[bot]' ||
+      github.event.pull_request.head.repo.full_name != github.repository ||
+      github.head_ref != 'changeset-release/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["", "22.19.0"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: ${{ env.FOUNDRY_VERSION }}
+      - uses: ./.github/actions/setup
+        with:
+          cache: pnpm
+          node-version: ${{ matrix.node }}
+      - run: pnpm test:chain
 
   zizmor:
     name: Workflow audit

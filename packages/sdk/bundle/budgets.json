@@ -1,0 +1,39 @@
+{
+  "Awakened.make": {
+    "source": "import { Awakened } from \"@awakened/sdk\"\nexport const make = Awakened.make",
+    "bytes": 22300
+  },
+  "Awakened.fromViem": {
+    "source": "import { Awakened } from \"@awakened/sdk\"\nexport const make = Awakened.fromViem",
+    "bytes": 22600
+  },
+  "Wagmi.fromConfig": {
+    "source": "import * as Wagmi from \"@awakened/sdk/Wagmi\"\nexport const make = Wagmi.fromConfig",
+    "bytes": 23800
+  },
+  "Effect Awakened.layer": {
+    "source": "import { Awakened } from \"@awakened/sdk/effect\"\nexport const layer = Awakened.layer",
+    "bytes": 23900
+  },
+  "Nft.make": {
+    "source": "import { Nft } from \"@awakened/sdk\"\nexport const nft = Nft.make",
+    "bytes": 6900
+  },
+  "Write.send": {
+    "source": "import { Write } from \"@awakened/sdk\"\nexport const send = Write.send",
+    "bytes": 51400
+  },
+  "A client and every write function": {
+    "source": "import { Awakened, Write } from \"@awakened/sdk\"\nexport const make = Awakened.make\nexport const write = Write",
+    "bytes": 56600
+  },
+  "The whole package without wagmi": {
+    "source": "export * from \"@awakened/sdk\"",
+    "bytes": 61300,
+    "forbidden": [
+      "wagmi",
+      "wagmi/actions",
+      "@wagmi/core"
+    ]
+  }
+}

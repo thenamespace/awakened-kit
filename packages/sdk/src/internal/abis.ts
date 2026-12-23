@@ -53,6 +53,10 @@ export const validationAbi = parseAbi([
   "function validationResponse(bytes32 requestHash, uint8 response, string responseURI, bytes32 responseHash, string tag)"
 ])
 
+// ERC-8126.
+/** @internal */
+export const riskAbi = parseAbi(["function getLatestRiskScore(uint256 agentId) view returns (uint8)"])
+
 /** @internal */
 export const identityRegistryAbi = parseAbi(["function register() returns (uint256 agentId)"])
 

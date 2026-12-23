@@ -253,6 +253,20 @@ await Write.send(validator, Validation.respond({ registry, requestHash, score: 1
 - **The holder of an NFT cannot ask for a validation**, so there is no function for it. The registry takes a request from the owner
   of the agent ID only, and that is the ERC-8217 adapter, which cannot ask.
 
+### Risk scores
+
+ERC-8126 is a standard for providers that score how risky an agent is. Pass the contract of one you trust:
+
+```ts
+import { getScore } from "@awakened-fun/sdk/Risk"
+
+const score = await getScore(awakened, { nft, provider })
+if (score?.tier === "high" || score?.tier === "critical") warn()
+```
+
+**0 is the safest and 100 the worst**, the other way round than a rating. `null` means that the provider has no score, not that
+there is no risk. The standard is new, so `Risk` has an import of its own.
+
 ## Follow agents
 
 `Event.watch` calls you with what happens to an NFT's agent, to a collection's agents, or to every agent on a chain.
@@ -537,6 +551,7 @@ The SDK names what you do, and the standards name how. To find the function for 
 | `Reputation.list`, `getSummary`                                | ERC-8004                     | `getClients`, `readAllFeedback` on the reputation registry, and `ownerOf` or `balanceOf` on the NFT    |
 | `Validation.list`, `get`, `getSummary`                         | ERC-8004                     | `getAgentValidations`, `getValidationStatus`, `getSummary` on a validation registry                    |
 | `Validation.respond`                                           | ERC-8004                     | `validationResponse` on a validation registry                                                          |
+| `Risk.getScore`                                                | ERC-8126                     | `getLatestRiskScore` on the provider's contract                                                        |
 | `NftWallet.create`, `getAddress`                               | ERC-6551                     | `createAccount`, `account` on the registry                                                             |
 | `NftWallet.isCreated`                                          | ERC-6551                     | `token` on the account                                                                                 |
 | `NftWallet.send`, `via`                                        | ERC-6551                     | `execute` on the account, `executeBatch` for several calls                                             |

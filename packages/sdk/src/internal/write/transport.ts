@@ -39,7 +39,7 @@ export interface Transport {
   readonly safe?: { readonly account: Safe; readonly timeout: number } | undefined
 }
 
-const tryRpc = <A>(transport: Transport, f: () => Promise<A>, extra?: AwakenedError.Context) =>
+const tryRpc = <A>(transport: Transport, f: (signal: AbortSignal) => Promise<A>, extra?: AwakenedError.Context) =>
   Effect.tryPromise({ try: f, catch: (error) => fromViem(error, { ...transport.context, ...extra }) })
 
 /**
@@ -82,9 +82,11 @@ export const receiptsOf = Effect.fnUntraced(function*(
   const receipts: Array<TransactionReceipt> = []
   for (const hash of hashes) {
     let replacedBy: ReplacementReason | undefined
-    const receipt = yield* tryRpc(transport, () =>
+    const receipt = yield* tryRpc(transport, (signal) =>
       waitForTransactionReceipt(transport.client, {
         hash,
+        // viem polls on its own until the receipt is there: an interrupted write has to stop it.
+        signal,
         confirmations: Math.max(1, confirmations),
         onReplaced: (replacement) => {
           replacedBy = replacement.reason

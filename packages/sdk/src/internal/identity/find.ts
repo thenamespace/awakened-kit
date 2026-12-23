@@ -13,7 +13,7 @@ import { fromViem } from "../errors/fromViem.ts"
 import { makeScanner, scanLogs } from "../event/scan.ts"
 import { callIndexer } from "../indexer/call.ts"
 import type { NftContext } from "../nft/reader.ts"
-import { call, readContractOrUndefined } from "../rpc/readContract.ts"
+import { call, readContract, readContractOrUndefined } from "../rpc/readContract.ts"
 
 // Registering mints an ERC-721 token, so the simulation runs from an address that has no code to refuse it.
 const simulator: Address = "0x000000000000000000000000000000000000dEaD"
@@ -192,3 +192,31 @@ export const findAgent = Effect.fnUntraced(function*(
     ...context.reader.context
   }))
 })
+
+/**
+ * `findAgent` for a call that needs one: it fails with `NotRegistered` when the NFT has none.
+ *
+ * @internal
+ */
+export const requireAgent = Effect.fnUntraced(function*(
+  context: NftContext,
+  given: bigint | undefined
+): Effect.fn.Return<BoundAgent, AwakenedError.AwakenedError> {
+  const agent = yield* findAgent(context, given)
+
+  return agent ?? (yield* new AgentError.AgentError({
+    reason: new AgentError.NotRegistered({}),
+    ...context.reader.context
+  }))
+})
+
+/**
+ * Where the agent's file is.
+ *
+ * @internal
+ */
+export const readFileUrl = (
+  { contracts, reader }: NftContext,
+  agentId: bigint
+): Effect.Effect<string, AwakenedError.AwakenedError> =>
+  readContract(reader, { address: contracts.adapter, abi: adapterAbi, functionName: "tokenURI", args: [agentId] })

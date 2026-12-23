@@ -88,6 +88,18 @@ export * as InteropAddress from "./InteropAddress.ts"
  * @stability unstable
  * @since 0.1.0
  */
+export * as Name from "./Name.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
+export * as NameError from "./NameError.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
 export * as Nft from "./Nft.ts"
 
 /**

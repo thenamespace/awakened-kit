@@ -6,10 +6,8 @@ import * as AgentError from "../../AgentError.ts"
 import type * as AgentFile from "../../AgentFile.ts"
 import type * as Awakened from "../../Awakened.ts"
 import type * as AwakenedError from "../../AwakenedError.ts"
-import { adapterAbi } from "../abis.ts"
-import { findAgent } from "../identity/find.ts"
+import { findAgent, readFileUrl } from "../identity/find.ts"
 import { nftContext } from "../nft/reader.ts"
-import { readContract } from "../rpc/readContract.ts"
 import { parse } from "./agentFile.ts"
 
 // Files in use are below 10 KB. The limits keep a hostile one from filling memory or holding a page.
@@ -126,16 +124,10 @@ export const get = Effect.fnUntraced(function*(
   options: AgentFile.get.Parameters
 ): Effect.fn.Return<AgentFile.AgentFile | null, AwakenedError.AwakenedError> {
   const context = yield* Effect.fromResult(nftContext(awakened, options.nft, { operation: "AgentFile.get" }))
-  const { contracts, reader } = context
   const agent = yield* findAgent(context, options.agentId)
   if (agent === undefined) return null
 
-  const fileUrl = yield* readContract(reader, {
-    address: contracts.adapter,
-    abi: adapterAbi,
-    functionName: "tokenURI",
-    args: [agent.agentId]
-  })
+  const fileUrl = yield* readFileUrl(context, agent.agentId)
 
-  return fileUrl.trim() === "" ? null : yield* loadFile(awakened, fileUrl, reader.context)
+  return fileUrl.trim() === "" ? null : yield* loadFile(awakened, fileUrl, context.reader.context)
 })

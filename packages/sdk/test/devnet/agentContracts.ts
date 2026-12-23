@@ -62,6 +62,28 @@ export const twiceRegisteredName = {
 export const punk = { address: "0xb47e3cd837dDF8e4c57F05d70Ab865de6e193BBB", tokenId: 1n } as const
 
 /**
+ * An ENS name in ENSv1's registry, whose resolver takes records from its owner.
+ *
+ * @internal
+ */
+export const ensName = {
+  name: "fox.eth",
+  owner: "0x56609a8e0601B9aFAbC90923bF20DF0523993cA6",
+  resolver: "0x4976fb03C32e5B8cfe2b6cCB31c09Ba78EBaBa41"
+} as const
+
+/**
+ * An ENS name in ENSv2, with a resolver of its own.
+ *
+ * @internal
+ */
+export const ensV2Name = {
+  name: "nick.eth",
+  owner: "0xb8c2C29ee19D8307cb7255e1Cd9CbDE883A267d5",
+  resolver: "0xF4f1007EA430848F2fAd60e405A54Fc100fEc341"
+} as const
+
+/**
  * The newest agent on Ethereum when the chain was captured.
  *
  * @internal
@@ -102,6 +124,33 @@ export const agentAbi = parseAbi([
   "function delegateERC721(address to, address contract_, uint256 tokenId, bytes32 rights, bool enable) returns (bytes32)",
   "function checkDelegateForERC721(address to, address from, address contract_, uint256 tokenId, bytes32 rights) view returns (bool)",
   "event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)"
+])
+
+/**
+ * ENS's contracts: the Universal Resolver, ENSv1's registry, and the resolvers of both versions.
+ *
+ * @internal
+ */
+export const ensAbi = parseAbi([
+  "function findResolver(bytes name) view returns (address resolver, bytes32 node, uint256 offset)",
+  "function resolveWithGateways(bytes name, bytes data, string[] gateways) view returns (bytes result, address resolver)",
+  "function resolver(bytes32 node) view returns (address)",
+  "function text(bytes32 node, string key) view returns (string)",
+  "function addr(bytes32 node, uint256 coinType) view returns (bytes)",
+  "function supportsInterface(bytes4 interfaceId) view returns (bool)",
+  "function multicall(bytes[] data) returns (bytes[] results)",
+  "function setText(bytes32 node, string key, string value)",
+  "function setAddr(bytes32 node, uint256 coinType, bytes value)"
+])
+
+/**
+ * What an ENSv2 resolver takes: the name written out, not its hash.
+ *
+ * @internal
+ */
+export const ensV2Abi = parseAbi([
+  "function setText(bytes name, string key, string value)",
+  "function setAddress(bytes name, uint256 coinType, bytes value)"
 ])
 
 /**

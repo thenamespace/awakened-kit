@@ -19,6 +19,7 @@ import type { ConfigError } from "./ConfigError.ts"
 import type { IndexerError } from "./IndexerError.ts"
 import type { InputError } from "./InputError.ts"
 import * as internal from "./internal/errors/awakenedError.ts"
+import type { NameError } from "./NameError.ts"
 import type { PlanError } from "./PlanError.ts"
 import type { WalletError } from "./WalletError.ts"
 
@@ -54,6 +55,7 @@ export type AwakenedError =
   | ConfigError
   | IndexerError
   | InputError
+  | NameError
   | PlanError
   | WalletError
 

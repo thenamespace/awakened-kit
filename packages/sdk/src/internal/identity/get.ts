@@ -4,11 +4,9 @@ import * as Effect from "effect/Effect"
 import type * as Awakened from "../../Awakened.ts"
 import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as Identity from "../../Identity.ts"
-import { adapterAbi } from "../abis.ts"
 import { type NftContext, nftContext } from "../nft/reader.ts"
-import { readContract } from "../rpc/readContract.ts"
 import { bindingHash } from "./bindingHash.ts"
-import { findAgents } from "./find.ts"
+import { findAgents, readFileUrl } from "./find.ts"
 
 /**
  * The identity of an NFT's agent, or `null` without one.
@@ -18,22 +16,15 @@ import { findAgents } from "./find.ts"
 export const readIdentity = Effect.fnUntraced(function*(
   context: NftContext
 ): Effect.fn.Return<Identity.Identity | null, AwakenedError.AwakenedError> {
-  const { contracts, reader } = context
   const [agent, ...others] = yield* findAgents(context)
   if (agent === undefined) return null
 
   const { agentId, standard } = agent
-  const fileUrl = yield* readContract(reader, {
-    address: contracts.adapter,
-    abi: adapterAbi,
-    functionName: "tokenURI",
-    args: [agentId]
-  })
 
   return {
     agentId,
     ubid: bindingHash(context, standard),
-    fileUrl,
+    fileUrl: yield* readFileUrl(context, agentId),
     otherAgentIds: Arr.map(others, (other) => other.agentId)
   }
 })

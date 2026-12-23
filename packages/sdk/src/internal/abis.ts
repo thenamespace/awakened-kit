@@ -42,3 +42,20 @@ export const accountRegistryAbi = parseAbi([
 export const accountAbi = parseAbi([
   "function token() view returns (uint256 chainId, address tokenContract, uint256 tokenId)"
 ])
+
+/** @internal */
+export const ensAbi = parseAbi([
+  "function findResolver(bytes name) view returns (address resolver, bytes32 node, uint256 offset)",
+  "function resolver(bytes32 node) view returns (address)",
+  "function supportsInterface(bytes4 interfaceId) view returns (bool)",
+  "function multicall(bytes[] data) returns (bytes[] results)",
+  "function setText(bytes32 node, string key, string value)",
+  "function setAddr(bytes32 node, uint256 coinType, bytes value)"
+])
+
+// ENSv2's resolvers take the name written out, not its hash.
+/** @internal */
+export const ensV2Abi = parseAbi([
+  "function setText(bytes name, string key, string value)",
+  "function setAddress(bytes name, uint256 coinType, bytes value)"
+])

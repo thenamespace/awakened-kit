@@ -10,7 +10,7 @@ import { type NftContext, nftContext } from "../nft/reader.ts"
 import { probeContract, readContractOrUndefined } from "../rpc/readContract.ts"
 import type { Explainer } from "../write/explain.ts"
 import type { PlanContext } from "../write/write.ts"
-import { findAgent } from "./find.ts"
+import { requireAgent } from "./find.ts"
 import { registrationIn } from "./register.ts"
 
 /**
@@ -23,7 +23,24 @@ export interface PlannedAgent {
   readonly agentId: bigint
 }
 
-const notHolder = Effect.fnUntraced(function*({ nft, reader }: NftContext, sender: Address) {
+/**
+ * Fails with `NotHolder` unless `sender` may change the agent: the adapter's own answer.
+ *
+ * @internal
+ */
+export const requireController = Effect.fnUntraced(function*(
+  { contracts, nft, reader }: NftContext,
+  agentId: bigint,
+  sender: Address
+): Effect.fn.Return<void, AwakenedError.AwakenedError> {
+  const controls = yield* readContractOrUndefined(reader, {
+    address: contracts.adapter,
+    abi: adapterAbi,
+    functionName: "isController",
+    args: [agentId, sender]
+  })
+  if (controls === true) return
+
   // Only to say who does: a token with many holders names none.
   const holder = yield* probeContract(reader, {
     address: nft.address,
@@ -51,32 +68,17 @@ export const planAgent = Effect.fnUntraced(function*(
   operation: string
 ): Effect.fn.Return<PlannedAgent, AwakenedError.AwakenedError> {
   const context = yield* Effect.fromResult(nftContext(awakened, options.nft, { operation, account }))
-  const { contracts, nft, reader } = context
+  const { nft } = context
   const given = options.agentId
   // Nothing to check yet: the adapter does not know the agent, and the registration checked the sender.
   const registration = given === undefined ? registrationIn(earlier, nft) : undefined
   if (registration !== undefined) return { context, agentId: registration.value.agentId }
 
-  const agent = yield* findAgent(context, given)
-  if (agent === undefined) {
-    return yield* new AgentError.AgentError({
-      reason: new AgentError.NotRegistered({}),
-      ...reader.context
-    })
-  }
-
-  const { agentId } = agent
+  const { agentId } = yield* requireAgent(context, given)
   const from = yield* sender(nft.chainId)
-  if (from === undefined) return { context, agentId }
+  if (from !== undefined) yield* requireController(context, agentId, from)
 
-  const controls = yield* readContractOrUndefined(reader, {
-    address: contracts.adapter,
-    abi: adapterAbi,
-    functionName: "isController",
-    args: [agentId, from]
-  })
-
-  return controls === true ? { context, agentId } : yield* notHolder(context, from)
+  return { context, agentId }
 })
 
 const registerSelector = toFunctionSelector(getAbiItem({ abi: adapterAbi, name: "register" }))

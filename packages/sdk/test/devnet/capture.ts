@@ -8,13 +8,19 @@ import {
   type Hex,
   keccak256,
   toBytes,
+  toHex,
   zeroHash
 } from "viem"
 import { getCode, readContract } from "viem/actions"
+import { namehash, packetToBytes } from "viem/ens"
 
 import {
   agentAbi,
   awakenedKitty,
+  ensAbi,
+  ensName,
+  ensV2Abi,
+  ensV2Name,
   identityRegistryAbi,
   kitty,
   moreTokenIds,
@@ -35,6 +41,59 @@ const sample = (to: Address, call: Call, from?: Address): Sample => {
 
   // The capture tells samples apart by their label.
   return { label: `${call.functionName} ${keccak256(data + to.slice(2) as Hex).slice(0, 10)}`, from, to, data }
+}
+
+const ensSample = (to: Address, call: EncodeFunctionDataParameters<typeof ensAbi>, from?: Address): Sample => {
+  const data = encodeFunctionData(call)
+
+  return { label: `ens ${call.functionName} ${keccak256(data + to.slice(2) as Hex).slice(0, 10)}`, from, to, data }
+}
+
+// Reading the records of a name.
+const ensSamples = (name: string): ReadonlyArray<Sample> => {
+  const abi = ensAbi
+  const dns = toHex(packetToBytes(name))
+  const node = namehash(name)
+  const reads = [
+    encodeFunctionData({ abi, functionName: "text", args: [node, "avatar"] }),
+    encodeFunctionData({ abi, functionName: "addr", args: [node, 2147492101n] })
+  ]
+
+  return [
+    ensSample(contracts.universalResolver, { abi, functionName: "findResolver", args: [dns] }),
+    ensSample(contracts.ensRegistry, { abi, functionName: "resolver", args: [node] }),
+    ...reads.map((data) =>
+      ensSample(contracts.universalResolver, {
+        abi,
+        functionName: "resolveWithGateways",
+        args: [dns, data, ["x-batch-gateway:true"]]
+      })
+    )
+  ]
+}
+
+// The two setters differ in how they name a name: by its hash in ENSv1, and written out in ENSv2.
+const ensWrites = ({ name, owner, resolver }: typeof ensName | typeof ensV2Name): ReadonlyArray<Sample> => {
+  const abi = ensAbi
+  const dns = toHex(packetToBytes(name))
+  const node = namehash(name)
+  const isV2 = name === ensV2Name.name
+  const data = isV2
+    ? [
+      encodeFunctionData({ abi: ensV2Abi, functionName: "setText", args: [dns, "avatar", "1"] }),
+      encodeFunctionData({ abi: ensV2Abi, functionName: "setAddress", args: [dns, 2147492101n, receiver] })
+    ]
+    : [
+      encodeFunctionData({ abi, functionName: "setText", args: [node, "avatar", "1"] }),
+      encodeFunctionData({ abi, functionName: "setAddr", args: [node, 2147492101n, receiver] })
+    ]
+
+  return [
+    ensSample(resolver, { abi, functionName: "supportsInterface", args: ["0xb4436dde"] }),
+    ensSample(resolver, { abi, functionName: "multicall", args: [data] }, owner),
+    // Somebody without the right to change the records.
+    { ...ensSample(resolver, { abi, functionName: "multicall", args: [data] }, receiver), label: `ens refused ${name}` }
+  ]
 }
 
 const accountOf = (token: { readonly address: Address; readonly tokenId: bigint }) =>
@@ -166,7 +225,15 @@ export class CaptureSource extends Devnet.make("awakened-capture-source").add({
           abi,
           functionName: "checkDelegateForERC721",
           args: [receiver, holder, nft.address, nft.tokenId, helper]
-        })
+        }),
+        ...[ensName.name, ensV2Name.name, "nobody-registered-this-name.eth"].flatMap(ensSamples),
+        // A name nobody made, which the parent's resolver answers for.
+        ensSample(contracts.universalResolver, {
+          abi: ensAbi,
+          functionName: "findResolver",
+          args: [toHex(packetToBytes(`agent.${ensV2Name.name}`))]
+        }),
+        ...[ensName, ensV2Name].flatMap(ensWrites)
       ]
     },
     // Making an account never calls its implementation, so nothing above copies its code.

@@ -133,6 +133,18 @@ export const isRevert = (error: unknown): boolean =>
   || hasCode(error, 3)
 
 /**
+ * The name of the contract error a failed call reverted with, when its ABI declares it.
+ *
+ * @internal
+ */
+export const revertNameOf = (error: unknown): string | undefined =>
+  field(
+    field(named(error, "ContractFunctionRevertedError"), "data", Predicate.isObject),
+    "errorName",
+    Predicate.isString
+  )
+
+/**
  * Whether a call answered with nothing, or with data the function's ABI does not fit: no contract is there, or another
  * one than expected.
  *

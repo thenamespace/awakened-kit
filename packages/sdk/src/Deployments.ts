@@ -66,6 +66,10 @@ export interface Contracts {
   readonly entryPoint?: Address | undefined
   /** ENS's Universal Resolver, on Ethereum only. */
   readonly universalResolver?: Address | undefined
+  /** ENSv1's registry, which knows where the records of a name that has not moved to ENSv2 are written. */
+  readonly ensRegistry?: Address | undefined
+  /** The resolver ENSv2 answers with for such a name. It only reads. */
+  readonly ensV1Resolver?: Address | undefined
 }
 
 // Deployed at one address on every chain.
@@ -94,7 +98,9 @@ export const ethereum = {
     ...shared,
     adapter: "0xde152AfB7db5373F34876E1499fbD893A82dD336",
     accountImplementation: "0x42618C83822951b16CFe5029206F68F4F22fA64d",
-    universalResolver: "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe"
+    universalResolver: "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe",
+    ensRegistry: "0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e",
+    ensV1Resolver: "0x394D8EB4a4fDF599384DeAb25F31d111d755c398"
   }
 } as const satisfies Deployment
 

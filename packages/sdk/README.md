@@ -312,7 +312,7 @@ const { allowances, isComplete, nfts, operators } = await NftWallet.getExposure(
 ```
 
 It reads the wallet's whole history, so it needs an RPC that indexes logs. Behind a public one, `isComplete` is often `false`:
-what is listed is true, and there can be more.
+what is listed is true, and there can be more. It can take 30 seconds to find that out.
 
 ### Let an agent use its wallet
 

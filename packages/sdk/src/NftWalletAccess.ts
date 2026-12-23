@@ -231,6 +231,7 @@ export declare namespace getAll {
  *
  * The wallet has no list. It reads the `PermissionUpdated` events, newest first, as `NftWallet.getExposure` reads its own,
  * and then asks `permissions` for each address. `isComplete` is `false` when the RPC does not serve the whole history.
+ * It stops after about 30 seconds, which a slow public RPC can take.
  *
  * **Example** (Showing who can use the wallet)
  *

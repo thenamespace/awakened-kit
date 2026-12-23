@@ -10,6 +10,7 @@ import type { Address } from "viem"
 
 import type * as AwakenedError from "./AwakenedError.ts"
 import * as internal from "./internal/errors/awakenedError.ts"
+import type * as Nft from "./Nft.ts"
 
 const TypeId = "~@awakened/sdk/AgentError" as const
 
@@ -161,6 +162,32 @@ export class TokenNotFound
 }
 
 /**
+ * The NFT cannot have a wallet, because many people can hold it at once: it is an ERC-1155 or ERC-6909 token. Its agent
+ * works without one.
+ *
+ * **Details**
+ *
+ * Code `NO_SINGLE_OWNER`. Retrying fails the same way.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class NoSingleOwner
+  extends Data.TaggedError("NoSingleOwner")<AwakenedError.ReasonFields & { readonly standard: Nft.Standard }>
+{
+  readonly code = "NO_SINGLE_OWNER"
+  readonly isRetryable: boolean = false
+  readonly hint: string = "Leave the wallet out, and pass `to` when you set the payment address."
+  override get message(): string {
+    return internal.withDetail(
+      `An ${this.standard.toUpperCase()} token can have many holders and no wallet`,
+      this.detail
+    )
+  }
+}
+
+/**
  * The text is not an ERC-8004 agent file: it is not JSON, or a field has the wrong type.
  *
  * **Details**
@@ -196,6 +223,7 @@ export type Reason =
   | NotHolder
   | TokenNotSupported
   | TokenNotFound
+  | NoSingleOwner
   | FileInvalid
 
 /**

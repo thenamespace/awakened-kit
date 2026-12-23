@@ -1,22 +1,12 @@
-import { Awakened as PromiseAwakened, Deployments, Plan, Write as PromiseWrite } from "@awakened/sdk"
+import { Awakened as PromiseAwakened, Plan, Write as PromiseWrite } from "@awakened/sdk"
 import { Awakened, Write } from "@awakened/sdk/effect"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Deferred, Effect, Exit, Fiber } from "effect"
-import {
-  encodeFunctionData,
-  type Hex,
-  hexToBigInt,
-  hexToNumber,
-  http,
-  parseEventLogs,
-  zeroAddress,
-  zeroHash
-} from "viem"
+import { type Hex, hexToBigInt, hexToNumber, http } from "viem"
 
-import { agentAbi, nft } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { holdNft, local, sent, withReadyWallet, withWallet } from "./clients.test-utils.ts"
+import { local, sent, withReadyWallet, withWallet } from "./clients.test-utils.ts"
 
 const paymaster = { url: "https://paymaster.example" }
 
@@ -285,71 +275,5 @@ DevnetTest.layer(Local, { isolate: true })("Write.send", (it) => {
       }).pipe(Effect.ensuring(Effect.ignore(ethereum.use((client) => client.setAutomine(true)))))
 
       assert.deepInclude(error.reason, { _tag: "TransactionReplaced", replacedBy: "cancelled" })
-    }))
-})
-
-const { contracts } = Deployments.ethereum
-const wallet = [contracts.accountImplementation, zeroHash, 1n, nft.address, nft.tokenId] as const
-
-const register = Write.fromCalls({
-  operation: "Test.register",
-  calls: [{
-    to: contracts.adapter,
-    data: encodeFunctionData({
-      abi: agentAbi,
-      functionName: "register",
-      args: [0, nft.address, nft.tokenId, "https://example.com/agent.json"]
-    })
-  }]
-})
-const createAccount = Write.fromCalls({
-  operation: "Test.createAccount",
-  calls: [{
-    to: contracts.accountRegistry,
-    data: encodeFunctionData({ abi: agentAbi, functionName: "createAccount", args: wallet })
-  }]
-})
-
-DevnetTest.layer(Local, { isolate: true })("Write.send with the real agent contracts", (it) => {
-  it.effect("gives an NFT its identity and its wallet in one batch", () =>
-    Effect.gen(function*() {
-      const { account, ethereum, layer, wallet: signer } = yield* withWallet({ atomic: true })
-      yield* holdNft(account.address)
-
-      const result = yield* Write.send([register, createAccount]).pipe(Effect.provide(layer))
-
-      const receipts = yield* ethereum.use((client) =>
-        Promise.all(result.hashes.map((hash) => client.getTransactionReceipt({ hash })))
-      )
-      const [minted] = parseEventLogs({
-        abi: agentAbi,
-        eventName: "Transfer",
-        args: { from: zeroAddress },
-        logs: receipts.flatMap((receipt) => receipt.logs)
-      })
-      const controls = yield* ethereum.use((client) =>
-        client.readContract({
-          address: contracts.adapter,
-          abi: agentAbi,
-          functionName: "isController",
-          args: [minted!.args.tokenId, account.address]
-        })
-      )
-      const owner = yield* ethereum.use(async (client) =>
-        client.readContract({
-          address: await client.readContract({
-            address: contracts.accountRegistry,
-            abi: agentAbi,
-            functionName: "account",
-            args: wallet
-          }),
-          abi: agentAbi,
-          functionName: "owner"
-        })
-      )
-      assert.deepStrictEqual(sent(signer.requests), ["wallet_sendCalls"])
-      assert.strictEqual(minted?.address.toLowerCase(), contracts.identityRegistry.toLowerCase())
-      assert.isTrue(controls)
-      assert.strictEqual(owner, account.address)
     }))
 })

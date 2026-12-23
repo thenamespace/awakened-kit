@@ -28,3 +28,14 @@ export const nftAbi = parseAbi([
 export const delegateRegistryAbi = parseAbi([
   "function checkDelegateForERC721(address to, address from, address contract_, uint256 tokenId, bytes32 rights) view returns (bool)"
 ])
+
+/** @internal */
+export const accountRegistryAbi = parseAbi([
+  "function createAccount(address implementation, bytes32 salt, uint256 chainId, address tokenContract, uint256 tokenId) returns (address)",
+  "function account(address implementation, bytes32 salt, uint256 chainId, address tokenContract, uint256 tokenId) view returns (address)"
+])
+
+/** @internal */
+export const accountAbi = parseAbi([
+  "function token() view returns (uint256 chainId, address tokenContract, uint256 tokenId)"
+])

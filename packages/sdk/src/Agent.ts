@@ -1,5 +1,6 @@
 /**
- * An NFT's agent as a whole: everything about it in one call, and the search for others.
+ * An NFT's agent as a whole: everything about it in one call, whether its parts belong together, and the search for
+ * others.
  *
  * @stability unstable
  * @since 0.1.0
@@ -20,7 +21,10 @@ import type * as InputError from "./InputError.ts"
 import * as finding from "./internal/agent/find.ts"
 import * as internal from "./internal/agent/get.ts"
 import { iterate, run } from "./internal/run.ts"
+import { verify as verifyAgent } from "./internal/verification/verify.ts"
+import type * as NameError from "./NameError.ts"
 import type * as Nft from "./Nft.ts"
+import type * as Verification from "./Verification.ts"
 
 /**
  * An NFT and its agent, as far as it has one.
@@ -389,3 +393,100 @@ export const find = (awakened: Awakened.Awakened, options: find.Options): Promis
  */
 export const findAll = (awakened: Awakened.Awakened, options: find.Parameters): AsyncIterable<Found> =>
   iterate(finding.findAll(awakened, options))
+
+/**
+ * Types of `Agent.verify`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace verify {
+  /**
+   * What `Agent.verify` checks.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Parameters {
+    readonly nft: Nft.Nft
+    /**
+     * The agent somebody says is the NFT's. One that is not makes the answer `"invalid"`.
+     *
+     * @default the NFT's newest agent
+     */
+    readonly agentId?: bigint | undefined
+    /**
+     * The ENS name your app shows for the agent, such as one from its issuer.
+     *
+     * @default the name in the agent's file
+     */
+    readonly name?: string | undefined
+  }
+
+  /**
+   * Options for `Agent.verify`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Options extends Parameters {
+    /** Aborts the checks: it rejects with `signal.reason` and stops their requests. */
+    readonly signal?: AbortSignal | undefined
+  }
+
+  /**
+   * What `Agent.verify` fails with.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | AgentError.AgentError
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | IndexerError.IndexerError
+    | InputError.InputError
+    | NameError.NameError
+}
+
+/**
+ * Checks that the parts of an NFT's agent belong together: its ID, its file, its wallet, its name and its payment
+ * address. `null` when the NFT has no agent.
+ *
+ * **Details**
+ *
+ * - `verdict` is `"invalid"` only for something the chain denies, and `"unknown"` when a read that decides it failed. A
+ *   server that is down never makes an agent invalid.
+ * - It reads `bindingOf`, `tokenURI` and `getAgentWallet` on the ERC-8217 adapter, `token` on the ERC-6551 account and the
+ *   `agent-registration` record of ENSIP-25, all of the NFT's chain at one block.
+ * - It rejects when it cannot find out which agent the NFT has, as `Agent.get` does.
+ *
+ * **Gotchas**
+ *
+ * - It does not say that the agent is honest, or that the collection is the one it looks like. A copy of a famous
+ *   collection can have a valid agent: compare `nft.address` with the address you expect.
+ * - A valid agent can have warnings. Show `"payments.address"` before somebody pays: after a sale the money can still go
+ *   to the seller.
+ *
+ * **Example** (Showing a badge, and the reasons without one)
+ *
+ * ```ts
+ * import { Agent } from "@awakened/sdk"
+ *
+ * const verification = await Agent.verify(awakened, { nft })
+ * const hasBadge = verification?.verdict === "valid"
+ * const reasons = verification?.checks.filter(({ outcome }) => outcome === "failed" || outcome === "warning")
+ * ```
+ *
+ * @see Verification for each check
+ * @stability unstable
+ * @category reading
+ * @since 0.1.0
+ */
+export const verify = (
+  awakened: Awakened.Awakened,
+  options: verify.Options
+): Promise<Verification.Verification | null> => run(verifyAgent(awakened, options), options)

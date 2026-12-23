@@ -169,6 +169,25 @@ await Agent.find(awakened, { chainId: 1, agentId: 57013n })
 - Anybody can give an agent any name and picture. `nft` says which one it is.
 - An agent ID needs no indexer.
 
+## Check an agent
+
+An agent's holder writes its file, and can write anything. `Agent.verify` compares what the agent says with the chain:
+
+```ts
+const verification = await Agent.verify(awakened, { nft })
+
+if (verification?.verdict === "valid") showBadge()
+const warnings = verification?.checks.filter(({ outcome }) => outcome === "warning")
+```
+
+- `"valid"` means that the ID, the wallet and the name are this NFT's. **It does not mean that the agent is honest, or
+  that the collection is the one it looks like.** A copy of a famous collection can have a valid agent, so compare
+  `nft.address` with the address you expect.
+- `"invalid"` means that the chain denies something, such as a name that belongs to somebody else.
+- `"unknown"` means that a server or an RPC did not answer. Try again.
+- A valid agent can have warnings. After a sale, `"payments.address"` warns that the money still goes to the seller.
+- If your app shows a name from its issuer, pass it as `name`. If somebody gave you an agent ID, pass it as `agentId`.
+
 ## Send writes
 
 A write does nothing until you send it. Send several together, and they share one transaction when the wallet can do
@@ -258,22 +277,23 @@ Every call is a span named after its function, such as `Identity.get`, with the 
 
 The SDK names what you do, and the standards name how. To find the function for a contract call you know:
 
-| Function                         | Standard                | Contract function                                                     |
-| -------------------------------- | ----------------------- | --------------------------------------------------------------------- |
-| `Identity.register`              | ERC-8217, ERC-8004      | `register` on the adapter                                             |
-| `Identity.setFileUrl`            | ERC-8217, ERC-8004      | `setAgentURI` on the adapter                                          |
-| `Identity.get`                   | ERC-8217, ERC-8004      | `bindingOf` and `tokenURI` on the adapter                             |
-| `Agent.find`                     | ERC-8217, ERC-721       | `bindingOf` and `tokenURI` on the adapter, `ownerOf` on the NFT       |
-| `AgentFile.get`                  | ERC-8004                | `tokenURI` on the adapter                                             |
-| `Payments.set`, `clear`, `get`   | ERC-8004                | `setAgentWallet`, `unsetAgentWallet`, `getAgentWallet` on the adapter |
-| `Metadata.set`, `get`            | ERC-8004                | `setMetadataBatch`, `getMetadata` on the adapter                      |
-| `NftWallet.create`, `getAddress` | ERC-6551                | `createAccount`, `account` on the registry                            |
-| `NftWallet.isCreated`            | ERC-6551                | `token` on the account                                                |
-| `Delegate.allow`, `remove`       | delegate.xyz v2         | `delegateERC721` on the registry                                      |
-| `Delegate.isAllowed`             | delegate.xyz v2         | `checkDelegateForERC721` on the registry                              |
-| `Name.set`                       | ENS, ENSIP-25           | `setText` and `setAddr` on the resolver, in a `multicall`             |
-| `Name.get`                       | ENSIP-25                | the `agent-registration` text record                                  |
-| `Claim.make`                     | None, the adapter's own | `counterfactualRegister` on the adapter                               |
+| Function                         | Standard                     | Contract function                                                                   |
+| -------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------- |
+| `Identity.register`              | ERC-8217, ERC-8004           | `register` on the adapter                                                           |
+| `Identity.setFileUrl`            | ERC-8217, ERC-8004           | `setAgentURI` on the adapter                                                        |
+| `Identity.get`                   | ERC-8217, ERC-8004           | `bindingOf` and `tokenURI` on the adapter                                           |
+| `Agent.find`                     | ERC-8217, ERC-721            | `bindingOf` and `tokenURI` on the adapter, `ownerOf` on the NFT                     |
+| `Agent.verify`                   | ERC-8217, ERC-6551, ENSIP-25 | `bindingOf`, `tokenURI` and `getAgentWallet` on the adapter, `token` on the account |
+| `AgentFile.get`                  | ERC-8004                     | `tokenURI` on the adapter                                                           |
+| `Payments.set`, `clear`, `get`   | ERC-8004                     | `setAgentWallet`, `unsetAgentWallet`, `getAgentWallet` on the adapter               |
+| `Metadata.set`, `get`            | ERC-8004                     | `setMetadataBatch`, `getMetadata` on the adapter                                    |
+| `NftWallet.create`, `getAddress` | ERC-6551                     | `createAccount`, `account` on the registry                                          |
+| `NftWallet.isCreated`            | ERC-6551                     | `token` on the account                                                              |
+| `Delegate.allow`, `remove`       | delegate.xyz v2              | `delegateERC721` on the registry                                                    |
+| `Delegate.isAllowed`             | delegate.xyz v2              | `checkDelegateForERC721` on the registry                                            |
+| `Name.set`                       | ENS, ENSIP-25                | `setText` and `setAddr` on the resolver, in a `multicall`                           |
+| `Name.get`                       | ENSIP-25                     | the `agent-registration` text record                                                |
+| `Claim.make`                     | None, the adapter's own      | `counterfactualRegister` on the adapter                                             |
 
 ## License
 

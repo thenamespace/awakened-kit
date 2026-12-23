@@ -9,7 +9,12 @@ import * as AgentError from "../../AgentError.ts"
 import type * as AgentFile from "../../AgentFile.ts"
 import * as Deployments from "../../Deployments.ts"
 
-const type = "https://eips.ethereum.org/EIPS/eip-8004#registration-v1"
+/**
+ * What the `type` of an agent's file says.
+ *
+ * @internal
+ */
+export const fileType = "https://eips.ethereum.org/EIPS/eip-8004#registration-v1"
 
 // Only the fields the SDK reads, each optional: files in use leave some out, and carry many of their own.
 const Known = Schema.Struct({
@@ -49,7 +54,7 @@ export const make = (options: AgentFile.make.Options): AgentFile.AgentFile => {
   const { agent, description, ensName, image, name, services = [], supportedTrust, ...rest } = options
 
   return {
-    type,
+    type: fileType,
     name,
     description,
     image,

@@ -4,7 +4,9 @@ import * as Option from "effect/Option"
 import * as Result from "effect/Result"
 
 import type * as AgentError from "../../AgentError.ts"
+import type * as AgentFile from "../../AgentFile.ts"
 import type * as Awakened from "../../Awakened.ts"
+import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as EffectName from "../../effect/Name.ts"
 import type * as Name from "../../Name.ts"
 import type * as Nft from "../../Nft.ts"
@@ -17,8 +19,24 @@ import { askIssuer, isName } from "./issuer.ts"
 import { checkName } from "./label.ts"
 
 /**
- * The name the agent's file says it has, and whether the name says so too. A file names it as a service, and one that is
- * no ENS name counts as none.
+ * The ENS name an agent's file says it has, or `null`. A file names it as a service, and one that is no ENS name counts as
+ * none.
+ *
+ * @internal
+ */
+export const ensNameOf = Effect.fnUntraced(function*(
+  { services = [] }: AgentFile.AgentFile,
+  context: AwakenedError.Context
+): Effect.fn.Return<string | null> {
+  const service = Arr.findFirst(services, (service) => service.name.toUpperCase() === "ENS")
+
+  return Option.isNone(service)
+    ? null
+    : Result.getOrNull(yield* Effect.result(checkName(service.value.endpoint, context)))
+})
+
+/**
+ * The name the agent's file says it has, and whether the name says so too.
  *
  * @internal
  */
@@ -30,15 +48,9 @@ export const nameInFile = Effect.fnUntraced(function*(
   const { awakened, context: where } = context.reader
   if (fileUrl.trim() === "") return null
 
-  const { services = [] } = yield* loadFile(awakened, fileUrl, where)
-  const service = Arr.findFirst(services, (service) => service.name.toUpperCase() === "ENS")
-  if (Option.isNone(service)) return null
+  const name = yield* ensNameOf(yield* loadFile(awakened, fileUrl, where), where)
 
-  const name = yield* Effect.result(checkName(service.value.endpoint, where))
-
-  return Result.isFailure(name)
-    ? null
-    : { name: name.success, isConfirmed: yield* isConfirmed(context, agentId, name.success) }
+  return name === null ? null : { name, isConfirmed: yield* isConfirmed(context, agentId, name) }
 })
 
 /** @internal */

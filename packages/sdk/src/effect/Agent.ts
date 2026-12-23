@@ -1,5 +1,5 @@
 /**
- * An NFT's agent as a whole, and the search for others, with the client read from the `Awakened` service and failures in the
+ * An NFT's agent as a whole, its checks, and the search for others, with the client read from the `Awakened` service and failures in the
  * error channel.
  *
  * @stability unstable
@@ -12,6 +12,8 @@ import * as Stream from "effect/Stream"
 import type * as Root from "../Agent.ts"
 import * as finding from "../internal/agent/find.ts"
 import * as internal from "../internal/agent/get.ts"
+import { verify as verifyAgent } from "../internal/verification/verify.ts"
+import type * as Verification from "../Verification.ts"
 import { Awakened } from "./Awakened.ts"
 
 /**
@@ -144,3 +146,32 @@ export const find = (options: Root.find.Parameters): Effect.Effect<Root.Page, fi
  */
 export const findAll = (options: Root.find.Parameters): Stream.Stream<Root.Found, find.ErrorType, Awakened> =>
   Stream.unwrap(Effect.map(Awakened, (awakened) => finding.findAll(awakened, options)))
+
+/**
+ * Types of `Agent.verify`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace verify {
+  /**
+   * What `Agent.verify` fails with; see `Agent.verify.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.verify.ErrorType
+}
+
+/**
+ * Checks that the parts of an NFT's agent belong together; see `Agent.verify` in the Promise API.
+ *
+ * @stability unstable
+ * @category reading
+ * @since 0.1.0
+ */
+export const verify = (
+  options: Root.verify.Parameters
+): Effect.Effect<Verification.Verification | null, verify.ErrorType, Awakened> =>
+  Effect.flatMap(Awakened, (awakened) => verifyAgent(awakened, options))

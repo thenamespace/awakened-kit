@@ -2,7 +2,6 @@ import * as Arr from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Order from "effect/Order"
 import { type Address, decodeEventLog, encodeEventTopics, encodeFunctionData, isAddressEqual, isHex } from "viem"
-import { getBlockNumber } from "viem/actions"
 
 import * as AgentError from "../../AgentError.ts"
 import * as ConfigError from "../../ConfigError.ts"
@@ -12,6 +11,7 @@ import { fromRead, type ReadError } from "../errors/fromViem.ts"
 import { makeScanner, scanLogs } from "../event/scan.ts"
 import { callIndexer } from "../indexer/call.ts"
 import type { NftContext } from "../nft/reader.ts"
+import { latestBlock } from "../rpc/block.ts"
 import { call, readContract, readContractOrUndefined } from "../rpc/readContract.ts"
 
 // Registering mints an ERC-721 token, so the simulation runs from an address that has no code to refuse it.
@@ -113,10 +113,7 @@ const fromIndexer = Effect.fnUntraced(function*(context: NftContext) {
 
 // Every agent the adapter bound to a token of the NFT's contract. Only the contract is indexed in the event.
 const fromLogs = Effect.fnUntraced(function*({ contracts, nft, reader }: NftContext) {
-  const toBlock = yield* Effect.tryPromise({
-    try: () => getBlockNumber(reader.client),
-    catch: (cause) => fromRead(cause, { ...reader.context, functionName: "eth_blockNumber" })
-  })
+  const toBlock = reader.blockNumber ?? (yield* latestBlock(reader))
   const { startBlock = BigInt(0) } = reader.awakened.deployments[nft.chainId] ?? {}
   const topics = encodeEventTopics({
     abi: adapterAbi,

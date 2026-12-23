@@ -34,7 +34,7 @@ export const ensContext = (
   Result.gen(function*() {
     const chainId = contracts.universalResolver === undefined ? 1 : nft.chainId
     const deployment = yield* deploymentOf(reader.awakened, chainId)
-    const ens = yield* on(reader, chainId)
+    const ens = chainId === reader.chainId ? reader : yield* on(reader, chainId)
     const { universalResolver } = deployment.contracts
     if (universalResolver === undefined) {
       return yield* Result.fail(

@@ -3,6 +3,7 @@ import { type Address, zeroHash } from "viem"
 
 import * as AgentError from "../../AgentError.ts"
 import type * as Awakened from "../../Awakened.ts"
+import type * as Nft from "../../Nft.ts"
 import type * as NftWallet from "../../NftWallet.ts"
 import { accountAbi, accountRegistryAbi } from "../abis.ts"
 import type { ReadError } from "../errors/fromViem.ts"
@@ -41,15 +42,26 @@ export const walletAddress = (
   })
 
 /**
+ * The NFT the account at `address` says it belongs to, or `undefined` when no account is there.
+ *
+ * @internal
+ */
+export const readAccountToken = (
+  { reader }: NftContext,
+  address: Address
+): Effect.Effect<Nft.Nft | undefined, ReadError> =>
+  Effect.map(
+    probeContract(reader, { address, abi: accountAbi, functionName: "token" }),
+    (token) => token === undefined ? undefined : { chainId: Number(token[0]), address: token[1], tokenId: token[2] }
+  )
+
+/**
  * Whether the wallet exists. It answers `token()` when it does, so this shares a multicall with other reads.
  *
  * @internal
  */
-export const isWalletCreated = (
-  { reader }: NftContext,
-  address: Address
-): Effect.Effect<boolean, ReadError> =>
-  Effect.map(probeContract(reader, { address, abi: accountAbi, functionName: "token" }), (token) => token !== undefined)
+export const isWalletCreated = (context: NftContext, address: Address): Effect.Effect<boolean, ReadError> =>
+  Effect.map(readAccountToken(context, address), (token) => token !== undefined)
 
 /**
  * Fails with `NoSingleOwner` for a token many people can hold: its wallet would answer to nobody.

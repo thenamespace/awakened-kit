@@ -1,6 +1,7 @@
 import * as Arr from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Predicate from "effect/Predicate"
+import { isHex } from "viem"
 
 import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as Indexer from "../../Indexer.ts"
@@ -15,8 +16,13 @@ const isIndexedAgents = (u: unknown): u is Indexer.IndexedAgents =>
   Predicate.hasProperty(u, "agentIds") && Arr.isArray(u.agentIds) && Arr.every(u.agentIds, Predicate.isBigInt)
   && Predicate.hasProperty(u, "newestAgentId") && (u.newestAgentId === null || Predicate.isBigInt(u.newestAgentId))
 
+const isIndexedClaim = (u: unknown): u is Indexer.IndexedClaim =>
+  Predicate.hasProperty(u, "ubid") && isHex(u.ubid) && Predicate.hasProperty(u, "fileUrl")
+  && Predicate.isString(u.fileUrl)
+
 const checks: Readonly<Record<Indexer.Indexer.Method, (answer: unknown) => boolean>> = {
-  getAgents: isIndexedAgents
+  getAgents: isIndexedAgents,
+  getClaim: (answer) => answer === null || isIndexedClaim(answer)
 }
 
 const build = (

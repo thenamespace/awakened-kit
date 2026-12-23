@@ -14,6 +14,7 @@
 import type * as Effect from "effect/Effect"
 import type * as Inspectable from "effect/Inspectable"
 import type * as Pipeable from "effect/Pipeable"
+import type { Hex } from "viem"
 
 import type * as Awakened from "./Awakened.ts"
 import type * as AwakenedError from "./AwakenedError.ts"
@@ -67,6 +68,20 @@ export interface IndexedAgents {
 }
 
 /**
+ * An identity somebody claimed for an NFT without registering it (see `@awakened/sdk/Claim`).
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface IndexedClaim {
+  /** The hash that names the NFT's agent (ERC-8217). */
+  readonly ubid: Hex
+  /** Where the agent's file is. Whoever held the NFT chose it. */
+  readonly fileUrl: string
+}
+
+/**
  * Types of `Indexer.Indexer`: its methods, their queries and answers, and the adapters `make` and `fromPromise` take.
  *
  * @stability unstable
@@ -82,6 +97,7 @@ export declare namespace Indexer {
    */
   export interface Queries {
     readonly getAgents: { readonly nft: Nft.Nft }
+    readonly getClaim: { readonly nft: Nft.Nft }
   }
 
   /**
@@ -93,6 +109,8 @@ export declare namespace Indexer {
    */
   export interface Answers {
     readonly getAgents: IndexedAgents
+    /** `null` when nobody claimed the NFT. */
+    readonly getClaim: IndexedClaim | null
   }
 
   /**

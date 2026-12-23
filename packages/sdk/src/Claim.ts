@@ -1,0 +1,142 @@
+/**
+ * An identity that is only claimed: the adapter emits an event for the NFT and registers nothing, so it costs less gas.
+ * Kept out of the barrel, because most apps want `Identity.register`: import `@awakened/sdk/Claim`.
+ *
+ * **Details**
+ *
+ * - A claim has no agent ID and is not in the ERC-8004 registry. `Identity.get` and `Agent.get` still find no agent, and
+ *   it can have no payment address, metadata or confirmed name.
+ * - Only an indexer sees it, because contracts cannot read events.
+ * - ERC-8217 does not define claims. They are the adapter's own.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+import type { Hex } from "viem"
+
+import type * as Awakened from "./Awakened.ts"
+import type * as AwakenedError from "./AwakenedError.ts"
+import type * as Indexer from "./Indexer.ts"
+import * as reads from "./internal/claim/get.ts"
+import * as internal from "./internal/claim/make.ts"
+import { run } from "./internal/run.ts"
+import type * as Nft from "./Nft.ts"
+import type * as Write from "./Write.ts"
+
+/**
+ * A claimed identity.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type Claim = Indexer.IndexedClaim
+
+/**
+ * What `Claim.make` returns.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface Claimed {
+  /** The hash that names the NFT's agent (ERC-8217). It stays the same when the agent is registered later. */
+  readonly ubid: Hex
+}
+
+/**
+ * Types of `Claim.make`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace make {
+  /**
+   * Options for `Claim.make`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Options {
+    readonly nft: Nft.Nft
+    /** Where the agent's file is: a URL, or the file itself from `AgentFile.toDataUrl`. */
+    readonly fileUrl: string
+  }
+}
+
+/**
+ * Claims an identity for the NFT. Claiming again replaces the file.
+ *
+ * **Details**
+ *
+ * It fails with `AgentError` (`NotHolder`) unless the sender holds the NFT or is a helper of the holder.
+ *
+ * **Example** (Claiming an identity)
+ *
+ * ```ts
+ * import { Write } from "@awakened/sdk"
+ * import { make } from "@awakened/sdk/Claim"
+ *
+ * const { value } = await Write.send(awakened, make({ nft, fileUrl }))
+ * ```
+ *
+ * @stability unstable
+ * @category writing
+ * @since 0.1.0
+ */
+export const make: (options: make.Options) => Write.Write<Claimed, AwakenedError.AwakenedError> = internal.make
+
+/**
+ * Types of `Claim.get`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace get {
+  /**
+   * What `Claim.get` reads.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Parameters {
+    readonly nft: Nft.Nft
+  }
+
+  /**
+   * Options for `Claim.get`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Options extends Parameters {
+    /** Aborts the read: it rejects with `signal.reason` and stops its requests. */
+    readonly signal?: AbortSignal | undefined
+  }
+}
+
+/**
+ * Asks the client's indexer for the NFT's claim, or `null` when it has seen none.
+ *
+ * **Gotchas**
+ *
+ * An indexer is some minutes behind, and the answer is not confirmed on the chain. A registered agent counts more: ask
+ * `Identity.get` first.
+ *
+ * **Example** (Reading a claim)
+ *
+ * ```ts
+ * import { get } from "@awakened/sdk/Claim"
+ *
+ * const claim = await get(awakened, { nft })
+ * ```
+ *
+ * @stability unstable
+ * @category reading
+ * @since 0.1.0
+ */
+export const get = (awakened: Awakened.Awakened, options: get.Options): Promise<Claim | null> =>
+  run(reads.get(awakened, options), options)

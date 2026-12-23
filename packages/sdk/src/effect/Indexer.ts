@@ -31,6 +31,15 @@ export type Indexer = Root.Indexer
 export type IndexedAgents = Root.IndexedAgents
 
 /**
+ * An identity somebody claimed without registering it; see `Indexer.IndexedClaim` in the Promise API.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type IndexedClaim = Root.IndexedClaim
+
+/**
  * Checks whether a value is an indexer.
  *
  * @stability unstable

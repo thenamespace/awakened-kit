@@ -7,6 +7,7 @@ export const adapterAbi = parseAbi([
   "struct Binding { uint8 standard; address boundAddress; uint256 tokenId; }",
   "struct MetadataEntry { string metadataKey; bytes metadataValue; }",
   "function register(uint8 standard, address boundAddress, uint256 tokenId, string agentURI) returns (uint256 agentId)",
+  "function counterfactualRegister(uint8 standard, address boundAddress, uint256 tokenId, string agentURI) returns (bytes32 ubid)",
   "function setAgentURI(uint256 agentId, string newURI)",
   "function tokenURI(uint256 agentId) view returns (string)",
   "function bindingOf(uint256 agentId) view returns (Binding)",

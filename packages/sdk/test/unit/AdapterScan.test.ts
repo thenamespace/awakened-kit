@@ -1,5 +1,6 @@
 import { AdapterScan, Awakened as PromiseAwakened, Deployments, type Nft } from "@awakened/sdk"
 import { Awakened, Indexer } from "@awakened/sdk/effect"
+import * as Claim from "@awakened/sdk/effect/Claim"
 import { afterAll, afterEach, assert, beforeAll, describe, it } from "@effect/vitest"
 import { Effect, Fiber, Layer, Queue } from "effect"
 import { TestClock } from "effect/testing"
@@ -34,13 +35,12 @@ const adapterScan = (rows: JsonBodyType, requests: Array<string> = []) =>
     return HttpResponse.json(searchParams.has("bound") ? rows : page(row(["58258"])))
   })
 
-const lookUp = (
-  options: AdapterScan.Options & {
-    readonly nft?: Nft.Nft
-    readonly deployments?: PromiseAwakened.Awakened.Options["deployments"]
-  } = {}
-) => {
-  const { deployments, nft = kitty, ...rest } = options
+interface LookUp extends AdapterScan.Options {
+  readonly nft?: Nft.Nft
+  readonly deployments?: PromiseAwakened.Awakened.Options["deployments"]
+}
+
+const clientWith = ({ deployments, ...rest }: Omit<LookUp, "nft"> = {}) => {
   const awakened = PromiseAwakened.make({
     chain: mainnet,
     // Nothing here reads a chain.
@@ -49,8 +49,11 @@ const lookUp = (
     indexer: AdapterScan.make(rest)
   })
 
-  return Indexer.getAgents({ nft }).pipe(Effect.provide(Layer.succeed(Awakened.Awakened, awakened)))
+  return Layer.succeed(Awakened.Awakened, awakened)
 }
+
+const lookUp = ({ nft = kitty, ...options }: LookUp = {}) =>
+  Indexer.getAgents({ nft }).pipe(Effect.provide(clientWith(options)))
 
 describe("AdapterScan", () => {
   it.effect("returns the NFT's agents and the newest agent it has read, asking for the newest first", () =>
@@ -159,5 +162,20 @@ describe("AdapterScan", () => {
       const adapter = yield* Effect.flip(lookUp({ deployments: { 1: other } }))
 
       assert.deepStrictEqual([chain.code, adapter.code], ["INDEXER_UNSUPPORTED", "INDEXER_UNSUPPORTED"])
+    }))
+
+  it.effect("returns the claim of an NFT nobody registered, and none for one that is only registered", () =>
+    Effect.gen(function*() {
+      const claim = Claim.get({ nft: kitty }).pipe(Effect.provide(clientWith()))
+      const ubid = "0x6982a1f515ec2dfa20b54f931861af1109f99d87f23fca6bb542f83a5827cf0d"
+      const fileUrl = "https://example.com/momo.json"
+
+      server.use(adapterScan(page({ ...row([]), ubid, claimed: true, agentURI: fileUrl })))
+      const claimed = yield* claim
+      server.use(adapterScan(page({ ...row(["57013"]), claimed: false, agentURI: null })))
+      const registered = yield* claim
+      server.use(adapterScan(page()))
+
+      assert.deepStrictEqual([claimed, registered, yield* claim], [{ ubid, fileUrl }, null, null])
     }))
 })

@@ -162,8 +162,8 @@ export class TokenNotFound
 }
 
 /**
- * The NFT cannot have a wallet, because many people can hold it at once: it is an ERC-1155 or ERC-6909 token. Its agent
- * works without one.
+ * The NFT cannot have a wallet or a helper, because many people can hold it at once: it is an ERC-1155 or ERC-6909 token.
+ * Its agent works without them.
  *
  * **Details**
  *
@@ -178,10 +178,10 @@ export class NoSingleOwner
 {
   readonly code = "NO_SINGLE_OWNER"
   readonly isRetryable: boolean = false
-  readonly hint: string = "Leave the wallet out, and pass `to` when you set the payment address."
+  readonly hint: string = "Leave the wallet and helpers out, and pass `to` when you set the payment address."
   override get message(): string {
     return internal.withDetail(
-      `An ${this.standard.toUpperCase()} token can have many holders and no wallet`,
+      `An ${this.standard.toUpperCase()} token can have many holders, so it has no wallet and no helpers`,
       this.detail
     )
   }

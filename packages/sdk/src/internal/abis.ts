@@ -32,6 +32,7 @@ export const nftAbi = parseAbi([
 
 /** @internal */
 export const delegateRegistryAbi = parseAbi([
+  "function delegateERC721(address to, address contract_, uint256 tokenId, bytes32 rights, bool enable) payable returns (bytes32 hash)",
   "function checkDelegateForERC721(address to, address from, address contract_, uint256 tokenId, bytes32 rights) view returns (bool)"
 ])
 

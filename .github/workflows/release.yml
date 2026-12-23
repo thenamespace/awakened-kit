@@ -95,7 +95,7 @@ jobs:
       - name: Version in the runner (dry run)
         if: inputs.dry-run
         run: |
-          if ! find .changeset -maxdepth 1 -name '*.md' ! -name README.md | grep -q .; then
+          if [ -z "$(find .changeset -maxdepth 1 -name '*.md' ! -name README.md)" ]; then
             {
               echo '---'
               for manifest in packages/*/package.json; do

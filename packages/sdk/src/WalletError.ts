@@ -11,7 +11,7 @@ import type { Address } from "viem"
 import type * as AwakenedError from "./AwakenedError.ts"
 import * as internal from "./internal/errors/awakenedError.ts"
 
-const TypeId = "~@awakened/sdk/WalletError" as const
+const TypeId = "~@awakened-fun/sdk/WalletError" as const
 
 /**
  * A write has no account to send from.
@@ -224,7 +224,7 @@ export type Reason =
  * **Example** (Recognising a refusal)
  *
  * ```ts import.meta.vitest
- * import { WalletError } from "@awakened/sdk"
+ * import { WalletError } from "@awakened-fun/sdk"
  *
  * const error = new WalletError.WalletError({ reason: new WalletError.UserRejected({}) })
  *

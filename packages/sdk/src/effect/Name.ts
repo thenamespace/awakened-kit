@@ -73,7 +73,7 @@ export type CheckedRequest = Root.CheckedRequest
  * **Example** (An issuer with an error of its own)
  *
  * ```ts import.meta.vitest
- * import { Name } from "@awakened/sdk/effect"
+ * import { Name } from "@awakened-fun/sdk/effect"
  * import { Data, Effect } from "effect"
  *
  * class ApiDown extends Data.TaggedError("ApiDown") {}

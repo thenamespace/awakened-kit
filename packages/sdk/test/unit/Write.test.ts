@@ -1,4 +1,4 @@
-import { Awakened, Write } from "@awakened/sdk/effect"
+import { Awakened, Write } from "@awakened-fun/sdk/effect"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { privateKeyToAccount } from "viem/accounts"

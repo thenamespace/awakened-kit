@@ -37,9 +37,9 @@ export default defineConfig({
     passWithNoTests: true,
     projects: [
       project("scripts", "scripts"),
-      project("@awakened/sdk", "packages/sdk", { test: { include: ["test/unit/**/*.test.ts"] } }),
+      project("@awakened-fun/sdk", "packages/sdk", { test: { include: ["test/unit/**/*.test.ts"] } }),
       // Chain tests run on devnet, one per worker, so they need anvil. `pnpm test` leaves them out.
-      project("@awakened/sdk/devnet", "packages/sdk", {
+      project("@awakened-fun/sdk/devnet", "packages/sdk", {
         plugins: [devnet({ config: "./test/devnet/index.ts", export: "Local", slots: 2 })],
         test: { include: ["test/chain/**/*.chain.test.ts"], sequence: { groupOrder: 1 } }
       })

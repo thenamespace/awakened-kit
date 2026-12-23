@@ -1,5 +1,5 @@
-import { NftWallet as PromiseNftWallet } from "@awakened/sdk"
-import { Awakened, Identity, NftWallet, Write } from "@awakened/sdk/effect"
+import { NftWallet as PromiseNftWallet } from "@awakened-fun/sdk"
+import { Awakened, Identity, NftWallet, Write } from "@awakened-fun/sdk/effect"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"

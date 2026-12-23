@@ -71,7 +71,7 @@ export declare namespace set {
  * **Example** (Storing a value)
  *
  * ```ts
- * import { Metadata, Write } from "@awakened/sdk"
+ * import { Metadata, Write } from "@awakened-fun/sdk"
  *
  * await Write.send(awakened, Metadata.set({ nft, entries: { mood: "bored" } }))
  * ```
@@ -144,7 +144,7 @@ export declare namespace get {
  * **Example** (Reading text)
  *
  * ```ts
- * import { Metadata } from "@awakened/sdk"
+ * import { Metadata } from "@awakened-fun/sdk"
  *
  * const mood = await Metadata.get(awakened, { nft, key: "mood" })
  * const text = mood === null ? undefined : new TextDecoder().decode(mood)

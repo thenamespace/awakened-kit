@@ -247,7 +247,7 @@ export const isPlan: (u: unknown) => u is Plan = schema.isPlan
  * **Example** (Merging two plans)
  *
  * ```ts import.meta.vitest
- * import { Plan } from "@awakened/sdk"
+ * import { Plan } from "@awakened-fun/sdk"
  * import { Result } from "effect"
  *
  * const plan = (operation: string): Plan.Plan => ({
@@ -286,7 +286,7 @@ export const merge = (plans: readonly [Plan, ...ReadonlyArray<Plan>]): Result.Re
  * **Example** (Merging two plans)
  *
  * ```ts import.meta.vitest
- * import { Plan } from "@awakened/sdk"
+ * import { Plan } from "@awakened-fun/sdk"
  *
  * const plan = (operation: string): Plan.Plan => ({
  *   id: operation,
@@ -314,7 +314,7 @@ export const mergeUnsafe = (plans: readonly [Plan, ...ReadonlyArray<Plan>]): Pla
  * **Example** (A plan as JSON)
  *
  * ```ts import.meta.vitest
- * import { Plan } from "@awakened/sdk"
+ * import { Plan } from "@awakened-fun/sdk"
  *
  * const plan: Plan.Plan = {
  *   id: "p1",
@@ -345,7 +345,7 @@ export const toJson: (value: Plan | Progress) => string = schema.toJson
  * **Example** (Reading a stored plan)
  *
  * ```ts import.meta.vitest
- * import { Plan } from "@awakened/sdk"
+ * import { Plan } from "@awakened-fun/sdk"
  * import { Result } from "effect"
  *
  * const plan: Plan.Plan = {
@@ -393,7 +393,7 @@ export const fromJsonUnsafe = (text: string): Plan => Result.getOrThrow(fromJson
  * **Example** (Rejecting text that is not progress)
  *
  * ```ts import.meta.vitest
- * import { Plan } from "@awakened/sdk"
+ * import { Plan } from "@awakened-fun/sdk"
  * import { Result } from "effect"
  *
  * Result.isFailure(Plan.progressFromJson("{}")) // => true

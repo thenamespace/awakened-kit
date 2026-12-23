@@ -1,11 +1,11 @@
-# @awakened/sdk
+# @awakened-fun/sdk
 
 Turn an NFT you already own into an onchain agent.
 
 The SDK is in development and not on npm yet.
 
 ```ts
-import { Identity, NftWallet, Payments, Write } from "@awakened/sdk"
+import { Identity, NftWallet, Payments, Write } from "@awakened-fun/sdk"
 
 const nft = { chainId: 1, address: "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D", tokenId: 2222n } as const
 
@@ -22,7 +22,7 @@ it. With a wallet that batches, the holder signs once and approves once.
 ## Install
 
 ```sh
-pnpm add @awakened/sdk effect viem
+pnpm add @awakened-fun/sdk effect viem
 ```
 
 `effect` and `viem` are peer dependencies. Add `wagmi` 3 to make a client from a wagmi config. Node.js 22.19 or later.
@@ -32,7 +32,7 @@ pnpm add @awakened/sdk effect viem
 From viem transports, with a wallet for writes:
 
 ```ts
-import { AdapterScan, Awakened } from "@awakened/sdk"
+import { AdapterScan, Awakened } from "@awakened-fun/sdk"
 import { http } from "viem"
 import { base, mainnet } from "viem/chains"
 
@@ -53,7 +53,7 @@ const awakened = Awakened.fromViem(walletClient)
 From a wagmi config. The client follows the connected account:
 
 ```ts
-import { fromConfig } from "@awakened/sdk/Wagmi"
+import { fromConfig } from "@awakened-fun/sdk/Wagmi"
 
 const awakened = fromConfig(wagmiConfig)
 ```
@@ -70,7 +70,7 @@ many public RPCs refuse.
 Start by asking what the NFT has:
 
 ```ts
-import { Agent } from "@awakened/sdk"
+import { Agent } from "@awakened-fun/sdk"
 
 const { identity, name, paymentAddress, wallet } = await Agent.get(awakened, { nft })
 ```
@@ -106,7 +106,7 @@ A JSON file says what the agent is called, what it looks like and where it can b
 store it onchain:
 
 ```ts
-import { AgentFile, Identity } from "@awakened/sdk"
+import { AgentFile, Identity } from "@awakened-fun/sdk"
 
 const file = AgentFile.make({
   name: "Momo",
@@ -128,7 +128,7 @@ never give it to a model as instructions.
 The SDK sells no names. Bring your own API as an issuer:
 
 ```ts
-import { Name } from "@awakened/sdk"
+import { Name } from "@awakened-fun/sdk"
 
 const issuer: Name.Issuer = {
   find: (nft) => api.findName(nft),
@@ -194,7 +194,7 @@ const warnings = verification?.checks.filter(({ outcome }) => outcome === "warni
 `Event.get` reads what already happened:
 
 ```ts
-import { Event } from "@awakened/sdk"
+import { Event } from "@awakened-fun/sdk"
 
 const unwatch = Event.watch(awakened, {
   nft,
@@ -230,7 +230,7 @@ const awakenings = await Event.get(awakened, { chainId: 1, fromBlock: 26_690_000
 The NFT's wallet pays from its own balance. The holder of the NFT sends the transaction and pays the gas:
 
 ```ts
-import { NftWallet, Write } from "@awakened/sdk"
+import { NftWallet, Write } from "@awakened-fun/sdk"
 
 await Write.send(awakened, NftWallet.send({ nft, to: friend, value: 10_000_000_000_000_000n }))
 await Write.send(awakened, NftWallet.transferToken({ nft, token: usdc, to: friend, amount: 5_000_000n }))
@@ -250,7 +250,7 @@ The agent can sign too, for a login or an order. The holder signs for free, and 
 signature (ERC-1271, or ERC-6492 before the wallet exists):
 
 ```ts
-import { NftWallet } from "@awakened/sdk"
+import { NftWallet } from "@awakened-fun/sdk"
 import { hashMessage } from "viem"
 
 const signature = await NftWallet.signMessage(awakened, { nft, message })
@@ -266,7 +266,7 @@ A write does nothing until you send it. Send several together, and they share on
 that:
 
 ```ts
-import { Write } from "@awakened/sdk"
+import { Write } from "@awakened-fun/sdk"
 
 const approve = Write.fromCalls({ calls: [{ to: token, data: approveData }] })
 const deposit = Write.fromCalls({ calls: [{ to: vault, data: depositData }] })
@@ -298,7 +298,7 @@ for (const progress of await Write.listProgress(awakened, { status: "pending" })
 Every error is an `AwakenedError` with a `reason`, a stable `code`, a `hint` and `isRetryable`:
 
 ```ts
-import { AwakenedError } from "@awakened/sdk"
+import { AwakenedError } from "@awakened-fun/sdk"
 
 try {
   await Write.send(awakened, approve)
@@ -310,10 +310,10 @@ try {
 
 ## Effect
 
-`@awakened/sdk/effect` has the same modules and functions. The client is a service, provided once:
+`@awakened-fun/sdk/effect` has the same modules and functions. The client is a service, provided once:
 
 ```ts
-import { Awakened, Write } from "@awakened/sdk/effect"
+import { Awakened, Write } from "@awakened-fun/sdk/effect"
 import { Effect } from "effect"
 import { mainnet } from "viem/chains"
 
@@ -345,7 +345,7 @@ const program = Effect.gen(function*() {
 Every call is a span named after its function, such as `Identity.get`, with the NFT as `awakened.nft`. In a
 `Write.send` span, each write has one of its own.
 
-`Awakened.layerViem` takes a viem client, and `layer` from `@awakened/sdk/effect/Wagmi` takes a wagmi config.
+`Awakened.layerViem` takes a viem client, and `layer` from `@awakened-fun/sdk/effect/Wagmi` takes a wagmi config.
 
 ## What each function calls
 

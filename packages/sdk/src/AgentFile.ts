@@ -140,7 +140,7 @@ export declare namespace make {
  * **Example** (A file for an NFT with an identity)
  *
  * ```ts import.meta.vitest
- * import { AgentFile } from "@awakened/sdk"
+ * import { AgentFile } from "@awakened-fun/sdk"
  *
  * const file = AgentFile.make({
  *   name: "Momo",
@@ -229,7 +229,7 @@ export declare namespace get {
  * **Example** (Loading an agent's file)
  *
  * ```ts
- * import { AgentFile } from "@awakened/sdk"
+ * import { AgentFile } from "@awakened-fun/sdk"
  *
  * const file = await AgentFile.get(awakened, { nft })
  * file?.name
@@ -253,7 +253,7 @@ export const get = (awakened: Awakened.Awakened, options: get.Options): Promise<
  * **Example** (Reading a file)
  *
  * ```ts import.meta.vitest
- * import { AgentFile } from "@awakened/sdk"
+ * import { AgentFile } from "@awakened-fun/sdk"
  * import { Result } from "effect"
  *
  * const file = Result.getOrThrow(AgentFile.parse(`{ "name": "Momo", "mood": "calm" }`))
@@ -280,7 +280,7 @@ export const parse = (input: unknown): Result.Result<AgentFile, AgentError.Agent
  * **Example** (Reading a file)
  *
  * ```ts import.meta.vitest
- * import { AgentFile } from "@awakened/sdk"
+ * import { AgentFile } from "@awakened-fun/sdk"
  *
  * AgentFile.parseUnsafe({ name: "Momo" }).name // => "Momo"
  * ```
@@ -302,7 +302,7 @@ export const parseUnsafe = (input: unknown): AgentFile => Result.getOrThrow(pars
  * **Example** (A file without a server)
  *
  * ```ts import.meta.vitest
- * import { AgentFile } from "@awakened/sdk"
+ * import { AgentFile } from "@awakened-fun/sdk"
  *
  * AgentFile.toDataUrl({ name: "Momo" }) // => "data:application/json;base64,eyJuYW1lIjoiTW9tbyJ9"
  * ```

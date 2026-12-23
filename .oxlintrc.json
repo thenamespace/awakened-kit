@@ -29,8 +29,8 @@
           "^effect/(.+/)?[a-z][a-z0-9]*$",
           "^@effect/[^/]+$",
           "^@effect/[^/]+/(.+/)?[a-z][a-z0-9]*$",
-          "^@awakened/[^/]+$",
-          "^@awakened/[^/]+/(.+/)?[a-z][a-z0-9]*$"
+          "^@awakened-fun/[^/]+$",
+          "^@awakened-fun/[^/]+/(.+/)?[a-z][a-z0-9]*$"
         ],
         "checkRelativeIndexImports": true
       }

@@ -11,7 +11,7 @@ import type { Address } from "viem"
 import type * as AwakenedError from "./AwakenedError.ts"
 import * as internal from "./internal/errors/awakenedError.ts"
 
-const TypeId = "~@awakened/sdk/PlanError" as const
+const TypeId = "~@awakened-fun/sdk/PlanError" as const
 
 /**
  * State the plan depends on changed since it was prepared.
@@ -191,7 +191,7 @@ export type Reason =
  * **Example** (Reading a plan failure)
  *
  * ```ts import.meta.vitest
- * import { PlanError } from "@awakened/sdk"
+ * import { PlanError } from "@awakened-fun/sdk"
  *
  * const error = new PlanError.PlanError({ reason: new PlanError.PlanNotFound({ id: "p1" }) })
  *

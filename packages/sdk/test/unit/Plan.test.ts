@@ -1,4 +1,4 @@
-import { Plan, PlanError } from "@awakened/sdk"
+import { Plan, PlanError } from "@awakened-fun/sdk"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect } from "effect"
 

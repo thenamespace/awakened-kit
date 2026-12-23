@@ -1,5 +1,5 @@
-import { AgentFile as PromiseAgentFile, type AwakenedError } from "@awakened/sdk"
-import { AgentFile, Awakened, Identity, Write } from "@awakened/sdk/effect"
+import { AgentFile as PromiseAgentFile, type AwakenedError } from "@awakened-fun/sdk"
+import { AgentFile, Awakened, Identity, Write } from "@awakened-fun/sdk/effect"
 import { afterAll, afterEach, assert, beforeAll } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Deferred, Effect, Fiber } from "effect"

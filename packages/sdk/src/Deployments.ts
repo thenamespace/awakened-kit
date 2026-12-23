@@ -5,7 +5,7 @@
  * **Example** (Reading an address)
  *
  * ```ts import.meta.vitest
- * import { Deployments } from "@awakened/sdk"
+ * import { Deployments } from "@awakened-fun/sdk"
  *
  * Deployments.base.contracts.adapter // => "0x270d25D2c59A8bcA1B0f40ad95fF7806c0025c27"
  * Deployments.get({ chainId: 4663 })?.name // => "robinhood"
@@ -148,7 +148,7 @@ const builtIn: ReadonlyArray<Deployment> = [ethereum, base, robinhood]
  * **Example** (Looking up a chain)
  *
  * ```ts import.meta.vitest
- * import { Deployments } from "@awakened/sdk"
+ * import { Deployments } from "@awakened-fun/sdk"
  *
  * Deployments.get({ chainId: 1 })?.contracts.adapter // => "0xde152AfB7db5373F34876E1499fbD893A82dD336"
  * Deployments.get({ chainId: 31337 }) // => undefined
@@ -167,7 +167,7 @@ export const get = (options: { readonly chainId: number }): Deployment | undefin
  * **Example** (Listing supported chains)
  *
  * ```ts import.meta.vitest
- * import { Deployments } from "@awakened/sdk"
+ * import { Deployments } from "@awakened-fun/sdk"
  *
  * Deployments.list().map((deployment) => deployment.chainId) // => [1, 8453, 4663]
  * ```
@@ -198,7 +198,7 @@ const required = [
  * **Example** (Checking a devnet's deployment)
  *
  * ```ts import.meta.vitest
- * import { Deployments } from "@awakened/sdk"
+ * import { Deployments } from "@awakened-fun/sdk"
  *
  * const { ethereum } = Deployments
  *

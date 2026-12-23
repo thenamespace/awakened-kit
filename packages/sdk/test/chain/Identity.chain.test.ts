@@ -4,8 +4,8 @@ import {
   Identity as PromiseIdentity,
   Indexer,
   Write as PromiseWrite
-} from "@awakened/sdk"
-import { Awakened, Identity, Write } from "@awakened/sdk/effect"
+} from "@awakened-fun/sdk"
+import { Awakened, Identity, Write } from "@awakened-fun/sdk/effect"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"

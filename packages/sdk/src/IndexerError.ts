@@ -11,7 +11,7 @@ import * as Predicate from "effect/Predicate"
 import type * as AwakenedError from "./AwakenedError.ts"
 import * as internal from "./internal/errors/awakenedError.ts"
 
-const TypeId = "~@awakened/sdk/IndexerError" as const
+const TypeId = "~@awakened-fun/sdk/IndexerError" as const
 
 /**
  * Where an indexer failure happened: the indexer, the route and the HTTP status, as far as they are known.
@@ -186,7 +186,7 @@ export type Reason =
  * **Example** (Reading an indexer failure)
  *
  * ```ts import.meta.vitest
- * import { IndexerError } from "@awakened/sdk"
+ * import { IndexerError } from "@awakened-fun/sdk"
  *
  * const error = new IndexerError.IndexerError({
  *   reason: new IndexerError.IndexerRateLimited({ indexer: "adapterscan", status: 429 })

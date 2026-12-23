@@ -26,7 +26,7 @@ import * as internal from "./internal/indexer/indexer.ts"
 import { run } from "./internal/run.ts"
 import type * as Nft from "./Nft.ts"
 
-const TypeId = "~@awakened/sdk/Indexer" as const
+const TypeId = "~@awakened-fun/sdk/Indexer" as const
 
 /**
  * An indexer the client looks agents up with: pass it as `indexer` to `Awakened.make`.
@@ -69,7 +69,7 @@ export interface IndexedAgents {
 }
 
 /**
- * An identity somebody claimed for an NFT without registering it (see `@awakened/sdk/Claim`).
+ * An identity somebody claimed for an NFT without registering it (see `@awakened-fun/sdk/Claim`).
  *
  * @stability unstable
  * @category models
@@ -280,7 +280,7 @@ export const isIndexer: (u: unknown) => u is Indexer = internal.isIndexer
  * **Example** (An indexer that knows one agent)
  *
  * ```ts import.meta.vitest
- * import { Indexer } from "@awakened/sdk"
+ * import { Indexer } from "@awakened-fun/sdk"
  * import { Effect } from "effect"
  *
  * const indexer = Indexer.make({
@@ -310,7 +310,7 @@ export const make: (adapter: Indexer.Adapter) => Indexer = adapters.make
  * **Example** (An in-house API)
  *
  * ```ts
- * import { Indexer } from "@awakened/sdk"
+ * import { Indexer } from "@awakened-fun/sdk"
  *
  * const inHouse = Indexer.fromPromise({
  *   id: "in-house",
@@ -384,7 +384,7 @@ export declare namespace getAgents {
  * **Example** (Reading what Adapterscan knows)
  *
  * ```ts
- * import { AdapterScan, Awakened, Indexer } from "@awakened/sdk"
+ * import { AdapterScan, Awakened, Indexer } from "@awakened-fun/sdk"
  * import { mainnet } from "viem/chains"
  *
  * const awakened = Awakened.make({ chain: mainnet, indexer: AdapterScan.make() })

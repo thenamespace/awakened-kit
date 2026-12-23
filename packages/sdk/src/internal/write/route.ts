@@ -16,7 +16,7 @@ import { isAwakenedError } from "../errors/awakenedError.ts"
 import type { Explainer } from "./explain.ts"
 
 // The public interface declares the same key (`Write.ts`).
-const TypeId = "~@awakened/sdk/Write/Via" as const
+const TypeId = "~@awakened-fun/sdk/Write/Via" as const
 
 /**
  * A route's members, each an Effect with the route's own errors. `awakened` is the client the write runs on: the Effect
@@ -78,7 +78,7 @@ export const make = <E>(route: Route<E>): Write.Write.Via<E> => {
  */
 export const routeOf = (via: Write.Write.Via<unknown>): Route<Write.Write.SendError> => {
   const route = routes.get(via)
-  if (route === undefined) throw new Error("@awakened/sdk: the route was not made by this copy of the package")
+  if (route === undefined) throw new Error("@awakened-fun/sdk: the route was not made by this copy of the package")
 
   return route
 }

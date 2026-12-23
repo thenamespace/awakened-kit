@@ -1,4 +1,4 @@
-import { InputError, Nft } from "@awakened/sdk"
+import { InputError, Nft } from "@awakened-fun/sdk"
 import { assert, describe, it } from "@effect/vitest"
 import { Result } from "effect"
 import { maxUint256 } from "viem"

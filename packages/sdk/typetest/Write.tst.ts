@@ -1,6 +1,6 @@
-import type { Awakened, ChainError, InputError, Nft, Plan, Write } from "@awakened/sdk"
-import { Identity, NftWallet, Payments, Write as PromiseWrite } from "@awakened/sdk"
-import { type Awakened as EffectAwakened, Write as EffectWrite } from "@awakened/sdk/effect"
+import type { Awakened, ChainError, InputError, Nft, Plan, Write } from "@awakened-fun/sdk"
+import { Identity, NftWallet, Payments, Write as PromiseWrite } from "@awakened-fun/sdk"
+import { type Awakened as EffectAwakened, Write as EffectWrite } from "@awakened-fun/sdk/effect"
 import type { Effect } from "effect"
 import { describe, expect, it } from "tstyche"
 

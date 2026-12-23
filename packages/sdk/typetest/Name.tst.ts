@@ -1,6 +1,6 @@
-import type { Awakened, Name } from "@awakened/sdk"
-import { Name as PromiseName } from "@awakened/sdk"
-import type { Name as EffectName } from "@awakened/sdk/effect"
+import type { Awakened, Name } from "@awakened-fun/sdk"
+import { Name as PromiseName } from "@awakened-fun/sdk"
+import type { Name as EffectName } from "@awakened-fun/sdk/effect"
 import { Effect } from "effect"
 import { describe, expect, it } from "tstyche"
 

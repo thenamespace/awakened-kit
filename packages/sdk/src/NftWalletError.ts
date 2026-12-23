@@ -12,7 +12,7 @@ import type * as AwakenedError from "./AwakenedError.ts"
 import * as internal from "./internal/errors/awakenedError.ts"
 import type * as Nft from "./Nft.ts"
 
-const TypeId = "~@awakened/sdk/NftWalletError" as const
+const TypeId = "~@awakened-fun/sdk/NftWalletError" as const
 
 /**
  * The wallet is locked, so it can send nothing until the lock ends. Nothing was sent.
@@ -82,7 +82,7 @@ export type Reason = NftWalletLocked | OwnershipCycle
  * **Example** (Reading a wallet failure)
  *
  * ```ts import.meta.vitest
- * import { NftWalletError } from "@awakened/sdk"
+ * import { NftWalletError } from "@awakened-fun/sdk"
  *
  * const error = new NftWalletError.NftWalletError({
  *   reason: new NftWalletError.NftWalletLocked({

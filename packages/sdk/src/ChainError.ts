@@ -11,7 +11,7 @@ import type { Address, Hex } from "viem"
 import type * as AwakenedError from "./AwakenedError.ts"
 import * as internal from "./internal/errors/awakenedError.ts"
 
-const TypeId = "~@awakened/sdk/ChainError" as const
+const TypeId = "~@awakened-fun/sdk/ChainError" as const
 
 /**
  * The transport failed, or the node answered with an error the SDK has no reason for.
@@ -337,7 +337,7 @@ export type Reason =
  * **Example** (Retrying a timeout)
  *
  * ```ts import.meta.vitest
- * import { ChainError } from "@awakened/sdk"
+ * import { ChainError } from "@awakened-fun/sdk"
  *
  * const error = new ChainError.ChainError({ reason: new ChainError.RpcTimeout({ method: "eth_call" }) })
  *

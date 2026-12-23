@@ -50,7 +50,7 @@ export const isAwakened: (u: unknown) => u is Root.Awakened = Root.isAwakened
 export const cacheKey: (awakened: Root.Awakened) => string = Root.cacheKey
 
 /**
- * The version of `@awakened/sdk` that is running.
+ * The version of `@awakened-fun/sdk` that is running.
  *
  * @stability unstable
  * @category constants
@@ -70,7 +70,7 @@ export const version: string = Root.version
  *
  * ```ts import.meta.vitest
  * import { Effect } from "effect"
- * import { Awakened } from "@awakened/sdk/effect"
+ * import { Awakened } from "@awakened-fun/sdk/effect"
  * import { mainnet } from "viem/chains"
  *
  * const program = Effect.gen(function*() {
@@ -86,7 +86,7 @@ export const version: string = Root.version
  * @category services
  * @since 0.1.0
  */
-export class Awakened extends Context.Service<Awakened, Root.Awakened>()("@awakened/sdk/Awakened") {}
+export class Awakened extends Context.Service<Awakened, Root.Awakened>()("@awakened-fun/sdk/Awakened") {}
 
 /**
  * Makes an Awakened client; see `Awakened.make` in the Promise API.

@@ -17,7 +17,7 @@ import * as internal from "./internal/awakened/awakened.ts"
 import { version as packageVersion } from "./internal/version.ts"
 import type * as Plan from "./Plan.ts"
 
-const TypeId = "~@awakened/sdk/Awakened" as const
+const TypeId = "~@awakened-fun/sdk/Awakened" as const
 
 /**
  * The Awakened client.
@@ -278,7 +278,7 @@ export const isAwakened: (u: unknown) => u is Awakened = internal.isAwakened
  * **Example** (Reading with public RPCs)
  *
  * ```ts import.meta.vitest
- * import { Awakened } from "@awakened/sdk"
+ * import { Awakened } from "@awakened-fun/sdk"
  * import { mainnet } from "viem/chains"
  *
  * const awakened = Awakened.make({ chain: mainnet })
@@ -290,7 +290,7 @@ export const isAwakened: (u: unknown) => u is Awakened = internal.isAwakened
  * **Example** (Several chains, and a wallet that signs)
  *
  * ```ts
- * import { Awakened } from "@awakened/sdk"
+ * import { Awakened } from "@awakened-fun/sdk"
  * import { http } from "viem"
  * import { base, mainnet, robinhood } from "viem/chains"
  *
@@ -304,7 +304,7 @@ export const isAwakened: (u: unknown) => u is Awakened = internal.isAwakened
  * **Example** (A devnet)
  *
  * ```ts
- * import { Awakened, Deployments } from "@awakened/sdk"
+ * import { Awakened, Deployments } from "@awakened-fun/sdk"
  * import { http } from "viem"
  * import { foundry } from "viem/chains"
  *
@@ -356,7 +356,7 @@ export declare namespace make {
  * **Example** (From a viem client)
  *
  * ```ts import.meta.vitest
- * import { Awakened } from "@awakened/sdk"
+ * import { Awakened } from "@awakened-fun/sdk"
  * import { createPublicClient, http } from "viem"
  * import { mainnet } from "viem/chains"
  *
@@ -410,7 +410,7 @@ export declare namespace fromViem {
  * **Example** (Reading the block number)
  *
  * ```ts import.meta.vitest
- * import { Awakened } from "@awakened/sdk"
+ * import { Awakened } from "@awakened-fun/sdk"
  * import { mainnet } from "viem/chains"
  *
  * const client = Awakened.viemClient(Awakened.make({ chain: mainnet }))
@@ -474,7 +474,7 @@ export declare namespace viemClient {
  * **Example** (A key per account)
  *
  * ```ts import.meta.vitest
- * import { Awakened } from "@awakened/sdk"
+ * import { Awakened } from "@awakened-fun/sdk"
  * import { mainnet } from "viem/chains"
  *
  * const account = "0x225f137127d9067788314bc7fcc1f36746a3c3B5"
@@ -490,12 +490,12 @@ export declare namespace viemClient {
 export const cacheKey: (awakened: Awakened) => string = internal.cacheKey
 
 /**
- * The version of `@awakened/sdk` that is running.
+ * The version of `@awakened-fun/sdk` that is running.
  *
  * **Example** (Reading the version)
  *
  * ```ts import.meta.vitest
- * import { Awakened } from "@awakened/sdk"
+ * import { Awakened } from "@awakened-fun/sdk"
  *
  * typeof Awakened.version // => "string"
  * ```

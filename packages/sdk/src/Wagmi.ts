@@ -1,6 +1,6 @@
 /**
  * The Awakened client of a wagmi app: reads go through wagmi's clients, and writes use the wallet wagmi has
- * connected. Kept out of the barrel, so apps without wagmi never load it: import `@awakened/sdk/Wagmi`.
+ * connected. Kept out of the barrel, so apps without wagmi never load it: import `@awakened-fun/sdk/Wagmi`.
  *
  * @stability unstable
  * @since 0.1.0
@@ -50,8 +50,8 @@ export type Config = Parameters<typeof getPublicClient>[0]
  * **Example** (A client for a wagmi app)
  *
  * ```ts
- * import { Write } from "@awakened/sdk"
- * import { fromConfig } from "@awakened/sdk/Wagmi"
+ * import { Write } from "@awakened-fun/sdk"
+ * import { fromConfig } from "@awakened-fun/sdk/Wagmi"
  *
  * const awakened = fromConfig(wagmiConfig)
  * await Write.send(awakened, Write.fromCalls({ calls: [{ to, data }] }))

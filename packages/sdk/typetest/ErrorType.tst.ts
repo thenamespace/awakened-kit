@@ -1,5 +1,5 @@
-import type { ChainError, ConfigError, IndexerError, InputError, NameError, Nft } from "@awakened/sdk"
-import { Identity, Name, Write } from "@awakened/sdk/effect"
+import type { ChainError, ConfigError, IndexerError, InputError, NameError, Nft } from "@awakened-fun/sdk"
+import { Identity, Name, Write } from "@awakened-fun/sdk/effect"
 import type { Effect } from "effect"
 import { describe, expect, it } from "tstyche"
 

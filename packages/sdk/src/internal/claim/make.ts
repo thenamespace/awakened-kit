@@ -50,7 +50,7 @@ export const make = (options: Claim.make.Options): Write.Write<Claim.Claimed, Cl
     }),
     value: (plan) => {
       const ubid = claims.get(plan)
-      if (ubid === undefined) throw new Error("@awakened/sdk: the plan was not made by Claim.make")
+      if (ubid === undefined) throw new Error("@awakened-fun/sdk: the plan was not made by Claim.make")
 
       return { ubid }
     }

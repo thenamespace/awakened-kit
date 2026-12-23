@@ -1,11 +1,11 @@
 ---
-"@awakened/sdk": minor
+"@awakened-fun/sdk": minor
 ---
 
 Initial release.
 
 - `Agent`, `Identity`, `NftWallet`, `Payments`, `Name`, `Metadata`, `Delegate` and `AgentFile` turn an NFT into an agent and
-  manage it. `@awakened/sdk/Claim` claims an identity without registering it.
+  manage it. `@awakened-fun/sdk/Claim` claims an identity without registering it.
 - `Write.send` sends any of them together, in one approval when the wallet can batch.
 - `NftWallet.send`, `transferToken` and `transferNft` spend what the NFT's own wallet has.
   `NftWallet.via` sends any write as that wallet, and `signMessage` and `signTypedData` sign for it.
@@ -14,4 +14,4 @@ Initial release.
   and `Indexer` makes one of your own.
 - `Event.get` and `Event.watch` report what happens to agents: a registration, a new file, payment address, value or
   holder.
-- `@awakened/sdk/effect` has the same functions as effects, each with its exact errors and a span.
+- `@awakened-fun/sdk/effect` has the same functions as effects, each with its exact errors and a span.

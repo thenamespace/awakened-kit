@@ -1,5 +1,5 @@
-import { ChainError } from "@awakened/sdk"
-import { run } from "@awakened/sdk/internal/run"
+import { ChainError } from "@awakened-fun/sdk"
+import { run } from "@awakened-fun/sdk/internal/run"
 import { assert, describe, expect, it } from "@effect/vitest"
 import { Data, Deferred, Effect } from "effect"
 import { HttpRequestError } from "viem"

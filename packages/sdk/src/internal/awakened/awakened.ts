@@ -18,7 +18,7 @@ import * as config from "./config.ts"
 import { addressOf, asClient, type WalletClient, walletOn } from "./wallet.ts"
 
 // The public interface declares the same key (`Awakened.ts`).
-const TypeId = "~@awakened/sdk/Awakened" as const
+const TypeId = "~@awakened-fun/sdk/Awakened" as const
 
 /**
  * What a client keeps besides its public fields.
@@ -67,7 +67,7 @@ export const isAwakened = (u: unknown): u is Awakened.Awakened => Predicate.hasP
  */
 export const stateOf = (awakened: Awakened.Awakened): State => {
   const state = states.get(awakened)
-  if (state === undefined) throw new Error("@awakened/sdk: the client was not made by Awakened.make")
+  if (state === undefined) throw new Error("@awakened-fun/sdk: the client was not made by Awakened.make")
 
   return state
 }

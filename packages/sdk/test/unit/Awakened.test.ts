@@ -1,5 +1,5 @@
-import { Awakened, ConfigError, Deployments, Write } from "@awakened/sdk"
-import { Awakened as EffectAwakened, Write as EffectWrite } from "@awakened/sdk/effect"
+import { Awakened, ConfigError, Deployments, Write } from "@awakened-fun/sdk"
+import { Awakened as EffectAwakened, Write as EffectWrite } from "@awakened-fun/sdk/effect"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { createPublicClient, createWalletClient, custom, http } from "viem"

@@ -1,4 +1,4 @@
-import { AdapterScan, Agent, Awakened, type AwakenedError, ConfigError, Indexer } from "@awakened/sdk"
+import { AdapterScan, Agent, Awakened, type AwakenedError, ConfigError, Indexer } from "@awakened-fun/sdk"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { http } from "viem"

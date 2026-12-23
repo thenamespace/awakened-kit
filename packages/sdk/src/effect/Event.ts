@@ -198,7 +198,7 @@ export declare namespace watch {
  * **Example** (Waiting for the next holder)
  *
  * ```ts
- * import { Event } from "@awakened/sdk/effect"
+ * import { Event } from "@awakened-fun/sdk/effect"
  * import { Stream } from "effect"
  *
  * const program = Event.watch({ nft, types: ["holder_changed"] }).pipe(Stream.take(1), Stream.runCollect)

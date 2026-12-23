@@ -13,7 +13,7 @@ body:
       label: Packages
       multiple: true
       options:
-        - "@awakened/sdk"
+        - "@awakened-fun/sdk"
     validations:
       required: true
   - type: input

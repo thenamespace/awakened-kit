@@ -1,5 +1,5 @@
-import { Awakened } from "@awakened/sdk"
-import { waitFor } from "@awakened/sdk/internal/write/wait"
+import { Awakened } from "@awakened-fun/sdk"
+import { waitFor } from "@awakened-fun/sdk/internal/write/wait"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect, Fiber } from "effect"
 import { TestClock } from "effect/testing"

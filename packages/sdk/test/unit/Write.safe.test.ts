@@ -1,4 +1,4 @@
-import { findExecution } from "@awakened/sdk/internal/write/safeExecution"
+import { findExecution } from "@awakened-fun/sdk/internal/write/safeExecution"
 import { assert, describe, it } from "@effect/vitest"
 import { Option } from "effect"
 import { encodeAbiParameters, type Hex, toEventSelector } from "viem"

@@ -1,4 +1,4 @@
-import { AgentFile } from "@awakened/sdk"
+import { AgentFile } from "@awakened-fun/sdk"
 import { assert, describe, it } from "@effect/vitest"
 import { Result } from "effect"
 

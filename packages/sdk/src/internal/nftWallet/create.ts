@@ -66,7 +66,7 @@ export const create = (
     }),
     value: (plan) => {
       const address = wallets.get(plan)
-      if (address === undefined) throw new Error("@awakened/sdk: the plan was not made by NftWallet.create")
+      if (address === undefined) throw new Error("@awakened-fun/sdk: the plan was not made by NftWallet.create")
 
       return { address }
     }

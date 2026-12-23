@@ -10,7 +10,7 @@ import * as Predicate from "effect/Predicate"
 import type * as AwakenedError from "./AwakenedError.ts"
 import * as internal from "./internal/errors/awakenedError.ts"
 
-const TypeId = "~@awakened/sdk/NameError" as const
+const TypeId = "~@awakened-fun/sdk/NameError" as const
 
 /**
  * The text is not a name or label ENS accepts, or not in its clean form (ENSIP-15). `suggestion` is the clean form, when
@@ -149,7 +149,7 @@ export type Reason = InvalidName | LabelTaken | IssuerFailed | RequestInvalid | 
  * **Example** (Telling the user that a name is taken)
  *
  * ```ts import.meta.vitest
- * import { NameError } from "@awakened/sdk"
+ * import { NameError } from "@awakened-fun/sdk"
  *
  * const error = new NameError.NameError({ reason: new NameError.LabelTaken({ label: "momo" }) })
  *

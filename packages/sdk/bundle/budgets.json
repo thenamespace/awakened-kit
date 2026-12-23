@@ -1,42 +1,42 @@
 {
   "Awakened.make": {
-    "source": "import { Awakened } from \"@awakened/sdk\"\nexport const make = Awakened.make",
+    "source": "import { Awakened } from \"@awakened-fun/sdk\"\nexport const make = Awakened.make",
     "bytes": 22300
   },
   "Awakened.fromViem": {
-    "source": "import { Awakened } from \"@awakened/sdk\"\nexport const make = Awakened.fromViem",
+    "source": "import { Awakened } from \"@awakened-fun/sdk\"\nexport const make = Awakened.fromViem",
     "bytes": 22600
   },
   "Wagmi.fromConfig": {
-    "source": "import * as Wagmi from \"@awakened/sdk/Wagmi\"\nexport const make = Wagmi.fromConfig",
+    "source": "import * as Wagmi from \"@awakened-fun/sdk/Wagmi\"\nexport const make = Wagmi.fromConfig",
     "bytes": 23800
   },
   "Effect Awakened.layer": {
-    "source": "import { Awakened } from \"@awakened/sdk/effect\"\nexport const layer = Awakened.layer",
+    "source": "import { Awakened } from \"@awakened-fun/sdk/effect\"\nexport const layer = Awakened.layer",
     "bytes": 23900
   },
   "Nft.make": {
-    "source": "import { Nft } from \"@awakened/sdk\"\nexport const nft = Nft.make",
+    "source": "import { Nft } from \"@awakened-fun/sdk\"\nexport const nft = Nft.make",
     "bytes": 6900
   },
   "Write.send": {
-    "source": "import { Write } from \"@awakened/sdk\"\nexport const send = Write.send",
+    "source": "import { Write } from \"@awakened-fun/sdk\"\nexport const send = Write.send",
     "bytes": 51400
   },
   "A client and every write function": {
-    "source": "import { Awakened, Write } from \"@awakened/sdk\"\nexport const make = Awakened.make\nexport const write = Write",
+    "source": "import { Awakened, Write } from \"@awakened-fun/sdk\"\nexport const make = Awakened.make\nexport const write = Write",
     "bytes": 56600
   },
   "Agent.get": {
-    "source": "import { Agent } from \"@awakened/sdk\"\nexport const get = Agent.get",
+    "source": "import { Agent } from \"@awakened-fun/sdk\"\nexport const get = Agent.get",
     "bytes": 45700
   },
   "Awakening an NFT": {
-    "source": "import { AdapterScan, Awakened, Identity, NftWallet, Payments, Write } from \"@awakened/sdk\"\nexport const make = Awakened.make\nexport const indexer = AdapterScan.make\nexport const send = Write.send\nexport const register = Identity.register\nexport const create = NftWallet.create\nexport const set = Payments.set",
+    "source": "import { AdapterScan, Awakened, Identity, NftWallet, Payments, Write } from \"@awakened-fun/sdk\"\nexport const make = Awakened.make\nexport const indexer = AdapterScan.make\nexport const send = Write.send\nexport const register = Identity.register\nexport const create = NftWallet.create\nexport const set = Payments.set",
     "bytes": 66700
   },
   "The whole package without wagmi": {
-    "source": "export * from \"@awakened/sdk\"",
+    "source": "export * from \"@awakened-fun/sdk\"",
     "bytes": 88000,
     "forbidden": [
       "wagmi",

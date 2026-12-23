@@ -14,7 +14,7 @@ that match the task.
 
 ## Workspace map
 
-- `packages/sdk`: `@awakened/sdk`, Turn an NFT you already own into an onchain agent
+- `packages/sdk`: `@awakened-fun/sdk`, Turn an NFT you already own into an onchain agent
 - `packages/*`: publishable packages, each with its own public boundary.
 - `apps/*`: runnable applications (private).
 - `scripts/`: the repository's tooling, one Effect CLI (`node scripts/bin.ts <command>`).

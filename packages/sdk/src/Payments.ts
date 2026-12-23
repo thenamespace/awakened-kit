@@ -146,7 +146,7 @@ export declare namespace set {
  * **Example** (Awakening an NFT that gets paid)
  *
  * ```ts
- * import { Identity, Payments, Write } from "@awakened/sdk"
+ * import { Identity, Payments, Write } from "@awakened-fun/sdk"
  *
  * await Write.send(awakened, [
  *   Identity.register({ nft, fileUrl: "https://example.com/momo.json" }),
@@ -209,7 +209,7 @@ export declare namespace clear {
  * **Example** (Stopping payments)
  *
  * ```ts
- * import { Payments, Write } from "@awakened/sdk"
+ * import { Payments, Write } from "@awakened-fun/sdk"
  *
  * await Write.send(awakened, Payments.clear({ nft }))
  * ```
@@ -286,7 +286,7 @@ export declare namespace get {
  * **Example** (Reading the payment address)
  *
  * ```ts
- * import { Payments } from "@awakened/sdk"
+ * import { Payments } from "@awakened-fun/sdk"
  *
  * const address = await Payments.get(awakened, { nft })
  * ```

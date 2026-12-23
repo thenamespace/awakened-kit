@@ -6,10 +6,10 @@ import * as Predicate from "effect/Predicate"
 import type * as Indexer from "../../Indexer.ts"
 
 // The public interface declares the same key (`Indexer.ts`).
-const TypeId = "~@awakened/sdk/Indexer" as const
+const TypeId = "~@awakened-fun/sdk/Indexer" as const
 
 // The methods live on the value under this key, not enumerable, so spreading and inspection never show them.
-const MethodsKey = "~@awakened/sdk/Indexer/methods" as const
+const MethodsKey = "~@awakened-fun/sdk/Indexer/methods" as const
 
 /**
  * One method of an indexer, as every adapter is turned into: a query and the chain it is about, to its answer.

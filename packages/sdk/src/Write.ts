@@ -27,9 +27,9 @@ import type * as Plan from "./Plan.ts"
 import type * as PlanError from "./PlanError.ts"
 import type * as WalletError from "./WalletError.ts"
 
-const TypeId = "~@awakened/sdk/Write" as const
+const TypeId = "~@awakened-fun/sdk/Write" as const
 
-const ViaTypeId = "~@awakened/sdk/Write/Via" as const
+const ViaTypeId = "~@awakened-fun/sdk/Write/Via" as const
 
 /**
  * A write the SDK can send: a value that becomes a plan when sent, returning `A` and failing with `E` beyond the
@@ -273,7 +273,7 @@ export const isWrite: (u: unknown) => u is Write.Any = internal.isWrite
  * **Example** (Equal writes, equal keys)
  *
  * ```ts import.meta.vitest
- * import { Write } from "@awakened/sdk"
+ * import { Write } from "@awakened-fun/sdk"
  *
  * const to = "0x0000000000000000000000000000000000000001"
  * const a = Write.fromCalls({ calls: [{ to, data: "0x", value: 1n }], chainId: 1 })
@@ -301,7 +301,7 @@ export const key: (write: Write.Any) => string = writeKey.keyOf
  * **Example** (A custom call)
  *
  * ```ts import.meta.vitest
- * import { Write } from "@awakened/sdk"
+ * import { Write } from "@awakened-fun/sdk"
  *
  * const write = Write.fromCalls({
  *   operation: "Custom.ping",
@@ -378,7 +378,7 @@ export declare namespace fromCalls {
  * **Example** (A route that tags its plans)
  *
  * ```ts import.meta.vitest
- * import { Write } from "@awakened/sdk"
+ * import { Write } from "@awakened-fun/sdk"
  *
  * const route = Write.via({ id: "relayer", prepare: async (plan) => ({ ...plan, operation: `relayed:${plan.operation}` }) })
  *
@@ -447,7 +447,7 @@ export const isVia: (u: unknown) => u is Write.Via<unknown> = route.isVia
  * **Example** (Sending calls)
  *
  * ```ts
- * import { Awakened, Write } from "@awakened/sdk"
+ * import { Awakened, Write } from "@awakened-fun/sdk"
  * import { mainnet } from "viem/chains"
  *
  * const awakened = Awakened.make({ chain: mainnet, wallet: walletClient })
@@ -698,7 +698,7 @@ export declare namespace getProgress {
  * **Example** (Plans left pending)
  *
  * ```ts
- * import { Write } from "@awakened/sdk"
+ * import { Write } from "@awakened-fun/sdk"
  *
  * const pending = await Write.listProgress(awakened, { account, status: "pending" })
  * for (const progress of pending) await Write.resume(awakened, progress)

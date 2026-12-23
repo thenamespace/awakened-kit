@@ -1,5 +1,5 @@
-import { Plan, type Write as PromiseWrite } from "@awakened/sdk"
-import { Awakened, Write } from "@awakened/sdk/effect"
+import { Plan, type Write as PromiseWrite } from "@awakened-fun/sdk"
+import { Awakened, Write } from "@awakened-fun/sdk/effect"
 import { assert } from "@effect/vitest"
 import type { SafeWalletOptions } from "devnet/viem"
 import { DevnetTest } from "devnet/vitest/effect"

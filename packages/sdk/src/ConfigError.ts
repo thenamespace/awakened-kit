@@ -11,7 +11,7 @@ import type { Address } from "viem"
 import type * as AwakenedError from "./AwakenedError.ts"
 import * as internal from "./internal/errors/awakenedError.ts"
 
-const TypeId = "~@awakened/sdk/ConfigError" as const
+const TypeId = "~@awakened-fun/sdk/ConfigError" as const
 
 /**
  * The SDK ships no contract addresses for the chain, and the options name none.
@@ -198,7 +198,7 @@ export type Reason =
  * **Example** (Reading a setup failure)
  *
  * ```ts import.meta.vitest
- * import { ConfigError } from "@awakened/sdk"
+ * import { ConfigError } from "@awakened-fun/sdk"
  *
  * const error = new ConfigError.ConfigError({ reason: new ConfigError.UnknownChain({ chainId: 10 }) })
  *

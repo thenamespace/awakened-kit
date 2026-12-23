@@ -1,5 +1,5 @@
-import { Awakened as PromiseAwakened, Plan, Write as PromiseWrite } from "@awakened/sdk"
-import { Awakened, Write } from "@awakened/sdk/effect"
+import { Awakened as PromiseAwakened, Plan, Write as PromiseWrite } from "@awakened-fun/sdk"
+import { Awakened, Write } from "@awakened-fun/sdk/effect"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Deferred, Effect, Exit, Fiber } from "effect"

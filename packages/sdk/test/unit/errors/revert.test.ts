@@ -1,4 +1,4 @@
-import { fromRevert } from "@awakened/sdk/internal/errors/revert"
+import { fromRevert } from "@awakened-fun/sdk/internal/errors/revert"
 import { assert, describe, it } from "@effect/vitest"
 import { encodeErrorResult, parseAbi } from "viem"
 

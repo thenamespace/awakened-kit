@@ -1,5 +1,5 @@
-import { Deployments } from "@awakened/sdk"
-import * as Wagmi from "@awakened/sdk/effect/Wagmi"
+import { Deployments } from "@awakened-fun/sdk"
+import * as Wagmi from "@awakened-fun/sdk/effect/Wagmi"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { type Chain, http } from "viem"

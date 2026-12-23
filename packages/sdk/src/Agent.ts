@@ -106,7 +106,7 @@ export declare namespace get {
  * **Example** (Finding out what an NFT still needs)
  *
  * ```ts
- * import { Agent } from "@awakened/sdk"
+ * import { Agent } from "@awakened-fun/sdk"
  *
  * const { identity, name, wallet } = await Agent.get(awakened, { nft })
  * const next = identity === null ? "register" : name === null ? "name" : wallet?.isCreated ? "done" : "wallet"
@@ -174,7 +174,7 @@ export declare namespace getMany {
  * **Example** (Listing the NFTs without an agent)
  *
  * ```ts
- * import { Agent } from "@awakened/sdk"
+ * import { Agent } from "@awakened-fun/sdk"
  *
  * const answers = await Agent.getMany(awakened, { nfts })
  * const asleep = answers.filter(({ agent }) => agent?.identity === null)
@@ -349,7 +349,7 @@ export declare namespace find {
  * **Example** (Listing an account's agents)
  *
  * ```ts
- * import { Agent } from "@awakened/sdk"
+ * import { Agent } from "@awakened-fun/sdk"
  *
  * const { items, cursor } = await Agent.find(awakened, { holder })
  * const names = items.map(({ nft, profile }) => profile?.name ?? `#${nft.tokenId}`)
@@ -358,7 +358,7 @@ export declare namespace find {
  * **Example** (Finding the NFT of an agent ID)
  *
  * ```ts
- * import { Agent } from "@awakened/sdk"
+ * import { Agent } from "@awakened-fun/sdk"
  *
  * const { items: [agent] } = await Agent.find(awakened, { chainId: 1, agentId: 57013n })
  * ```
@@ -378,7 +378,7 @@ export const find = (awakened: Awakened.Awakened, options: find.Options): Promis
  * **Example** (Counting a collection's agents)
  *
  * ```ts
- * import { Agent } from "@awakened/sdk"
+ * import { Agent } from "@awakened-fun/sdk"
  *
  * let count = 0
  * for await (const agent of Agent.findAll(awakened, { collection })) {
@@ -474,7 +474,7 @@ export declare namespace verify {
  * **Example** (Showing a badge, and the reasons without one)
  *
  * ```ts
- * import { Agent } from "@awakened/sdk"
+ * import { Agent } from "@awakened-fun/sdk"
  *
  * const verification = await Agent.verify(awakened, { nft })
  * const hasBadge = verification?.verdict === "valid"

@@ -1,5 +1,5 @@
-import { Agent as PromiseAgent, AgentFile, Indexer } from "@awakened/sdk"
-import { Agent, Awakened, Identity, Name, NftWallet, Payments, Write } from "@awakened/sdk/effect"
+import { Agent as PromiseAgent, AgentFile, Indexer } from "@awakened-fun/sdk"
+import { Agent, Awakened, Identity, Name, NftWallet, Payments, Write } from "@awakened-fun/sdk/effect"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect, Result } from "effect"

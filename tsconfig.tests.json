@@ -32,13 +32,13 @@
       "node"
     ],
     "paths": {
-      "@awakened/sdk": [
+      "@awakened-fun/sdk": [
         "./packages/sdk/src/index.ts"
       ],
-      "@awakened/sdk/effect": [
+      "@awakened-fun/sdk/effect": [
         "./packages/sdk/src/effect/index.ts"
       ],
-      "@awakened/sdk/*": [
+      "@awakened-fun/sdk/*": [
         "./packages/sdk/src/*.ts"
       ]
     },

@@ -1,4 +1,4 @@
-import type { Payments } from "@awakened/sdk"
+import type { Payments } from "@awakened-fun/sdk"
 import { describe, expect, it } from "tstyche"
 import type { Account, Chain, LocalAccount, Transport, WalletClient } from "viem"
 

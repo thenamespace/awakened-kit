@@ -1,5 +1,5 @@
 /**
- * The Awakened Effect API: the same modules and names as `@awakened/sdk`, with every asynchronous function
+ * The Awakened Effect API: the same modules and names as `@awakened-fun/sdk`, with every asynchronous function
  * returning an `Effect`.
  *
  * @stability unstable

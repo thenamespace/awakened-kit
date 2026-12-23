@@ -1,5 +1,5 @@
-import { type AwakenedError, Delegate as PromiseDelegate, Deployments } from "@awakened/sdk"
-import { Awakened, Delegate, Identity, Write } from "@awakened/sdk/effect"
+import { type AwakenedError, Delegate as PromiseDelegate, Deployments } from "@awakened-fun/sdk"
+import { Awakened, Delegate, Identity, Write } from "@awakened-fun/sdk/effect"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"

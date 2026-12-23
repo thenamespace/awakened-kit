@@ -1,5 +1,5 @@
-import { AdapterScan } from "@awakened/sdk"
-import { Agent, Awakened, NftWallet, Write } from "@awakened/sdk/effect"
+import { AdapterScan } from "@awakened-fun/sdk"
+import { Agent, Awakened, NftWallet, Write } from "@awakened-fun/sdk/effect"
 import { assert, layer } from "@effect/vitest"
 import { Effect } from "effect"
 import { mainnet } from "viem/chains"

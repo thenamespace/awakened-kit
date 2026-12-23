@@ -1,5 +1,5 @@
-import type { InputError } from "@awakened/sdk"
-import { Nft } from "@awakened/sdk"
+import type { InputError } from "@awakened-fun/sdk"
+import { Nft } from "@awakened-fun/sdk"
 import type { Result } from "effect"
 import { describe, expect, it } from "tstyche"
 

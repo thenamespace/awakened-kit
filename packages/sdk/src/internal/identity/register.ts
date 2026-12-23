@@ -134,7 +134,7 @@ export const register = (
 // The pipeline asks only for plans this module made.
 const registrationOf = (plan: Plan.Plan): Registration => {
   const registration = registrations.get(plan)
-  if (registration === undefined) throw new Error("@awakened/sdk: the plan was not made by Identity.register")
+  if (registration === undefined) throw new Error("@awakened-fun/sdk: the plan was not made by Identity.register")
 
   return registration
 }

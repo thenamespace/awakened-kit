@@ -1,5 +1,5 @@
-import { WalletError } from "@awakened/sdk"
-import { fromViem } from "@awakened/sdk/internal/errors/fromViem"
+import { WalletError } from "@awakened-fun/sdk"
+import { fromViem } from "@awakened-fun/sdk/internal/errors/fromViem"
 import { assert, describe, it } from "@effect/vitest"
 import {
   AtomicityNotSupportedError,

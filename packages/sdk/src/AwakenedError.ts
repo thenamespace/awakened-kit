@@ -29,14 +29,14 @@ import type { WalletError } from "./WalletError.ts"
  *
  * **Details**
  *
- * The marker is a string rather than a symbol, so errors from a duplicate copy of `@awakened/sdk` (two versions in
+ * The marker is a string rather than a symbol, so errors from a duplicate copy of `@awakened-fun/sdk` (two versions in
  * one dependency tree) are still recognised.
  *
  * @stability unstable
  * @category type IDs
  * @since 0.1.0
  */
-export const TypeId: "~@awakened/sdk/AwakenedError" = internal.TypeId
+export const TypeId: "~@awakened-fun/sdk/AwakenedError" = internal.TypeId
 
 /**
  * Any error the SDK raises.
@@ -95,7 +95,7 @@ export interface Fields {
   readonly docsUrl: string
   /** The lines under the summary: the hint, the code, where it happened, the docs page and the version. */
   readonly metaMessages: ReadonlyArray<string>
-  /** The package and version that raised the error, as `@awakened/sdk@<version>`. */
+  /** The package and version that raised the error, as `@awakened-fun/sdk@<version>`. */
   readonly version: string
 }
 
@@ -147,7 +147,7 @@ export interface ReasonFields {
  * **Example** (Recognising an Awakened error)
  *
  * ```ts import.meta.vitest
- * import { AwakenedError, ChainError } from "@awakened/sdk"
+ * import { AwakenedError, ChainError } from "@awakened-fun/sdk"
  *
  * const timeout = new ChainError.ChainError({ reason: new ChainError.RpcTimeout({}) })
  *

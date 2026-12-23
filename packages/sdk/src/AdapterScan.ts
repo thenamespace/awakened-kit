@@ -57,7 +57,7 @@ export interface Options {
  * **Example** (Looking agents up with Adapterscan)
  *
  * ```ts import.meta.vitest
- * import { AdapterScan, Awakened } from "@awakened/sdk"
+ * import { AdapterScan, Awakened } from "@awakened-fun/sdk"
  * import { mainnet } from "viem/chains"
  *
  * const awakened = Awakened.make({ chain: mainnet, indexer: AdapterScan.make() })

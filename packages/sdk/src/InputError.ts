@@ -10,7 +10,7 @@ import * as Predicate from "effect/Predicate"
 import type * as AwakenedError from "./AwakenedError.ts"
 import * as internal from "./internal/errors/awakenedError.ts"
 
-const TypeId = "~@awakened/sdk/InputError" as const
+const TypeId = "~@awakened-fun/sdk/InputError" as const
 
 /**
  * A part of an NFT reference cannot belong to an NFT.
@@ -105,7 +105,7 @@ export type Reason =
  * **Example** (Reading an invalid input)
  *
  * ```ts import.meta.vitest
- * import { InputError } from "@awakened/sdk"
+ * import { InputError } from "@awakened-fun/sdk"
  *
  * const error = new InputError.InputError({ reason: new InputError.InvalidNft({ field: "chainId", input: 0 }) })
  *

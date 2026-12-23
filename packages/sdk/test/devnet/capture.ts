@@ -1,4 +1,4 @@
-import { Deployments } from "@awakened/sdk"
+import { Deployments } from "@awakened-fun/sdk"
 import { Chain, Devnet } from "devnet/effect"
 import { capture, type Sample } from "devnet/modules/capture"
 import {

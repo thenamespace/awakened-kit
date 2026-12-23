@@ -53,7 +53,7 @@ const invalid = (field: keyof Nft, input: unknown) =>
  * **Example** (Pointing at an NFT)
  *
  * ```ts import.meta.vitest
- * import { Nft } from "@awakened/sdk"
+ * import { Nft } from "@awakened-fun/sdk"
  * import * as Result from "effect/Result"
  *
  * const nft = Result.getOrThrow(Nft.make({

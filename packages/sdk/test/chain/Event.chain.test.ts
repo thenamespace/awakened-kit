@@ -1,5 +1,5 @@
-import { type AwakenedError, Event as PromiseEvent } from "@awakened/sdk"
-import { Awakened, Event, Identity, Metadata, NftWallet, Payments, Write } from "@awakened/sdk/effect"
+import { type AwakenedError, Event as PromiseEvent } from "@awakened-fun/sdk"
+import { Awakened, Event, Identity, Metadata, NftWallet, Payments, Write } from "@awakened-fun/sdk/effect"
 import { assert } from "@effect/vitest"
 import { Devnet } from "devnet/effect"
 import { DevnetTest } from "devnet/vitest/effect"

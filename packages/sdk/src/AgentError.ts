@@ -12,7 +12,7 @@ import type * as AwakenedError from "./AwakenedError.ts"
 import * as internal from "./internal/errors/awakenedError.ts"
 import type * as Nft from "./Nft.ts"
 
-const TypeId = "~@awakened/sdk/AgentError" as const
+const TypeId = "~@awakened-fun/sdk/AgentError" as const
 
 /**
  * The NFT already has an agent, so registering it again would make a second one. Nothing was sent.
@@ -312,7 +312,7 @@ export type Reason =
  * **Example** (Reading an agent failure)
  *
  * ```ts import.meta.vitest
- * import { AgentError } from "@awakened/sdk"
+ * import { AgentError } from "@awakened-fun/sdk"
  *
  * const error = new AgentError.AgentError({ reason: new AgentError.FileInvalid({ detail: "it is not JSON" }) })
  *

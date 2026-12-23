@@ -1,5 +1,5 @@
-import { Awakened, Name, NameError } from "@awakened/sdk"
-import { Awakened as EffectAwakened, Name as EffectName } from "@awakened/sdk/effect"
+import { Awakened, Name, NameError } from "@awakened-fun/sdk"
+import { Awakened as EffectAwakened, Name as EffectName } from "@awakened-fun/sdk/effect"
 import { assert, describe, it } from "@effect/vitest"
 import { Data, Effect } from "effect"
 import { mainnet } from "viem/chains"

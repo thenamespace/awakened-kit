@@ -1,6 +1,6 @@
 /**
  * An identity that is only claimed, with the client read from the `Awakened` service and failures in the error channel.
- * Import `@awakened/sdk/effect/Claim`.
+ * Import `@awakened-fun/sdk/effect/Claim`.
  *
  * @stability unstable
  * @since 0.1.0

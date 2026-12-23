@@ -97,7 +97,7 @@ export interface ViaOptions<E> {
  * **Example** (A route that tags its plans)
  *
  * ```ts import.meta.vitest
- * import { Write } from "@awakened/sdk/effect"
+ * import { Write } from "@awakened-fun/sdk/effect"
  * import * as Effect from "effect/Effect"
  *
  * const route = Write.via({ id: "relayer", prepare: (plan) => Effect.succeed({ ...plan, operation: "relayed" }) })

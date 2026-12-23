@@ -1,6 +1,6 @@
 /**
  * An identity that is only claimed: the adapter emits an event for the NFT and registers nothing, so it costs less gas.
- * Kept out of the barrel, because most apps want `Identity.register`: import `@awakened/sdk/Claim`.
+ * Kept out of the barrel, because most apps want `Identity.register`: import `@awakened-fun/sdk/Claim`.
  *
  * **Details**
  *
@@ -94,8 +94,8 @@ export declare namespace make {
  * **Example** (Claiming an identity)
  *
  * ```ts
- * import { Write } from "@awakened/sdk"
- * import { make } from "@awakened/sdk/Claim"
+ * import { Write } from "@awakened-fun/sdk"
+ * import { make } from "@awakened-fun/sdk/Claim"
  *
  * const { value } = await Write.send(awakened, make({ nft, fileUrl }))
  * ```
@@ -160,7 +160,7 @@ export declare namespace get {
  * **Example** (Reading a claim)
  *
  * ```ts
- * import { get } from "@awakened/sdk/Claim"
+ * import { get } from "@awakened-fun/sdk/Claim"
  *
  * const claim = await get(awakened, { nft })
  * ```

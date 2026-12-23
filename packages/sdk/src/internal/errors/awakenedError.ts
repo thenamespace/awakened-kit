@@ -11,7 +11,7 @@ import { redactUrls } from "./redact.ts"
 /**
  * The marker every error family carries. Not internal: each family's declaration uses it as a property key.
  */
-export const TypeId = "~@awakened/sdk/AwakenedError" as const
+export const TypeId = "~@awakened-fun/sdk/AwakenedError" as const
 
 /** @internal */
 export const isAwakenedError = (u: unknown): u is AwakenedError.AwakenedError => Predicate.hasProperty(u, TypeId)
@@ -20,7 +20,7 @@ export const isAwakenedError = (u: unknown): u is AwakenedError.AwakenedError =>
 const docsOrigin = "https://github.com/thenamespace/awakened-kit/blob/main"
 
 /** @internal */
-export const version = `@awakened/sdk@${packageVersion}`
+export const version = `@awakened-fun/sdk@${packageVersion}`
 
 /**
  * A reason's message: its summary, then the detail when there is one.

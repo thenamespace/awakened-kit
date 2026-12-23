@@ -1,4 +1,4 @@
-import { InteropAddress } from "@awakened/sdk"
+import { InteropAddress } from "@awakened-fun/sdk"
 import { assert, describe, it } from "@effect/vitest"
 import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"

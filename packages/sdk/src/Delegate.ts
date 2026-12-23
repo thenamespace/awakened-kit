@@ -66,7 +66,7 @@ export type ErrorType =
  * **Example** (Allowing a server)
  *
  * ```ts
- * import { Delegate, Write } from "@awakened/sdk"
+ * import { Delegate, Write } from "@awakened-fun/sdk"
  *
  * await Write.send(awakened, Delegate.allow({ nft, address: server }))
  * ```
@@ -92,7 +92,7 @@ export const allow: (options: Selection) => Write.Write<void, ErrorType> = inter
  * **Example** (Removing a delegate)
  *
  * ```ts
- * import { Delegate, Write } from "@awakened/sdk"
+ * import { Delegate, Write } from "@awakened-fun/sdk"
  *
  * await Write.send(awakened, Delegate.remove({ nft, address: server }))
  * ```
@@ -133,7 +133,7 @@ export declare namespace isAllowed {
  * **Example** (Checking a server's own account)
  *
  * ```ts
- * import { Delegate } from "@awakened/sdk"
+ * import { Delegate } from "@awakened-fun/sdk"
  *
  * const canManage = await Delegate.isAllowed(awakened, { nft, address: server })
  * ```

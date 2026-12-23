@@ -1,4 +1,4 @@
-import { Identity, NftWallet, Write } from "@awakened/sdk/effect"
+import { Identity, NftWallet, Write } from "@awakened-fun/sdk/effect"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect, Option, Tracer } from "effect"

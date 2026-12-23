@@ -297,7 +297,7 @@ export declare namespace get {
  * **Example** (Reading who held an NFT)
  *
  * ```ts
- * import { Event } from "@awakened/sdk"
+ * import { Event } from "@awakened-fun/sdk"
  *
  * const events = await Event.get(awakened, { nft, fromBlock: 26_000_000n, types: ["holder_changed"] })
  * const holders = events.map((event) => event.event === "Transfer" ? event.args.to : null)
@@ -375,7 +375,7 @@ export declare namespace watch {
  * **Example** (Following an agent)
  *
  * ```ts
- * import { Event } from "@awakened/sdk"
+ * import { Event } from "@awakened-fun/sdk"
  *
  * const unwatch = Event.watch(awakened, {
  *   nft,

@@ -1,5 +1,5 @@
-import type { AwakenedError } from "@awakened/sdk"
-import { Awakened, Delegate, NftWallet, Write } from "@awakened/sdk/effect"
+import type { AwakenedError } from "@awakened-fun/sdk"
+import { Awakened, Delegate, NftWallet, Write } from "@awakened-fun/sdk/effect"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"

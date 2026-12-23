@@ -4,9 +4,9 @@ TypeScript SDK that turns an NFT you already own into an onchain agent, with a P
 
 ## Packages
 
-| Package                                     | Description                                       |
-| ------------------------------------------- | ------------------------------------------------- |
-| [`@awakened/sdk`](./packages/sdk/README.md) | Turn an NFT you already own into an onchain agent |
+| Package                                         | Description                                       |
+| ----------------------------------------------- | ------------------------------------------------- |
+| [`@awakened-fun/sdk`](./packages/sdk/README.md) | Turn an NFT you already own into an onchain agent |
 
 ## Development
 

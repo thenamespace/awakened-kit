@@ -13,7 +13,7 @@ export default defineConfig({
         resolve: { tsconfigPaths: true },
         test: {
           exclude,
-          name: "@awakened/sdk/live",
+          name: "@awakened-fun/sdk/live",
           root: "packages/sdk",
           include: ["test/live/**/*.live.test.ts"],
           setupFiles: [path.join(import.meta.dirname, "vitest.setup.ts")]

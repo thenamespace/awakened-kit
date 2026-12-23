@@ -119,7 +119,7 @@ export declare namespace register {
  * **Example** (Giving an NFT an agent)
  *
  * ```ts
- * import { AdapterScan, Awakened, Identity, Write } from "@awakened/sdk"
+ * import { AdapterScan, Awakened, Identity, Write } from "@awakened-fun/sdk"
  * import { mainnet } from "viem/chains"
  *
  * const awakened = Awakened.make({ chain: mainnet, wallet: walletClient, indexer: AdapterScan.make() })
@@ -189,7 +189,7 @@ export declare namespace setFileUrl {
  * **Example** (Changing the file)
  *
  * ```ts
- * import { Identity, Write } from "@awakened/sdk"
+ * import { Identity, Write } from "@awakened-fun/sdk"
  *
  * await Write.send(awakened, Identity.setFileUrl({ nft, fileUrl: "https://example.com/momo-2.json" }))
  * ```
@@ -257,7 +257,7 @@ export declare namespace get {
  * **Example** (Reading an identity)
  *
  * ```ts
- * import { AdapterScan, Awakened, Identity } from "@awakened/sdk"
+ * import { AdapterScan, Awakened, Identity } from "@awakened-fun/sdk"
  * import { mainnet } from "viem/chains"
  *
  * const awakened = Awakened.make({ chain: mainnet, indexer: AdapterScan.make() })

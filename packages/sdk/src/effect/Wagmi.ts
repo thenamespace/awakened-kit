@@ -1,6 +1,6 @@
 /**
  * The Awakened client of a wagmi app as an Effect service. Kept out of the barrel, so apps without wagmi never load
- * it: import `@awakened/sdk/effect/Wagmi`.
+ * it: import `@awakened-fun/sdk/effect/Wagmi`.
  *
  * @stability unstable
  * @since 0.1.0
@@ -42,8 +42,8 @@ export const fromConfig = (
  * **Example** (Providing a wagmi app's client)
  *
  * ```ts
- * import { Write } from "@awakened/sdk/effect"
- * import { layer } from "@awakened/sdk/effect/Wagmi"
+ * import { Write } from "@awakened-fun/sdk/effect"
+ * import { layer } from "@awakened-fun/sdk/effect/Wagmi"
  * import { Effect } from "effect"
  *
  * const sent = Write.send(Write.fromCalls({ calls: [{ to, data }] })).pipe(Effect.provide(layer(wagmiConfig)))

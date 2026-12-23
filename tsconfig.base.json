@@ -34,7 +34,7 @@
     "plugins": [{
       "name": "@effect/language-service",
       "effectFn": ["untraced"],
-      "namespaceImportPackages": ["effect", "@effect/*", "@awakened/*"],
+      "namespaceImportPackages": ["effect", "@effect/*", "@awakened-fun/*"],
       "diagnosticSeverity": {
         "globalErrorInEffectFailure": "off",
         "unstableApiUsage": "off",

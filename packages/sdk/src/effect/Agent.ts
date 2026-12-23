@@ -64,7 +64,7 @@ export const get = (
  * **Example** (Telling the agents from the errors)
  *
  * ```ts
- * import { Agent } from "@awakened/sdk/effect"
+ * import { Agent } from "@awakened-fun/sdk/effect"
  * import { Array, Effect } from "effect"
  *
  * const program = Effect.gen(function*() {
@@ -134,7 +134,7 @@ export const find = (options: Root.find.Parameters): Effect.Effect<Root.Page, fi
  * **Example** (Taking the first ten agents of a collection)
  *
  * ```ts
- * import { Agent } from "@awakened/sdk/effect"
+ * import { Agent } from "@awakened-fun/sdk/effect"
  * import { Stream } from "effect"
  *
  * const program = Agent.findAll({ collection }).pipe(Stream.take(10), Stream.runCollect)

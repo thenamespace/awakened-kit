@@ -1,4 +1,4 @@
-import { AwakenedError, ChainError, WalletError } from "@awakened/sdk"
+import { AwakenedError, ChainError, WalletError } from "@awakened-fun/sdk"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect } from "effect"
 
@@ -36,7 +36,7 @@ describe("error families", () => {
       "Operation: Write.send",
       "Chain: 1",
       "Docs: https://github.com/thenamespace/awakened-kit/blob/main/packages/sdk/src/WalletError.ts",
-      `Version: @awakened/sdk@${manifest.version}`
+      `Version: @awakened-fun/sdk@${manifest.version}`
     ])
     assert.strictEqual(error.message, [error.shortMessage, "", ...error.metaMessages].join("\n"))
   })

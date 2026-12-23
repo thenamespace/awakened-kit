@@ -14,7 +14,7 @@ import type { Explainer } from "./explain.ts"
 import type { Signer } from "./signer.ts"
 
 // The public interface declares the same key (`Write.ts`).
-const TypeId = "~@awakened/sdk/Write" as const
+const TypeId = "~@awakened-fun/sdk/Write" as const
 
 /**
  * What a planner knows when it builds a write's plan.
@@ -114,7 +114,7 @@ export const make = <A, E extends AwakenedError.AwakenedError>(definition: Defin
  */
 export const definitionOf = (write: Write.Write.Any): Definition<unknown, AwakenedError.AwakenedError> => {
   const definition = definitions.get(write)
-  if (definition === undefined) throw new Error("@awakened/sdk: the write was not made by this copy of the package")
+  if (definition === undefined) throw new Error("@awakened-fun/sdk: the write was not made by this copy of the package")
 
   return definition
 }

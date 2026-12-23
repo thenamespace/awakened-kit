@@ -1,5 +1,5 @@
-import { AdapterScan, Agent as PromiseAgent, type AwakenedError } from "@awakened/sdk"
-import { Agent, Awakened } from "@awakened/sdk/effect"
+import { AdapterScan, Agent as PromiseAgent, type AwakenedError } from "@awakened-fun/sdk"
+import { Agent, Awakened } from "@awakened-fun/sdk/effect"
 import { afterAll, afterEach, assert, beforeAll } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect, Stream } from "effect"

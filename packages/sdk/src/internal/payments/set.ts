@@ -138,7 +138,7 @@ export const set = (
     }),
     value: (plan) => {
       const address = receivers.get(plan)
-      if (address === undefined) throw new Error("@awakened/sdk: the plan was not made by Payments.set")
+      if (address === undefined) throw new Error("@awakened-fun/sdk: the plan was not made by Payments.set")
 
       return { address }
     }

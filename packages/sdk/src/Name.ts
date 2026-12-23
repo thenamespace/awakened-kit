@@ -207,7 +207,7 @@ export declare namespace get {
  * **Example** (Reading a name)
  *
  * ```ts
- * import { Name } from "@awakened/sdk"
+ * import { Name } from "@awakened-fun/sdk"
  *
  * const found = await Name.get(awakened, { nft })
  * const name = found?.isConfirmed ? found.name : undefined
@@ -269,7 +269,7 @@ export declare namespace check {
  * **Example** (Checking a label)
  *
  * ```ts
- * import { Name } from "@awakened/sdk"
+ * import { Name } from "@awakened-fun/sdk"
  *
  * const availability = await Name.check(awakened, { issuer, label: "momo" })
  * ```
@@ -369,7 +369,7 @@ export declare namespace issue {
  * **Example** (Naming a new agent)
  *
  * ```ts
- * import { Name } from "@awakened/sdk"
+ * import { Name } from "@awakened-fun/sdk"
  *
  * const issuer: Name.Issuer = {
  *   find: (nft) => api.findName(nft),
@@ -463,7 +463,7 @@ export declare namespace set {
  * **Example** (Using a name you have)
  *
  * ```ts
- * import { Name, Write } from "@awakened/sdk"
+ * import { Name, Write } from "@awakened-fun/sdk"
  *
  * await Write.send(awakened, Name.set({ nft, name: "momo.eth" }))
  * ```
@@ -531,7 +531,7 @@ export declare namespace getRecords {
  * **Example** (Listing the records)
  *
  * ```ts
- * import { Name } from "@awakened/sdk"
+ * import { Name } from "@awakened-fun/sdk"
  *
  * const { addresses, texts } = await Name.getRecords(awakened, { nft })
  * ```
@@ -610,7 +610,7 @@ export declare namespace checkRequest {
  * **Example** (An endpoint that issues names)
  *
  * ```ts
- * import { Name } from "@awakened/sdk"
+ * import { Name } from "@awakened-fun/sdk"
  *
  * export const POST = async (request: Request) => {
  *   const checked = await Name.checkRequest(awakened, { request: await request.json() })

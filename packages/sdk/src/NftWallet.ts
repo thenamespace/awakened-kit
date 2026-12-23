@@ -109,7 +109,7 @@ export declare namespace getAddress {
  * **Example** (Reading the wallet's address)
  *
  * ```ts
- * import { NftWallet } from "@awakened/sdk"
+ * import { NftWallet } from "@awakened-fun/sdk"
  *
  * const address = await NftWallet.getAddress(awakened, { nft })
  * ```
@@ -151,7 +151,7 @@ export declare namespace isCreated {
  * **Example** (Checking the wallet)
  *
  * ```ts
- * import { NftWallet } from "@awakened/sdk"
+ * import { NftWallet } from "@awakened-fun/sdk"
  *
  * const isReady = await NftWallet.isCreated(awakened, { nft })
  * ```
@@ -175,7 +175,7 @@ export const isCreated = (awakened: Awakened.Awakened, options: isCreated.Option
  * **Example** (Awakening an NFT in one approval)
  *
  * ```ts
- * import { Identity, NftWallet, Write } from "@awakened/sdk"
+ * import { Identity, NftWallet, Write } from "@awakened-fun/sdk"
  *
  * const { value: [identity, wallet] } = await Write.send(awakened, [
  *   Identity.register({ nft, fileUrl: "https://example.com/momo.json" }),
@@ -247,7 +247,7 @@ export declare namespace getBalances {
  * **Example** (Reading the wallet's money)
  *
  * ```ts
- * import { NftWallet } from "@awakened/sdk"
+ * import { NftWallet } from "@awakened-fun/sdk"
  *
  * const { native, tokens } = await NftWallet.getBalances(awakened, { nft, tokens: [usdc] })
  * ```
@@ -336,7 +336,7 @@ export declare namespace send {
  * **Example** (Sending money, and calling a contract)
  *
  * ```ts
- * import { NftWallet, Write } from "@awakened/sdk"
+ * import { NftWallet, Write } from "@awakened-fun/sdk"
  *
  * await Write.send(awakened, NftWallet.send({ nft, to: friend, value: 10_000_000_000_000_000n }))
  * await Write.send(awakened, NftWallet.send({ nft, calls: [{ to: token, data: approve }, { to: vault, data: deposit }] }))
@@ -382,7 +382,7 @@ export declare namespace transferToken {
  * **Example** (Sending 5 USDC)
  *
  * ```ts
- * import { NftWallet, Write } from "@awakened/sdk"
+ * import { NftWallet, Write } from "@awakened-fun/sdk"
  *
  * await Write.send(awakened, NftWallet.transferToken({ nft, token: usdc, to: friend, amount: 5_000_000n }))
  * ```
@@ -432,7 +432,7 @@ export declare namespace transferNft {
  * **Example** (Giving away an NFT from the wallet)
  *
  * ```ts
- * import { NftWallet, Write } from "@awakened/sdk"
+ * import { NftWallet, Write } from "@awakened-fun/sdk"
  *
  * await Write.send(awakened, NftWallet.transferNft({ nft, item: { address: hats, tokenId: 7n }, to: friend }))
  * ```
@@ -478,7 +478,7 @@ export declare namespace via {
  * **Example** (Awakening an NFT that is in the wallet of another)
  *
  * ```ts
- * import { Identity, NftWallet, Write } from "@awakened/sdk"
+ * import { Identity, NftWallet, Write } from "@awakened-fun/sdk"
  *
  * await Write.send(awakened, Identity.register({ nft: hat, fileUrl }), { via: NftWallet.via({ nft }) })
  * ```
@@ -560,7 +560,7 @@ export declare namespace signMessage {
  * **Example** (Logging in as the agent)
  *
  * ```ts
- * import { NftWallet } from "@awakened/sdk"
+ * import { NftWallet } from "@awakened-fun/sdk"
  *
  * const signature = await NftWallet.signMessage(awakened, { nft, message: "Log in to example.com" })
  * ```
@@ -632,7 +632,7 @@ export declare namespace signTypedData {
  * **Example** (Signing a permit)
  *
  * ```ts
- * import { NftWallet } from "@awakened/sdk"
+ * import { NftWallet } from "@awakened-fun/sdk"
  *
  * const signature = await NftWallet.signTypedData(awakened, {
  *   nft,
@@ -695,7 +695,7 @@ export declare namespace isValidSignature {
  * **Example** (Checking a login on a server)
  *
  * ```ts
- * import { NftWallet } from "@awakened/sdk"
+ * import { NftWallet } from "@awakened-fun/sdk"
  * import { hashMessage } from "viem"
  *
  * const isAgent = await NftWallet.isValidSignature(awakened, { nft, hash: hashMessage(message), signature })

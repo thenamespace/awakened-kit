@@ -115,7 +115,7 @@ export declare namespace Input {
  * **Example** (The ERC-8004 registry on Ethereum)
  *
  * ```ts import.meta.vitest
- * import { InteropAddress } from "@awakened/sdk"
+ * import { InteropAddress } from "@awakened-fun/sdk"
  * import { Result } from "effect"
  *
  * const encoded = InteropAddress.encode({ chainId: 1, address: "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432" })
@@ -141,7 +141,7 @@ export const encode = (input: Input): Result.Result<Hex, InputError.InputError> 
  * **Example** (A chain without an address)
  *
  * ```ts import.meta.vitest
- * import { InteropAddress } from "@awakened/sdk"
+ * import { InteropAddress } from "@awakened-fun/sdk"
  *
  * InteropAddress.encodeUnsafe({ chainId: 11_155_111 }) // => "0x0001000003aa36a700"
  * ```
@@ -166,7 +166,7 @@ export const encodeUnsafe = (input: Input): Hex => Result.getOrThrow(encode(inpu
  * **Example** (An EVM address)
  *
  * ```ts import.meta.vitest
- * import { InteropAddress } from "@awakened/sdk"
+ * import { InteropAddress } from "@awakened-fun/sdk"
  * import { Result } from "effect"
  *
  * const decoded = Result.getOrThrow(InteropAddress.decode("0x00010000010114d8da6bf26964af9d7eed9e03e53415d37aa96045"))
@@ -194,7 +194,7 @@ export const decode = (data: string): Result.Result<InteropAddress, InputError.I
  * **Example** (A Solana chain)
  *
  * ```ts import.meta.vitest
- * import { InteropAddress } from "@awakened/sdk"
+ * import { InteropAddress } from "@awakened-fun/sdk"
  *
  * const solana = InteropAddress.decodeUnsafe(
  *   "0x000100022045296998a6f8e2a784db5d9f95e18fc23f70441a1039446801089879b08c7ef000"

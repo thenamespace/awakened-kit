@@ -1,5 +1,5 @@
-import { type Awakened as PromiseAwakened, Deployments, Indexer, Plan } from "@awakened/sdk"
-import { Awakened, Write } from "@awakened/sdk/effect"
+import { type Awakened as PromiseAwakened, Deployments, Indexer, Plan } from "@awakened-fun/sdk"
+import { Awakened, Write } from "@awakened-fun/sdk/effect"
 import { Devnet } from "devnet/effect"
 import type { DevnetWalletOptions } from "devnet/viem"
 import { DevnetTest } from "devnet/vitest/effect"

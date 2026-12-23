@@ -1,5 +1,5 @@
-import type { Plan } from "@awakened/sdk"
-import { group } from "@awakened/sdk/internal/write/bundle"
+import type { Plan } from "@awakened-fun/sdk"
+import { group } from "@awakened-fun/sdk/internal/write/bundle"
 import { assert, describe, it } from "@effect/vitest"
 import { Schema } from "effect"
 

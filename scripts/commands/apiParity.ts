@@ -163,8 +163,10 @@ const run = Effect.fn("apiParity")(
   Effect.catchTags({ PlatformError: (cause) => SetupError.make({ message: String(cause) }) })
 )
 
-/** `api-parity`: every public module of `@awakened/sdk` exports the same names from its Promise and Effect files. */
+/** `api-parity`: every public module of `@awakened-fun/sdk` exports the same names from its Promise and Effect files. */
 export const apiParity = Command.make("api-parity").pipe(
-  Command.withDescription("Fail when a module of @awakened/sdk exports different names in its Promise and Effect APIs"),
+  Command.withDescription(
+    "Fail when a module of @awakened-fun/sdk exports different names in its Promise and Effect APIs"
+  ),
   Command.withHandler(() => run())
 )

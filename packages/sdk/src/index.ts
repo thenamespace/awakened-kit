@@ -184,6 +184,18 @@ export * as Reviews from "./Reviews.ts"
  * @stability unstable
  * @since 0.1.0
  */
+export * as ToolError from "./ToolError.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
+export * as Tools from "./Tools.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
 export * as Validation from "./Validation.ts"
 
 /**

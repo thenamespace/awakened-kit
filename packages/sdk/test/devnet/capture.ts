@@ -27,6 +27,7 @@ import {
   nft,
   punk,
   reputationAbi,
+  toolAbi,
   twiceRegisteredName,
   usdc,
   usdcAbi,
@@ -264,6 +265,23 @@ export class CaptureSource extends Devnet.make("awakened-capture-source").add({
           label: "validation getIdentityRegistry",
           to: validationRegistry,
           data: encodeFunctionData({ abi: validationAbi, functionName: "getIdentityRegistry" })
+        },
+        {
+          label: "tools registerTool",
+          from: receiver,
+          to: contracts.toolRegistry,
+          data: encodeFunctionData({
+            abi: toolAbi,
+            functionName: "registerTool",
+            args: [fileUrl, keccak256("0x01"), contracts.toolHolderPredicate]
+          })
+        },
+        // Nobody published this one, so this reverts, after it asked the registry.
+        {
+          label: "tools setCollections",
+          from: receiver,
+          to: contracts.toolHolderPredicate,
+          data: encodeFunctionData({ abi: toolAbi, functionName: "setCollections", args: [100_000n, [nft.address]] })
         },
         {
           label: "usdc balanceOf",

@@ -57,6 +57,28 @@ export const validationAbi = parseAbi([
 /** @internal */
 export const riskAbi = parseAbi(["function getLatestRiskScore(uint256 agentId) view returns (uint8)"])
 
+// ERC-8257.
+/** @internal */
+export const toolRegistryAbi = parseAbi([
+  "struct ToolConfig { address creator; string metadataURI; bytes32 manifestHash; address accessPredicate; }",
+  "function registerTool(string metadataURI, bytes32 manifestHash, address accessPredicate) returns (uint256 toolId)",
+  "function updateToolMetadata(uint256 toolId, string newURI, bytes32 newHash)",
+  "function setAccessPredicate(uint256 toolId, address newPredicate)",
+  "function deregisterTool(uint256 toolId)",
+  "function getToolConfig(uint256 toolId) view returns (ToolConfig)",
+  "function tryHasAccess(uint256 toolId, address account, bytes data) view returns (bool ok, bool granted)",
+  "function toolCount() view returns (uint256)",
+  "event ToolRegistered(uint256 indexed toolId, address indexed creator, address indexed accessPredicate, string metadataURI, bytes32 manifestHash)"
+])
+
+// What every rule of that registry has, and OpenSea's rule for the holders of collections.
+/** @internal */
+export const toolPredicateAbi = parseAbi([
+  "function name() view returns (string)",
+  "function setCollections(uint256 toolId, address[] collections)",
+  "function getCollections(uint256 toolId) view returns (address[])"
+])
+
 /** @internal */
 export const identityRegistryAbi = parseAbi([
   "function register() returns (uint256 agentId)",

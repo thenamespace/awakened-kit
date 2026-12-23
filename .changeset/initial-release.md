@@ -22,6 +22,7 @@ Initial release.
 - `Endpoints` says where an agent can be reached, in its file and on its name, and asks a domain whether it knows the agent.
 - `X402` pays for web requests within a limit you set, says whether a payment was taken, and checks which agent gets the
   money (ERC-8478). `requirePayment` and `delegatePayee` let an agent sell.
+- `Tools` publishes tools other agents can find, says who may use one, and checks a tool before you use it (ERC-8257).
 - `Agent.find` and `Agent.findAll` search agents by holder, collection, words or ID. `AdapterScan` is the ready indexer,
   and `Indexer` makes one of your own.
 - `Event.get` and `Event.watch` report what happens to agents: a registration, a new file, payment address, value or

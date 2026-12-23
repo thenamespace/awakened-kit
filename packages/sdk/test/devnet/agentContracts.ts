@@ -205,3 +205,22 @@ export const validationAbi = parseAbi([
   "function getIdentityRegistry() view returns (address)",
   "function validationRequest(address validatorAddress, uint256 agentId, string requestURI, bytes32 requestHash)"
 ])
+
+/**
+ * What a test or the capture does in the ERC-8257 tool registry, and in OpenSea's rule for holders, without the SDK.
+ *
+ * @internal
+ */
+export const toolAbi = parseAbi([
+  "struct ToolConfig { address creator; string metadataURI; bytes32 manifestHash; address accessPredicate; }",
+  "function registerTool(string metadataURI, bytes32 manifestHash, address accessPredicate) returns (uint256 toolId)",
+  "function getToolConfig(uint256 toolId) view returns (ToolConfig)",
+  "function setCollections(uint256 toolId, address[] collections)"
+])
+
+/**
+ * The last tool somebody published on Ethereum before the capture.
+ *
+ * @internal
+ */
+export const newestToolId = 263n

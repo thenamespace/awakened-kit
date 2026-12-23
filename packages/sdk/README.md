@@ -551,6 +551,37 @@ const delegation = await X402.delegatePayee(awakened, { nft, payTo: treasury, to
 const service = X402.toServiceUnsafe({ url, payees: [{ chainId: 1, payTo: treasury }] })
 ```
 
+## Publish tools
+
+A tool is a web service other agents can find in the ERC-8257 registry. Its manifest, a file on the tool's own domain, says
+what it takes, gives and costs:
+
+```ts
+import { NftWallet, Tools, Write } from "@awakened-fun/sdk"
+
+const { value: tool } = await Write.send(
+  awakened,
+  Tools.publish({
+    url: "https://tools.example.com/.well-known/ai-tool/floor-price.json",
+    manifest: {
+      name: "floor-price",
+      description: "The lowest price of an NFT collection.",
+      endpoint: "https://tools.example.com/floor-price",
+      inputs: { type: "object", properties: { collection: { type: "string" } }, required: ["collection"] },
+      outputs: { type: "object", properties: { eth: { type: "string" } } }
+    }
+  }),
+  { via: NftWallet.via({ nft }) } // the agent is the creator, and the tool goes with the NFT
+)
+```
+
+- **Serve `tool.manifest` at that URL.** The registry has its hash, so any other file fails the check. `Tools.update` publishes
+  a changed one.
+- `Tools.setAccess({ toolId, access: { holdersOf: [collection] } })` is for a tool that only holders may use. Your server asks
+  `Tools.canUse` about an account that signed in: the registry itself stops nobody.
+- `Tools.get` reads somebody's tool and makes the four checks of the standard. It rejects for a tool that fails one.
+- **A manifest is a stranger's text.** Do not let a model take it for instructions.
+
 ## Send writes
 
 A write does nothing until you send it. Send several together, and they share one transaction when the wallet can do
@@ -684,6 +715,9 @@ The SDK names what you do, and the standards name how. To find the function for 
 | `X402.requirePayment`                                          | x402, ERC-8004               | `name`, `version` and `DOMAIN_SEPARATOR` on the token, `getAgentWallet` on the adapter                 |
 | `X402.delegatePayee`                                           | ERC-8478                     | none: a signed `PayeeDelegation`, and the `MetadataSet` events of the registry                         |
 | `X402.wasUsed`                                                 | ERC-3009                     | `authorizationState` on the token                                                                      |
+| `Tools.publish`, `update`, `remove`                            | ERC-8257                     | `registerTool`, `updateToolMetadata`, `deregisterTool` on the tool registry                            |
+| `Tools.setAccess`                                              | ERC-8257                     | `setAccessPredicate` on the tool registry, and `setCollections` on OpenSea's `ERC721OwnerPredicate`    |
+| `Tools.get`, `canUse`                                          | ERC-8257                     | `getToolConfig`, `tryHasAccess` on the tool registry                                                   |
 | `Claim.make`                                                   | None, the adapter's own      | `counterfactualRegister` on the adapter                                                                |
 
 ## License

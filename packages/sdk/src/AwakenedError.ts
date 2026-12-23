@@ -23,6 +23,7 @@ import type { NameError } from "./NameError.ts"
 import type { NftWalletError } from "./NftWalletError.ts"
 import type { PaymentError } from "./PaymentError.ts"
 import type { PlanError } from "./PlanError.ts"
+import type { ToolError } from "./ToolError.ts"
 import type { WalletError } from "./WalletError.ts"
 
 /**
@@ -61,6 +62,7 @@ export type AwakenedError =
   | NftWalletError
   | PaymentError
   | PlanError
+  | ToolError
   | WalletError
 
 /**

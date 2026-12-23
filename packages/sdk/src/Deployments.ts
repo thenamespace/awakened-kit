@@ -62,6 +62,8 @@ export interface Contracts {
   readonly seaport?: Address | undefined
   /** The ERC-8257 registry of tools for agents. */
   readonly toolRegistry?: Address | undefined
+  /** OpenSea's ERC-721 rule for that registry: it lets the holders of some collections use a tool. */
+  readonly toolHolderPredicate?: Address | undefined
   /** The ERC-4337 EntryPoint the NFT's wallet accepts, version 0.6. */
   readonly entryPoint?: Address | undefined
   /** ENS's Universal Resolver, on Ethereum only. */
@@ -80,6 +82,7 @@ const shared = {
   delegateRegistry: "0x00000000000000447e69651d841bD8D104Bed493",
   seaport: "0x0000000000000068F116a894984e2DB1123eB395",
   toolRegistry: "0x265BB2DBFC0A8165C9A1941Eb1372F349baD2cf1",
+  toolHolderPredicate: "0xc8721c9A776958FfFfEb602DA1b708bf1D318379",
   entryPoint: "0x5FF137D4b0FDCD49DcA30c7CF57E578a026d2789"
 } as const satisfies Partial<Contracts>
 

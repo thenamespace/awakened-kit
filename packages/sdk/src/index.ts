@@ -1,5 +1,5 @@
 /**
- * Turn an NFT you already own into an onchain agent
+ * The Awakened Promise API: turn an NFT you already own into an onchain agent.
  *
  * @since 0.1.0
  */

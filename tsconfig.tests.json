@@ -29,6 +29,9 @@
       "@awakened/sdk": [
         "./packages/sdk/src/index.ts"
       ],
+      "@awakened/sdk/effect": [
+        "./packages/sdk/src/effect/index.ts"
+      ],
       "@awakened/sdk/*": [
         "./packages/sdk/src/*.ts"
       ]

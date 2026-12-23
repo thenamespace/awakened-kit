@@ -33,9 +33,11 @@
   "exports": {
     "./package.json": "./package.json",
     ".": "./src/index.ts",
+    "./effect": "./src/effect/index.ts",
     "./*": "./src/*.ts",
     "./internal/*": null,
-    "./index": null
+    "./index": null,
+    "./*/index": null
   },
   "files": [
     "src/**/*.ts",
@@ -52,9 +54,11 @@
     "exports": {
       "./package.json": "./package.json",
       ".": "./dist/index.js",
+      "./effect": "./dist/effect/index.js",
       "./*": "./dist/*.js",
       "./internal/*": null,
-      "./index": null
+      "./index": null,
+      "./*/index": null
     }
   },
   "scripts": {
@@ -62,10 +66,17 @@
   },
   "peerDependencies": {
     "effect": "^4.2.1",
-    "viem": "^2.57.0"
+    "viem": "^2.57.0",
+    "wagmi": ">=3.0.0 <4"
+  },
+  "peerDependenciesMeta": {
+    "wagmi": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "effect": "catalog:",
-    "viem": "2.58.14"
+    "viem": "2.58.14",
+    "wagmi": "3.7.12"
   }
 }

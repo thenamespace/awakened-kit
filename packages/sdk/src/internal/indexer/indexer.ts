@@ -33,7 +33,7 @@ export type Implementations = { readonly [M in Indexer.Indexer.Method]?: Impleme
  *
  * @internal
  */
-export const methods: ReadonlyArray<Indexer.Indexer.Method> = ["getAgents", "getClaim"]
+export const methods: ReadonlyArray<Indexer.Indexer.Method> = ["getAgents", "getClaim", "search"]
 
 const Proto = {
   ...Pipeable.Prototype,

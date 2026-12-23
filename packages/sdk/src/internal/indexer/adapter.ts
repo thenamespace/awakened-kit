@@ -1,10 +1,12 @@
 import * as Arr from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Predicate from "effect/Predicate"
+import * as Result from "effect/Result"
 import { isHex } from "viem"
 
 import type * as Indexer from "../../Indexer.ts"
 import * as IndexerError from "../../IndexerError.ts"
+import * as Nft from "../../Nft.ts"
 import { isAwakenedError } from "../errors/awakenedError.ts"
 import * as internal from "./indexer.ts"
 
@@ -19,9 +21,30 @@ const isIndexedClaim = (u: unknown): u is Indexer.IndexedClaim =>
   Predicate.hasProperty(u, "ubid") && isHex(u.ubid) && Predicate.hasProperty(u, "fileUrl")
   && Predicate.isString(u.fileUrl)
 
+const isText = (u: unknown): u is string | null => u === null || Predicate.isString(u)
+
+const isProfile = (u: unknown): u is Indexer.Profile =>
+  Predicate.hasProperty(u, "name") && isText(u.name) && Predicate.hasProperty(u, "description")
+  && isText(u.description) && Predicate.hasProperty(u, "image") && isText(u.image)
+
+const isNft = (u: unknown): u is Nft.Nft =>
+  Predicate.hasProperty(u, "chainId") && Predicate.isNumber(u.chainId) && Predicate.hasProperty(u, "address")
+  && Predicate.isString(u.address) && Predicate.hasProperty(u, "tokenId") && Predicate.isBigInt(u.tokenId)
+  && Result.isSuccess(Nft.make({ chainId: u.chainId, address: u.address, tokenId: u.tokenId }))
+
+const isIndexedAgent = (u: unknown): u is Indexer.IndexedAgent =>
+  Predicate.hasProperty(u, "nft") && isNft(u.nft) && Predicate.hasProperty(u, "agentId")
+  && Predicate.isBigInt(u.agentId) && Predicate.hasProperty(u, "profile")
+  && (u.profile === null || isProfile(u.profile))
+
+const isIndexedPage = (u: unknown): u is Indexer.IndexedPage =>
+  Predicate.hasProperty(u, "agents") && Arr.isArray(u.agents) && Arr.every(u.agents, isIndexedAgent)
+  && Predicate.hasProperty(u, "cursor") && isText(u.cursor)
+
 const checks: Readonly<Record<Indexer.Indexer.Method, (answer: unknown) => boolean>> = {
   getAgents: isIndexedAgents,
-  getClaim: (answer) => answer === null || isIndexedClaim(answer)
+  getClaim: (answer) => answer === null || isIndexedClaim(answer),
+  search: isIndexedPage
 }
 
 const build = (

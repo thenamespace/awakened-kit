@@ -1,5 +1,5 @@
 /**
- * Everything about an NFT's agent in one call: the first thing an app asks.
+ * An NFT's agent as a whole: everything about it in one call, and the search for others.
  *
  * @stability unstable
  * @since 0.1.0
@@ -7,17 +7,19 @@
 import * as Arr from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Result from "effect/Result"
-import type { Address } from "viem"
+import type { Address, Hex } from "viem"
 
 import type * as AgentError from "./AgentError.ts"
 import type * as Awakened from "./Awakened.ts"
 import type * as ChainError from "./ChainError.ts"
 import type * as ConfigError from "./ConfigError.ts"
 import type * as Identity from "./Identity.ts"
+import type * as Indexer from "./Indexer.ts"
 import type * as IndexerError from "./IndexerError.ts"
 import type * as InputError from "./InputError.ts"
+import * as finding from "./internal/agent/find.ts"
 import * as internal from "./internal/agent/get.ts"
-import { run } from "./internal/run.ts"
+import { iterate, run } from "./internal/run.ts"
 import type * as Nft from "./Nft.ts"
 
 /**
@@ -188,3 +190,202 @@ const answerOf: (result: Result.Result<Agent, get.ErrorType>) => getMany.Answer 
   onFailure: (error) => ({ agent: null, error }),
   onSuccess: (agent) => ({ agent, error: null })
 })
+
+/**
+ * An agent `Agent.find` found. All of it but `profile` was read from the chain.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface Found {
+  readonly nft: Nft.Nft
+  readonly standard: Nft.Standard
+  /** Who holds the NFT and manages the agent, or `null` for a token many can hold. */
+  readonly holder: Address | null
+  /** The agent's number in the ERC-8004 registry of the NFT's chain. */
+  readonly agentId: bigint
+  /** The hash that names the link between the NFT and its agent (ERC-8217). */
+  readonly ubid: Hex
+  /** Where the agent's file is. Empty when nobody set it. */
+  readonly fileUrl: string
+  /**
+   * What the indexer shows for the agent, and `null` when it was found without one. Somebody wrote it: it proves
+   * nothing. `AgentFile.get` loads the agent's file as it is now.
+   */
+  readonly profile: Indexer.Profile | null
+}
+
+/**
+ * A page of agents.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface Page {
+  /** The agents, the newest first. */
+  readonly items: ReadonlyArray<Found>
+  /** Pass it as `cursor` for the next page. `null` on the last page. */
+  readonly cursor: string | null
+}
+
+/**
+ * Types of `Agent.find`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace find {
+  /**
+   * A search among all agents. An agent has to match every filter that is given.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Filters {
+    /** Only agents whose NFT this account holds now. */
+    readonly holder?: Address | undefined
+    /** Only agents of this collection. */
+    readonly collection?: { readonly chainId: number; readonly address: Address } | undefined
+    /** Words from the agent's name or description. */
+    readonly text?: string | undefined
+    /**
+     * The chains to search. With `collection` it is the collection's.
+     *
+     * @default every chain the client can read and knows the agent contracts of
+     */
+    readonly chains?: ReadonlyArray<number> | undefined
+    /**
+     * The most agents on a page, 100 at most.
+     *
+     * @default 50
+     */
+    readonly limit?: number | undefined
+    /** The previous page's `cursor`. */
+    readonly cursor?: string | undefined
+    readonly agentId?: undefined
+    readonly chainId?: undefined
+  }
+
+  /**
+   * One agent by its ID. It needs no indexer.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface ById {
+    readonly agentId: bigint
+    readonly chainId: number
+    readonly holder?: undefined
+    readonly collection?: undefined
+    readonly text?: undefined
+    readonly chains?: undefined
+    readonly limit?: undefined
+    readonly cursor?: undefined
+  }
+
+  /**
+   * What `Agent.find` searches for.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export type Parameters = Filters | ById
+
+  /**
+   * Options for `Agent.find`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export type Options = Parameters & {
+    /** Aborts the search: it rejects with `signal.reason` and stops its requests. */
+    readonly signal?: AbortSignal | undefined
+  }
+
+  /**
+   * What `Agent.find` fails with.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | IndexerError.IndexerError
+    | InputError.InputError
+}
+
+/**
+ * Finds agents by who holds them, by collection, by words, or by ID. Without a filter it lists the newest agents.
+ *
+ * **When to use**
+ *
+ * Use to find NFTs you do not know yet. For one you know, `Agent.get` says more.
+ *
+ * **Details**
+ *
+ * - The client's indexer searches, and the chain confirms each agent: `bindingOf` and `tokenURI` on the ERC-8217 adapter,
+ *   and `ownerOf` or `balanceOf` on the NFT. One that does not match is left out, such as an NFT the `holder` sold.
+ * - So a page can have fewer agents than `limit`, or none. Only a `cursor` of `null` means that it was the last.
+ * - A client without an indexer finds agents by `agentId` only. Other searches reject with `ConfigError`
+ *   (`IndexerNotConfigured`).
+ *
+ * **Gotchas**
+ *
+ * - An agent's name is no proof of who it is: anybody can call theirs the same. `nft` says which one it is.
+ * - An agent registered a few minutes ago can be missing, because the indexer has not read it yet.
+ *
+ * **Example** (Listing an account's agents)
+ *
+ * ```ts
+ * import { Agent } from "@awakened/sdk"
+ *
+ * const { items, cursor } = await Agent.find(awakened, { holder })
+ * const names = items.map(({ nft, profile }) => profile?.name ?? `#${nft.tokenId}`)
+ * ```
+ *
+ * **Example** (Finding the NFT of an agent ID)
+ *
+ * ```ts
+ * import { Agent } from "@awakened/sdk"
+ *
+ * const { items: [agent] } = await Agent.find(awakened, { chainId: 1, agentId: 57013n })
+ * ```
+ *
+ * @see findAll
+ * @stability unstable
+ * @category reading
+ * @since 0.1.0
+ */
+export const find = (awakened: Awakened.Awakened, options: find.Options): Promise<Page> =>
+  run(finding.find(awakened, options), options)
+
+/**
+ * Every agent `Agent.find` finds, page after page. The next page loads once the agents of the last one are used, so
+ * leaving the loop stops the requests.
+ *
+ * **Example** (Counting a collection's agents)
+ *
+ * ```ts
+ * import { Agent } from "@awakened/sdk"
+ *
+ * let count = 0
+ * for await (const agent of Agent.findAll(awakened, { collection })) {
+ *   if (agent.holder !== null) count += 1
+ * }
+ * ```
+ *
+ * @see find
+ * @stability unstable
+ * @category reading
+ * @since 0.1.0
+ */
+export const findAll = (awakened: Awakened.Awakened, options: find.Parameters): AsyncIterable<Found> =>
+  iterate(finding.findAll(awakened, options))

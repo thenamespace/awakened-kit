@@ -155,25 +155,19 @@ write like the others, a transaction on Ethereum that waits for `Write.send`:
 await Write.send(awakened, Name.set({ nft, name: "momo.eth" }))
 ```
 
-## What each function calls
+## Find agents
 
-The SDK names what you do, and the standards name how. To find the function for a contract call you know:
+```ts
+const { items, cursor } = await Agent.find(awakened, { holder })
+await Agent.find(awakened, { collection: { chainId: 1, address: collection }, text: "momo" })
+await Agent.find(awakened, { chainId: 1, agentId: 57013n })
+```
 
-| Function                         | Standard                | Contract function                                                     |
-| -------------------------------- | ----------------------- | --------------------------------------------------------------------- |
-| `Identity.register`              | ERC-8217, ERC-8004      | `register` on the adapter                                             |
-| `Identity.setFileUrl`            | ERC-8217, ERC-8004      | `setAgentURI` on the adapter                                          |
-| `Identity.get`                   | ERC-8217, ERC-8004      | `bindingOf` and `tokenURI` on the adapter                             |
-| `AgentFile.get`                  | ERC-8004                | `tokenURI` on the adapter                                             |
-| `Payments.set`, `clear`, `get`   | ERC-8004                | `setAgentWallet`, `unsetAgentWallet`, `getAgentWallet` on the adapter |
-| `Metadata.set`, `get`            | ERC-8004                | `setMetadataBatch`, `getMetadata` on the adapter                      |
-| `NftWallet.create`, `getAddress` | ERC-6551                | `createAccount`, `account` on the registry                            |
-| `NftWallet.isCreated`            | ERC-6551                | `token` on the account                                                |
-| `Delegate.allow`, `remove`       | delegate.xyz v2         | `delegateERC721` on the registry                                      |
-| `Delegate.isAllowed`             | delegate.xyz v2         | `checkDelegateForERC721` on the registry                              |
-| `Name.set`                       | ENS, ENSIP-25           | `setText` and `setAddr` on the resolver, in a `multicall`             |
-| `Name.get`                       | ENSIP-25                | the `agent-registration` text record                                  |
-| `Claim.make`                     | None, the adapter's own | `counterfactualRegister` on the adapter                               |
+- The `indexer` searches on every chain of the client, and the chain confirms each agent. One it does not confirm is left
+  out, such as an NFT the holder sold. So only a `cursor` of `null` means that there is no more.
+- `Agent.findAll` goes through every page: `for await (const agent of Agent.findAll(awakened, { holder }))`.
+- Anybody can give an agent any name and picture. `nft` says which one it is.
+- An agent ID needs no indexer.
 
 ## Send writes
 
@@ -242,6 +236,7 @@ Each function fails with exactly the errors it can have. A read never fails with
 `Identity.get.ErrorType` names what `Identity.get` can fail with. Where the two APIs differ:
 
 - `Agent.getMany` answers with a `Result` for each NFT, where the Promise API has `{ agent, error }`.
+- `Agent.findAll` is a `Stream`, where the Promise API has an async iterable.
 - An issuer is made of effects. Its own error type stays: `Name.issue` with a `Name.Issuer<ApiDown>` can fail with
   `ApiDown`.
 
@@ -258,6 +253,27 @@ Every call is a span named after its function, such as `Identity.get`, with the 
 `Write.send` span, each write has one of its own.
 
 `Awakened.layerViem` takes a viem client, and `layer` from `@awakened/sdk/effect/Wagmi` takes a wagmi config.
+
+## What each function calls
+
+The SDK names what you do, and the standards name how. To find the function for a contract call you know:
+
+| Function                         | Standard                | Contract function                                                     |
+| -------------------------------- | ----------------------- | --------------------------------------------------------------------- |
+| `Identity.register`              | ERC-8217, ERC-8004      | `register` on the adapter                                             |
+| `Identity.setFileUrl`            | ERC-8217, ERC-8004      | `setAgentURI` on the adapter                                          |
+| `Identity.get`                   | ERC-8217, ERC-8004      | `bindingOf` and `tokenURI` on the adapter                             |
+| `Agent.find`                     | ERC-8217, ERC-721       | `bindingOf` and `tokenURI` on the adapter, `ownerOf` on the NFT       |
+| `AgentFile.get`                  | ERC-8004                | `tokenURI` on the adapter                                             |
+| `Payments.set`, `clear`, `get`   | ERC-8004                | `setAgentWallet`, `unsetAgentWallet`, `getAgentWallet` on the adapter |
+| `Metadata.set`, `get`            | ERC-8004                | `setMetadataBatch`, `getMetadata` on the adapter                      |
+| `NftWallet.create`, `getAddress` | ERC-6551                | `createAccount`, `account` on the registry                            |
+| `NftWallet.isCreated`            | ERC-6551                | `token` on the account                                                |
+| `Delegate.allow`, `remove`       | delegate.xyz v2         | `delegateERC721` on the registry                                      |
+| `Delegate.isAllowed`             | delegate.xyz v2         | `checkDelegateForERC721` on the registry                              |
+| `Name.set`                       | ENS, ENSIP-25           | `setText` and `setAddr` on the resolver, in a `multicall`             |
+| `Name.get`                       | ENSIP-25                | the `agent-registration` text record                                  |
+| `Claim.make`                     | None, the adapter's own | `counterfactualRegister` on the adapter                               |
 
 ## License
 

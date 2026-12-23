@@ -11,15 +11,40 @@ import { deploymentOf } from "../awakened/awakened.ts"
 import { make, on, type Reader } from "../rpc/reader.ts"
 
 /**
+ * Reads on one chain, and the agent contracts there.
+ *
+ * @internal
+ */
+export interface ChainContext {
+  readonly reader: Reader
+  readonly contracts: Deployments.Contracts
+}
+
+/**
  * A checked NFT, reads on its chain, and the agent contracts there.
  *
  * @internal
  */
-export interface NftContext {
+export interface NftContext extends ChainContext {
   readonly nft: Nft.Nft
-  readonly reader: Reader
-  readonly contracts: Deployments.Contracts
 }
+
+/**
+ * The context of a call about the chain `chainId`, for the public function `operation`.
+ *
+ * @internal
+ */
+export const chainContext = (
+  awakened: Awakened.Awakened,
+  chainId: number,
+  context: AwakenedError.Context
+): Result.Result<ChainContext, ConfigError.ConfigError> =>
+  Result.gen(function*() {
+    const { contracts } = yield* deploymentOf(awakened, chainId)
+    const main = yield* make(awakened, {}, context)
+
+    return { reader: chainId === main.chainId ? main : yield* on(main, chainId), contracts }
+  })
 
 /**
  * The context of a call about `nft`, for the public function `operation`.
@@ -37,9 +62,6 @@ export const nftContext = Effect.fnUntraced(function*(
     ({ reason }) => new InputError.InputError({ reason, ...context })
   ))
   yield* Effect.annotateCurrentSpan("awakened.nft", `eip155:${checked.chainId}:${checked.address}/${checked.tokenId}`)
-  const { contracts } = yield* Effect.fromResult(deploymentOf(awakened, checked.chainId))
-  const main = yield* Effect.fromResult(make(awakened, {}, context))
-  const reader = checked.chainId === main.chainId ? main : yield* Effect.fromResult(on(main, checked.chainId))
 
-  return { nft: checked, reader, contracts }
+  return { nft: checked, ...yield* Effect.fromResult(chainContext(awakened, checked.chainId, context)) }
 })

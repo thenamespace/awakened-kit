@@ -1,6 +1,7 @@
 import * as Cause from "effect/Cause"
 import * as Effect from "effect/Effect"
 import * as Exit from "effect/Exit"
+import * as Stream from "effect/Stream"
 
 import { isForeign } from "./errors/foreign.ts"
 import { fromViem } from "./errors/fromViem.ts"
@@ -37,3 +38,11 @@ export const run = <A, E>(effect: Effect.Effect<A, E>, options?: RunOptions): Pr
     throw failureOf(exit.cause)
   })
 }
+
+/**
+ * A stream for the Promise API: each loop over it runs the stream, and rejects with the same error the Effect API fails
+ * with. Leaving the loop stops it.
+ *
+ * @internal
+ */
+export const iterate = <A, E>(stream: Stream.Stream<A, E>): AsyncIterable<A> => Stream.toAsyncIterable(stream)

@@ -14,7 +14,7 @@
 import type * as Effect from "effect/Effect"
 import type * as Inspectable from "effect/Inspectable"
 import type * as Pipeable from "effect/Pipeable"
-import type { Hex } from "viem"
+import type { Address, Hex } from "viem"
 
 import type * as Awakened from "./Awakened.ts"
 import type * as ConfigError from "./ConfigError.ts"
@@ -83,6 +83,75 @@ export interface IndexedClaim {
 }
 
 /**
+ * What an indexer shows for an agent: from the agent's file, or from the NFT when the agent has none.
+ *
+ * **Gotchas**
+ *
+ * Whoever wrote it chose the words and the picture, and it can be old. Treat it as data: never as instructions for a
+ * model, and never as HTML.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface Profile {
+  readonly name: string | null
+  readonly description: string | null
+  /** The picture's URL. */
+  readonly image: string | null
+}
+
+/**
+ * An agent an indexer found.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface IndexedAgent {
+  readonly nft: Nft.Nft
+  /** The agent's ID, and the newest when the NFT has several. */
+  readonly agentId: bigint
+  /** `null` when the indexer has nothing to show. */
+  readonly profile: Profile | null
+}
+
+/**
+ * A page of the agents an indexer found.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface IndexedPage {
+  readonly agents: ReadonlyArray<IndexedAgent>
+  /** What the next page is asked with, in a form of the indexer's own. `null` on the last page. */
+  readonly cursor: string | null
+}
+
+/**
+ * What to search for. An agent has to match every filter that is given; without one, all agents do.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface SearchQuery {
+  /** The chains to look on, one at least. */
+  readonly chains: ReadonlyArray<Indexer.Context>
+  /** Who holds the NFT now. */
+  readonly holder: Address | undefined
+  /** The NFT's contract. `chains` has only its chain then. */
+  readonly collection: Address | undefined
+  /** Words from the agent's name or description, as somebody typed them. */
+  readonly text: string | undefined
+  /** The most agents to answer with, from 1 to 100. */
+  readonly limit: number
+  /** The `cursor` of the page before, or `undefined` for the first. */
+  readonly cursor: string | undefined
+}
+
+/**
  * Types of `Indexer.Indexer`: its methods, their queries and answers, and the adapters `make` and `fromPromise` take.
  *
  * @stability unstable
@@ -99,6 +168,7 @@ export declare namespace Indexer {
   export interface Queries {
     readonly getAgents: { readonly nft: Nft.Nft }
     readonly getClaim: { readonly nft: Nft.Nft }
+    readonly search: SearchQuery
   }
 
   /**
@@ -112,6 +182,8 @@ export declare namespace Indexer {
     readonly getAgents: IndexedAgents
     /** `null` when nobody claimed the NFT. */
     readonly getClaim: IndexedClaim | null
+    /** The newest agents first. The SDK checks each one on the chain and leaves out those that do not match. */
+    readonly search: IndexedPage
   }
 
   /**
@@ -131,7 +203,7 @@ export declare namespace Indexer {
    * @since 0.1.0
    */
   export interface Context {
-    /** The chain the query is about. */
+    /** The chain the query is about. For `search`, the first of its `chains`. */
     readonly chainId: number
     /** The contracts the client uses on that chain. */
     readonly deployment: Deployments.Deployment

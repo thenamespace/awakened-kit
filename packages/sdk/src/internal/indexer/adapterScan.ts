@@ -1,9 +1,11 @@
 import * as Arr from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Order from "effect/Order"
+import * as Predicate from "effect/Predicate"
+import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
 import * as Str from "effect/String"
-import { type Hex, isAddressEqual, isHash } from "viem"
+import { getAddress, type Hex, isAddress, isAddressEqual, isHash } from "viem"
 
 import type * as AdapterScan from "../../AdapterScan.ts"
 import * as Deployments from "../../Deployments.ts"
@@ -17,7 +19,9 @@ const publicUrl = "https://adapterscan.com/api"
 
 // Adapterscan names chains instead of numbering them.
 const chains: Readonly<Record<number, string>> = { 1: "mainnet", 8453: "base", 4663: "robinhood" }
+const chainIds = new Map(Arr.map(Object.entries(chains), ([chainId, chain]) => [chain, Number(chainId)]))
 
+// Token IDs are as long as agent IDs can be.
 const AgentId = Schema.String.check(Schema.isPattern(/^\d{1,78}$/u))
 const Identities = Schema.Struct({ items: Schema.Array(Schema.Struct({ agentIds: Schema.Array(AgentId) })) })
 const decode = Schema.decodeUnknownResult(Identities)
@@ -28,8 +32,32 @@ const decodeClaims = Schema.decodeUnknownResult(
   })
 )
 
+const Text = Schema.optional(Schema.NullOr(Schema.String))
+const decodePage = Schema.decodeUnknownResult(
+  Schema.Struct({
+    items: Schema.Array(
+      Schema.Struct({
+        chain: Schema.String,
+        boundAddress: Schema.String,
+        tokenId: AgentId,
+        agentIds: Schema.Array(AgentId),
+        card: Schema.optional(
+          Schema.NullOr(Schema.Struct({ agentName: Text, name: Text, description: Text, image: Text }))
+        )
+      })
+    ),
+    total: Schema.Number
+  })
+)
+
 const agentIdsOf = (page: typeof Identities.Type): ReadonlyArray<bigint> =>
   Arr.flatMap(page.items, (item) => Arr.map(item.agentIds, BigInt))
+
+// Its own copies of pictures are paths on its server.
+const imageOf = (image: string | null | undefined, baseUrl: string): string | null =>
+  Predicate.isNullish(image)
+    ? null
+    : Result.getOrNull(Result.try(() => new URL(image, baseUrl).href))
 
 const unsupported = (detail: string) =>
   new IndexerError.IndexerError({ reason: new IndexerError.IndexerUnsupported({ indexer: id, detail }) })
@@ -94,6 +122,51 @@ export const make = (options: AdapterScan.Options): Indexer.Indexer => {
       const row = items.find((item) => item.claimed)
 
       return row === undefined ? null : { ubid: row.ubid, fileUrl: row.agentURI ?? "" }
+    }),
+    search: Effect.fnUntraced(function*({ collection, cursor, holder, limit, text, ...query }) {
+      const chain = Arr.join(yield* Effect.forEach(query.chains, chainOf), ",")
+      // It takes an offset it cannot read for 0, and pages would start again without end.
+      if (cursor !== undefined && !/^\d{1,9}$/u.test(cursor)) {
+        return yield* new IndexerError.IndexerError({
+          reason: new IndexerError.IndexerRequestRejected({ indexer: id, detail: "`cursor` is not one of its own" })
+        })
+      }
+      const offset = Number(cursor ?? 0)
+      const { items, total } = yield* get(
+        config,
+        {
+          route: "/identities",
+          query: {
+            chain,
+            registration: "registered",
+            limit: `${limit}`,
+            offset: `${offset}`,
+            ...(holder === undefined ? {} : { holder }),
+            ...(collection === undefined ? {} : { bound: collection }),
+            ...(text === undefined ? {} : { q: text })
+          }
+        },
+        decodePage
+      )
+      const next = offset + items.length
+
+      return {
+        agents: Arr.flatMap(items, ({ agentIds, boundAddress, card, chain, tokenId }) => {
+          const chainId = chainIds.get(chain)
+          if (chainId === undefined || !Arr.isReadonlyArrayNonEmpty(agentIds) || !isAddress(boundAddress)) return []
+
+          return [{
+            nft: { chainId, address: getAddress(boundAddress), tokenId: BigInt(tokenId) },
+            agentId: Arr.max(Arr.map(agentIds, BigInt), Order.BigInt),
+            profile: Predicate.isNullish(card) ? null : {
+              name: card.agentName ?? card.name ?? null,
+              description: card.description ?? null,
+              image: imageOf(card.image, config.baseUrl)
+            }
+          }]
+        }),
+        cursor: items.length > 0 && next < total ? `${next}` : null
+      }
     })
   })
 }

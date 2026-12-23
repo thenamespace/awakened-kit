@@ -1,4 +1,4 @@
-import { Awakened, ConfigError, Indexer } from "@awakened/sdk"
+import { AdapterScan, Agent, Awakened, type AwakenedError, ConfigError, Indexer } from "@awakened/sdk"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { http } from "viem"
@@ -12,6 +12,17 @@ const failure = (indexer?: Indexer.Indexer) => {
   return Effect.map(
     Effect.flip(Effect.tryPromise(() => Indexer.getAgents(awakened, { nft }))),
     (error) => error.cause as ConfigError.ConfigError
+  )
+}
+
+const pinky = { nft, agentId: 57013n, profile: null }
+
+const failedSearch = (indexer: Indexer.Indexer | undefined, options: Agent.find.Filters = {}) => {
+  const awakened = Awakened.make({ chain: mainnet, transports: { [mainnet.id]: http("http://127.0.0.1:9") }, indexer })
+
+  return Effect.map(
+    Effect.flip(Effect.tryPromise(() => Agent.find(awakened, options))),
+    (error) => error.cause as AwakenedError.AwakenedError
   )
 }
 
@@ -42,5 +53,43 @@ describe("Indexer", () => {
       )
 
       assert.strictEqual(error.code, "INDEXER_RESPONSE_INVALID")
+    }))
+
+  it.effect.each([
+    { title: "a page above 100 agents", options: { limit: 101 }, expected: "INVALID_ARGUMENT" },
+    { title: "an empty page", options: { limit: 0 }, expected: "INVALID_ARGUMENT" },
+    { title: "no chain", options: { chains: [] }, expected: "INVALID_ARGUMENT" },
+    { title: "a holder that is no address", options: { holder: "momo.eth" as never }, expected: "INVALID_ARGUMENT" },
+    { title: "a chain it does not know", options: { chains: [137] }, expected: "UNKNOWN_CHAIN" },
+    // Adapterscan reads such an offset as 0, so the pages would never end.
+    { title: "a cursor of another indexer", options: { cursor: "eyJ9" }, expected: "INDEXER_REQUEST_REJECTED" }
+  ])("refuses a search for $title", ({ expected, options }) =>
+    Effect.gen(function*() {
+      assert.strictEqual((yield* failedSearch(AdapterScan.make(), options)).code, expected)
+    }))
+
+  it.effect("searches for nothing without an indexer, or with one that cannot search", () =>
+    Effect.gen(function*() {
+      const lookUpOnly = Indexer.fromPromise({
+        id: "own",
+        getAgents: () => Promise.resolve({ agentIds: [], newestAgentId: null })
+      })
+
+      assert.strictEqual((yield* failedSearch(undefined)).code, "INDEXER_NOT_CONFIGURED")
+      assert.strictEqual((yield* failedSearch(lookUpOnly)).code, "INDEXER_UNSUPPORTED")
+    }))
+
+  it.effect.each([
+    { title: "without a cursor", page: { agents: [] } },
+    {
+      title: "with a token ID that is no bigint",
+      page: { agents: [{ ...pinky, nft: { ...nft, tokenId: 92044 } }], cursor: null }
+    },
+    { title: "without a profile", page: { agents: [{ nft, agentId: 57013n }], cursor: null } }
+  ])("refuses a page $title", ({ page }) =>
+    Effect.gen(function*() {
+      const indexer = Indexer.fromPromise({ id: "own", search: () => Promise.resolve(page as never) })
+
+      assert.strictEqual((yield* failedSearch(indexer)).code, "INDEXER_RESPONSE_INVALID")
     }))
 })

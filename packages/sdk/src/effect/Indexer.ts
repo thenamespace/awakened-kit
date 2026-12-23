@@ -39,6 +39,42 @@ export type IndexedAgents = Root.IndexedAgents
 export type IndexedClaim = Root.IndexedClaim
 
 /**
+ * What an indexer shows for an agent; see `Indexer.Profile` in the Promise API.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type Profile = Root.Profile
+
+/**
+ * An agent an indexer found; see `Indexer.IndexedAgent` in the Promise API.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type IndexedAgent = Root.IndexedAgent
+
+/**
+ * A page of the agents an indexer found; see `Indexer.IndexedPage` in the Promise API.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type IndexedPage = Root.IndexedPage
+
+/**
+ * What to search for; see `Indexer.SearchQuery` in the Promise API.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type SearchQuery = Root.SearchQuery
+
+/**
  * Checks whether a value is an indexer.
  *
  * @stability unstable

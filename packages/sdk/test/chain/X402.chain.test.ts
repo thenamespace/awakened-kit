@@ -1,5 +1,5 @@
 import { AgentFile, type X402 as PromiseX402 } from "@awakened-fun/sdk"
-import { Awakened, Identity, Write, X402 } from "@awakened-fun/sdk/effect"
+import { Awakened, Identity, NftWallet, Write, X402 } from "@awakened-fun/sdk/effect"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"
@@ -208,6 +208,40 @@ DevnetTest.layer(Local, { isolate: true })("X402.fetch", (it) => {
       }).pipe(Effect.provide(layer))
 
       assert.deepStrictEqual(answersOf, [false, true])
+    }))
+
+  it.effect("pays from the NFT's wallet with the holder's signature, once the wallet exists", () =>
+    Effect.gen(function*() {
+      const { account, layer, settle, wallet } = yield* withFacilitator
+      yield* holdNft(account.address)
+      openShop([price], async (payment) => answers({ success: true, transaction: await settle(payment) }))
+      const buy = X402.fetch({ url, limit, payer: nft })
+
+      const { address, receipt, uncreated } = yield* Effect.gen(function*() {
+        const nftWallet = yield* NftWallet.getAddress({ nft })
+        yield* giveUsdc(nftWallet, 100_000n)
+        const { code } = yield* failure(buy)
+        assert.deepStrictEqual(signatures(wallet.requests), [])
+        yield* Write.send(NftWallet.create({ nft }))
+
+        return { address: nftWallet, uncreated: code, receipt: (yield* buy).receipt }
+      }).pipe(Effect.provide(layer))
+
+      assert.strictEqual(uncreated, "NFT_WALLET_NOT_CREATED")
+      assert.strictEqual(receipt?.payer, address)
+      assert.deepStrictEqual([yield* usdcOf(address), yield* usdcOf(seller)], [0n, 100_000n])
+    }))
+
+  it.effect("does not pay from a wallet on another chain", () =>
+    Effect.gen(function*() {
+      const { layer } = yield* withFacilitator
+      openShop([price], () => answers({ success: true }))
+
+      const { code } = yield* failure(X402.fetch({ url, limit, payer: { ...nft, chainId: 8453 } })).pipe(
+        Effect.provide(layer)
+      )
+
+      assert.strictEqual(code, "INVALID_ARGUMENT")
     }))
 
   // The token refuses a signature that ends with 0 or 1, as some wallets make it.

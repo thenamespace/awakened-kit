@@ -55,7 +55,7 @@ export const fetch = Effect.fn(operation)(function*(
   awakened: Awakened.Awakened,
   options: X402.fetch.Parameters
 ): Effect.fn.Return<X402.Paid, X402.fetch.ErrorType> {
-  const { account, init, limit, payee = "any", url } = options
+  const { init, limit, payee = "any", url } = options
   if (!isEndpointUrl(url, true)) return yield* invalidArgument("url", url, "it is no https: URL", { operation })
   if (init?.body instanceof ReadableStream) {
     return yield* invalidArgument("init.body", "a stream", "it is sent twice, and a stream can be read once", {
@@ -95,7 +95,7 @@ export const fetch = Effect.fn(operation)(function*(
     agent: typeof payee === "string" ? undefined : payee
   })
   const pay = Effect.gen(function*() {
-    const { header, payment } = yield* sign(prepared, account)
+    const { header, payment } = yield* sign(prepared, options)
     const headers = new Headers(init?.headers)
     headers.set("PAYMENT-SIGNATURE", header)
     // Sent once: another try would be the same payment, but the server may do its work again.

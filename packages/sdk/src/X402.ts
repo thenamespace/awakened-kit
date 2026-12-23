@@ -365,7 +365,14 @@ export declare namespace pay {
     /** The most it may cost. */
     readonly limit: Limit
     /**
-     * Who pays.
+     * The NFT whose wallet pays, once it exists. Its holder signs. This is experimental: USDC and the facilitator of x402.org
+     * take such a payment, but a facilitator can refuse a payer that is a contract.
+     *
+     * @default the account pays
+     */
+    readonly payer?: Nft.Nft | undefined
+    /**
+     * Who signs, and pays unless `payer` does.
      *
      * @default the client's account
      */
@@ -396,6 +403,7 @@ export declare namespace pay {
     | ChainError.ChainError
     | ConfigError.ConfigError
     | InputError.InputError
+    | NftWalletError.NftWalletError
     | PaymentError.PaymentError
     | WalletError.WalletError
 }
@@ -466,7 +474,14 @@ export declare namespace fetch {
      */
     readonly payee?: "any" | "verified" | Agent | undefined
     /**
-     * Who pays.
+     * The NFT whose wallet pays, once it exists. Its holder signs. This is experimental: USDC and the facilitator of x402.org
+     * take such a payment, but a facilitator can refuse a payer that is a contract.
+     *
+     * @default the account pays
+     */
+    readonly payer?: Nft.Nft | undefined
+    /**
+     * Who signs, and pays unless `payer` does.
      *
      * @default the client's account
      */

@@ -11,11 +11,12 @@ import * as WalletError from "../../WalletError.ts"
 import type * as X402 from "../../X402.ts"
 import { authorizationAbi } from "../abis.ts"
 import { invalidArgument, requireAddress } from "../errors/invalidArgument.ts"
+import { nftContext } from "../nft/reader.ts"
 import { readContract } from "../rpc/readContract.ts"
 import { make, on, type Reader } from "../rpc/reader.ts"
 import { type Choice, choose } from "./choose.ts"
 import { readPaymentRequired, toHeader } from "./message.ts"
-import { accountPayer } from "./payer.ts"
+import { accountPayer, nftWalletPayer, type Payer } from "./payer.ts"
 import { requireDomain } from "./token.ts"
 
 // A signed payment can be taken until it expires, whatever happened to the request. A server that asks for a day gets this.
@@ -121,19 +122,32 @@ export const prepare = Effect.fnUntraced(function*(
   return { reader, required, choice }
 })
 
+const payerOf = Effect.fnUntraced(function*(
+  reader: Reader,
+  { account, payer }: Pick<X402.pay.Parameters, "account" | "payer">
+): Effect.fn.Return<Payer, X402.pay.ErrorType> {
+  if (payer === undefined) return yield* accountPayer(reader, account)
+
+  const { awakened, chainId, context } = reader
+  const nftReads = yield* nftContext(awakened, payer, context)
+  if (nftReads.nft.chainId === chainId) return yield* nftWalletPayer(awakened, nftReads, account)
+
+  return yield* invalidArgument("payer", payer, `its wallet is not on chain ${chainId}, where the token is`, context)
+})
+
 /**
- * Signs a payment as `given`, or as the client's account.
+ * Signs a payment as the wallet of `payer`, as `account`, or as the client's account.
  *
  * @internal
  */
 export const sign = Effect.fnUntraced(function*(
   { choice, reader, required }: Prepared,
-  given: X402.pay.Parameters["account"]
+  from: Pick<X402.pay.Parameters, "account" | "payer">
 ): Effect.fn.Return<X402.SignedPayment, X402.pay.ErrorType> {
   const { chainId } = reader
   const { amount, maxTimeoutSeconds, payTo, requirements, token } = choice
   const domain = yield* requireDomain(reader, token, choice.domain)
-  const { address: payer, sign: signAs } = yield* accountPayer(reader, given)
+  const { address: payer, sign: signAs } = yield* payerOf(reader, from)
   yield* requireBalance(reader, payer, choice)
 
   const now = Math.floor((yield* Clock.currentTimeMillis) / 1000)
@@ -176,7 +190,7 @@ export const pay = Effect.fn("X402.pay")(function*(
   awakened: Awakened.Awakened,
   options: X402.pay.Parameters
 ): Effect.fn.Return<X402.SignedPayment, X402.pay.ErrorType> {
-  return yield* sign(yield* prepare(awakened, options, "X402.pay"), options.account)
+  return yield* sign(yield* prepare(awakened, options, "X402.pay"), options)
 })
 
 /** @internal */

@@ -498,6 +498,8 @@ const { response, receipt } = await X402.fetch(awakened, {
 - It pays once. `PaymentUnclear` means that the answer got lost: ask `X402.wasUsed(awakened, { chainId, ...error.reason })`
   before you try again.
 - `X402.pay` only signs, for an HTTP client of your own or for MCP.
+- `payer: nft` pays from the NFT's own wallet, once that exists, with its holder's signature. This is experimental. USDC and
+  the facilitator of x402.org take it. Another facilitator can refuse a payer that is a contract, and nothing is paid then.
 
 A server can say which agent it is, and anybody can put any address next to that name. `payee` pays only an address the
 agent stands behind (ERC-8478):

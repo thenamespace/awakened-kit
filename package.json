@@ -7,9 +7,10 @@
   "type": "module",
   "packageManager": "pnpm@12.28.0",
   "scripts": {
+    "api-parity": "node scripts/bin.ts api-parity",
     "build": "tsc -b tsconfig.packages.json && pnpm --recursive --parallel --filter \"./packages/*\" run build",
     "changeset": "changeset",
-    "check": "pnpm format:check && pnpm lint && pnpm docs:check && pnpm typecheck && pnpm circular && pnpm codegen --check && pnpm test && pnpm test:types && pnpm test:docs && pnpm build && pnpm check:dist && pnpm pack:check",
+    "check": "pnpm format:check && pnpm lint && pnpm docs:check && pnpm typecheck && pnpm api-parity && pnpm circular && pnpm codegen --check && pnpm test && pnpm test:types && pnpm test:docs && pnpm build && pnpm check:dist && pnpm pack:check",
     "check:dist": "node scripts/bin.ts dist-types",
     "circular": "node scripts/bin.ts circular",
     "clean": "node scripts/bin.ts clean",
@@ -58,7 +59,7 @@
     "oxlint": "1.97.0",
     "publint": "0.3.25",
     "tstyche": "7.2.5",
-    "typescript": "7.0.2",
+    "typescript": "catalog:",
     "vite": "8.4.2",
     "vitest": "5.1.2"
   },

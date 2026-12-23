@@ -11,6 +11,7 @@
   },
   "devDependencies": {
     "@oxlint/plugins": "1.97.0",
-    "@types/madge": "5.0.3"
+    "@types/madge": "5.0.3",
+    "typescript": "catalog:"
   }
 }

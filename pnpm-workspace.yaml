@@ -10,6 +10,7 @@ catalog:
   "@types/node": "26.6.11"
   devnet: "0.0.6"
   effect: "4.2.1"
+  typescript: "7.0.2"
 
 engineStrict: true
 # Exact versions when adding dependencies; published libraries write their ranges by hand.

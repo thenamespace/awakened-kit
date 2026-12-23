@@ -40,6 +40,12 @@
       ],
       "@awakened-fun/sdk/*": [
         "./packages/sdk/src/*.ts"
+      ],
+      "@awakened-fun/widget": [
+        "./packages/widget/src/index.ts"
+      ],
+      "@awakened-fun/widget/*": [
+        "./packages/widget/src/*.ts"
       ]
     },
     "plugins": [

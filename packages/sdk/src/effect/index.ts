@@ -12,4 +12,40 @@
  * @stability unstable
  * @since 0.1.0
  */
+export * as AwakenedError from "./AwakenedError.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
+export * as ChainError from "./ChainError.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
+export * as ConfigError from "./ConfigError.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
+export * as InputError from "./InputError.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
 export * as Nft from "./Nft.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
+export * as PlanError from "./PlanError.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
+export * as WalletError from "./WalletError.ts"

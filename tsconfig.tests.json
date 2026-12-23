@@ -11,7 +11,8 @@
     "./scripts/**/*.ts",
     "./packages/*/test/**/*.ts",
     "./packages/*/test/**/*.tsx",
-    "./packages/*/typetest/**/*.ts"
+    "./packages/*/typetest/**/*.ts",
+    "./packages/*/package.json"
   ],
   "exclude": [
     "**/node_modules/**",
@@ -20,6 +21,10 @@
   "compilerOptions": {
     "rootDir": ".",
     "noEmit": true,
+    // Tests emit nothing, and the devnet declarations' types are too large to serialize.
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
     "erasableSyntaxOnly": false,
     "resolveJsonModule": true,
     "types": [

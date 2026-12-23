@@ -1,4 +1,4 @@
-import { Nft } from "@awakened/sdk"
+import { InputError, Nft } from "@awakened/sdk"
 import { assert, describe, it } from "@effect/vitest"
 import { Result } from "effect"
 import { maxUint256 } from "viem"
@@ -32,7 +32,12 @@ describe("Nft.make", () => {
     for (const { field, input } of cases) {
       assert.deepStrictEqual(
         Nft.make({ ...kitty, [field]: input }),
-        Result.fail(new Nft.InvalidNft({ field, input }))
+        Result.fail(
+          new InputError.InputError({
+            reason: new InputError.InvalidNft({ field, input }),
+            operation: "Nft.make"
+          })
+        )
       )
     }
   })

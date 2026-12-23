@@ -8,9 +8,10 @@
  * @stability unstable
  * @since 0.1.0
  */
-import * as Data from "effect/Data"
 import * as Result from "effect/Result"
 import { type Address, getAddress, isAddress, maxUint256 } from "viem"
+
+import * as InputError from "./InputError.ts"
 
 /**
  * One NFT on one chain.
@@ -25,28 +26,14 @@ export interface Nft {
   readonly tokenId: bigint
 }
 
-/**
- * A field that cannot belong to an NFT.
- *
- * **Details**
- *
- * `field` names the first field that failed and `input` is the value it had.
- *
- * @stability unstable
- * @category errors
- * @since 0.1.0
- */
-export class InvalidNft extends Data.TaggedError("InvalidNft")<{
-  readonly field: keyof Nft
-  readonly input: unknown
-}> {
-  override get message(): string {
-    return `${String(this.input)} is not a valid NFT ${this.field}`
-  }
-}
+const invalid = (field: keyof Nft, input: unknown) =>
+  Result.fail(
+    new InputError.InputError({ reason: new InputError.InvalidNft({ field, input }), operation: "Nft.make" })
+  )
 
 /**
- * Checks the parts of an NFT reference and returns it with a checksummed address.
+ * Checks the parts of an NFT reference and returns it with a checksummed address. It fails with `InputError`
+ * (`InvalidNft`), which names the part that is wrong.
  *
  * **Gotchas**
  *
@@ -76,15 +63,15 @@ export const make = (options: {
   readonly chainId: number
   readonly address: string
   readonly tokenId: bigint
-}): Result.Result<Nft, InvalidNft> => {
+}): Result.Result<Nft, InputError.InputError> => {
   if (!Number.isSafeInteger(options.chainId) || options.chainId <= 0) {
-    return Result.fail(new InvalidNft({ field: "chainId", input: options.chainId }))
+    return invalid("chainId", options.chainId)
   }
   if (!isAddress(options.address)) {
-    return Result.fail(new InvalidNft({ field: "address", input: options.address }))
+    return invalid("address", options.address)
   }
   if (options.tokenId < BigInt(0) || options.tokenId > maxUint256) {
-    return Result.fail(new InvalidNft({ field: "tokenId", input: options.tokenId }))
+    return invalid("tokenId", options.tokenId)
   }
 
   return Result.succeed({

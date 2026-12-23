@@ -23,15 +23,19 @@ const shared: ViteUserConfig = {
   }
 }
 
-const project = (name: string, directory: string, config: ViteUserConfig = {}) =>
-  mergeConfig(shared, mergeConfig({ root: directory, test: { name } }, config))
+// `mergeConfig` concatenates arrays, so a project's own `include` replaces the shared one afterwards, as in Effect.
+const project = (name: string, directory: string, config: ViteUserConfig = {}) => {
+  const merged = mergeConfig(shared, mergeConfig({ root: directory, test: { name } }, config))
+  if (config.test?.include !== undefined) merged.test!.include = [...config.test.include]
+  return merged
+}
 
 export default defineConfig({
   test: {
     passWithNoTests: true,
     projects: [
       project("scripts", "scripts"),
-      project("@awakened/sdk", "packages/sdk")
+      project("@awakened/sdk", "packages/sdk", { test: { include: ["test/unit/**/*.test.ts"] } })
     ]
   }
 })

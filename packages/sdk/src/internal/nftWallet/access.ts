@@ -18,7 +18,7 @@ import { probeContract } from "../rpc/readContract.ts"
 import { make as makeWrite } from "../write/write.ts"
 import { contextOf, isWalletCreated, walletAddress } from "./address.ts"
 import { nftsAbove, requireFeature, requireRoot, requireWallet } from "./control.ts"
-import { type Limits, readHistory, requireBlock } from "./history.ts"
+import { readHistory, requireBlock } from "./history.ts"
 
 const permissionUpdated = toEventSelector("PermissionUpdated(address,address,bool)")
 
@@ -119,7 +119,7 @@ export const isAllowed = Effect.fn("NftWalletAccess.isAllowed")(function*(
 })
 
 /**
- * The addresses that have access to the wallet at `wallet`, from its events, of which `limits` says how many are read.
+ * The addresses that have access to the wallet at `wallet`, from its events, read in `maxRequests` at most.
  *
  * @internal
  */
@@ -127,7 +127,7 @@ export const readAllowed = Effect.fnUntraced(function*(
   context: NftContext,
   wallet: Address,
   fromBlock: bigint,
-  limits?: Limits
+  maxRequests?: number
 ): Effect.fn.Return<NftWalletAccess.Allowed, AgentError.AgentError | ReadError> {
   const [holder, isCreated] = yield* Effect.all([readHolder(context), isWalletCreated(context, wallet)], {
     concurrency: "unbounded"
@@ -138,7 +138,7 @@ export const readAllowed = Effect.fnUntraced(function*(
     context.reader,
     { address: [wallet], topics: [permissionUpdated] },
     fromBlock,
-    limits
+    maxRequests
   )
   const updates = parseEventLogs({ abi: accountAbi, eventName: "PermissionUpdated", logs: [...logs] })
   const callers = new Set(Arr.map(updates, ({ args }) => args.caller))

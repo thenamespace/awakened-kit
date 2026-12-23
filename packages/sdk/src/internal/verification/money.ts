@@ -40,8 +40,9 @@ export const walletCheck = (
     })
   )
 
-// A check answers fast or not at all. An RPC that indexes logs needs one request.
-const accessLimits = { maxDuration: 5000, maxRequests: 5 }
+// An RPC that indexes logs answers one request for the whole history. The others would keep `Agent.verify` waiting.
+const maxLogRequests = 1
+const maxLogDuration = "2 seconds"
 
 /**
  * Whether somebody next to the holder can use the NFT's wallet.
@@ -59,7 +60,12 @@ export const accessCheck = (
       if (address === null) return manyHolders
       if (!(yield* isWalletCreated(context, address))) return skipped("The NFT's wallet is not created yet.")
 
-      const { addresses, isComplete } = yield* readAllowed(context, address, BigInt(0), accessLimits)
+      const { addresses, isComplete } = yield* readAllowed(context, address, BigInt(0), maxLogRequests).pipe(
+        Effect.timeoutOrElse({
+          duration: maxLogDuration,
+          orElse: () => Effect.succeed({ addresses: [], isComplete: false })
+        })
+      )
       if (addresses.length > 0) {
         return warning(`${Arr.join(addresses, ", ")} can use the NFT's wallet: take all it has, and sign for it.`)
       }

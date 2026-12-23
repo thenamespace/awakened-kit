@@ -26,20 +26,12 @@ export const requireBlock = (
     })
   )
 
-/**
- * When a read of the history stops, whether it is at the end or not.
- *
- * @internal
- */
-export interface Limits {
-  /** Milliseconds, checked between requests. */
-  readonly maxDuration: number
-  readonly maxRequests: number
-}
+const maxDuration = 30_000
 
 /**
  * The logs of `query` since `fromBlock`, the newest blocks first: when the RPC refuses the whole history, what was read is
  * what matters most. An RPC may refuse a wide range, or work on it until it gives up. Both mean "ask for less".
+ * It stops after `maxRequests`, or after half a minute.
  *
  * @internal
  */
@@ -47,10 +39,10 @@ export const readHistory = Effect.fnUntraced(function*(
   reader: Reader,
   query: LogQuery,
   fromBlock: bigint,
-  { maxDuration, maxRequests }: Limits = { maxDuration: 30_000, maxRequests: 100 }
+  maxRequests = 100
 ): Effect.fn.Return<{ readonly logs: ReadonlyArray<Log>; readonly isComplete: boolean }, ReadError> {
   const one = BigInt(1)
-  const start = yield* Clock.currentTimeMillis
+  const until = (yield* Clock.currentTimeMillis) + maxDuration
   const newest = yield* latestBlock(reader)
   const logs: Array<Log> = []
   let to = newest
@@ -63,12 +55,12 @@ export const readHistory = Effect.fnUntraced(function*(
     if (Result.isSuccess(chunk)) {
       logs.push(...chunk.success)
       to = from - one
-      if ((yield* Clock.currentTimeMillis) - start > maxDuration) break
     } else if (span > one) {
       span = (span + BigInt(9)) / BigInt(10)
     } else if (to === newest) {
       return yield* chunk.failure
     } else break
+    if ((yield* Clock.currentTimeMillis) > until) break
   }
 
   return { logs: inChainOrder(logs), isComplete: to < fromBlock }

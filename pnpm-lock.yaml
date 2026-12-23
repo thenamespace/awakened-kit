@@ -186,6 +186,9 @@ catalogs:
     '@types/node':
       specifier: 26.6.11
       version: 26.6.11
+    devnet:
+      specifier: 0.0.6
+      version: 0.0.6
     effect:
       specifier: 4.2.1
       version: 4.2.1
@@ -242,6 +245,9 @@ importers:
       babel-plugin-annotate-pure-calls:
         specifier: 0.5.0
         version: 0.5.0(@babel/core@8.1.5)
+      devnet:
+        specifier: 'catalog:'
+        version: 0.0.6(@effect/vitest@4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))))(redis@6.4.0)(viem@2.58.14(typescript@7.0.2)(zod@4.6.6))(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
       dprint:
         specifier: 0.66.3
         version: 0.66.3
@@ -272,6 +278,9 @@ importers:
 
   packages/sdk:
     devDependencies:
+      devnet:
+        specifier: 'catalog:'
+        version: 0.0.6(@effect/vitest@4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))))(redis@6.4.0)(viem@2.58.14(typescript@7.0.2)(zod@4.6.6))(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
       effect:
         specifier: 'catalog:'
         version: 4.2.1
@@ -1908,6 +1917,26 @@ packages:
     engines: {node: '>=18'}
     peerDependencies:
       typescript: ^5.4.4 || ^6.0.2
+
+  devnet@0.0.6:
+    resolution: {integrity: sha512-AWYvt868xEMKUEJq3C/jfI6aV1O4b8sfQETk7o7vXeLfa5dorPlzcE15t2KSpGOHElz1ksEx2aoDZ0c0x+oYAw==}
+    engines: {node: '>=22.19.0'}
+    hasBin: true
+    peerDependencies:
+      '@effect/vitest': ^4.2.1
+      '@playwright/test': '>=1.50.0 <2.0.0'
+      permissionless: ^0.5.2
+      viem: '>=2.58.4 <3.0.0'
+      vitest: ^5.1.0
+    peerDependenciesMeta:
+      '@effect/vitest':
+        optional: true
+      '@playwright/test':
+        optional: true
+      permissionless:
+        optional: true
+      vitest:
+        optional: true
 
   dprint@0.66.3:
     resolution: {integrity: sha512-IQ676qiw+XSzz3RN0SHTNGXz7cLk5FK7/1fTgpbfCjn8R/9xJ5PkdmAtlco7vVwKpTMoXRH2qeKTpsXFJHSQhA==}
@@ -4370,6 +4399,19 @@ snapshots:
       - '@typescript/native'
       - supports-color
       - tsrs
+
+  devnet@0.0.6(@effect/vitest@4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))))(redis@6.4.0)(viem@2.58.14(typescript@7.0.2)(zod@4.6.6))(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))):
+    dependencies:
+      '@effect/platform-node': 4.2.1(effect@4.2.1)(redis@6.4.0)
+      effect: 4.2.1
+      viem: 2.58.14(typescript@7.0.2)(zod@4.6.6)
+    optionalDependencies:
+      '@effect/vitest': 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))
+      vitest: 5.1.2(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
+    transitivePeerDependencies:
+      - bufferutil
+      - redis
+      - utf-8-validate
 
   dprint@0.66.3:
     optionalDependencies:

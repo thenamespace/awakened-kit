@@ -8,6 +8,7 @@ packages:
 # in that package.json instead.
 catalog:
   "@types/node": "26.6.11"
+  devnet: "0.0.6"
   effect: "4.2.1"
 
 engineStrict: true

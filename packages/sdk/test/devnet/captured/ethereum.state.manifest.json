@@ -1,0 +1,286 @@
+{
+  "format": 1,
+  "kind": "accounts",
+  "devnet": "0.0.6",
+  "anvil": {
+    "version": "1.10.1",
+    "commit": "7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378"
+  },
+  "chain": {
+    "id": 1,
+    "family": "ethereum",
+    "hardfork": "ethereum:bpo2"
+  },
+  "fork": null,
+  "head": {
+    "number": "0",
+    "timestamp": "1798043351",
+    "baseFeePerGas": "0"
+  },
+  "accounts": 24,
+  "sha256": "ebf01e8284b42b8e769f0b2e28fa5afcf65dbfafe1e66647de1a5c9cbec70cfe",
+  "bytes": 123251,
+  "modules": {
+    "layer": {
+      "format": 1,
+      "staticKey": "5a9113af5c81951c03b62ed36352047d9cc09006052cfbab0b5d377619046dc0",
+      "resolvedKey": "18e9f87b4f82c974da0bc78e3306a49481380298062fecd30ff246dae4ac3982",
+      "module": "capture",
+      "chain": "ethereum",
+      "entry": {
+        "data": {
+          "source": {
+            "chainId": 1,
+            "blockNumber": {
+              "$bigint": "26694283"
+            },
+            "timestamp": {
+              "$bigint": "1798043351"
+            }
+          },
+          "accounts": 9,
+          "slots": 21,
+          "gateways": [],
+          "identityRegistry": {
+            "$contract": {
+              "address": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+              "label": "identityRegistry",
+              "chainId": 1,
+              "abi": "70a7d705e2ed3d44be038c3483438d5681b6712dd6bcf2cf337c04860b7d664c",
+              "codeHash": "0xd0e45b1d89fa9b6cc7e97c1f155d64180e5c232aaccf9900ef9d4fd738c02b41"
+            }
+          },
+          "adapter": {
+            "$contract": {
+              "address": "0xde152AfB7db5373F34876E1499fbD893A82dD336",
+              "label": "adapter",
+              "chainId": 1,
+              "abi": "70a7d705e2ed3d44be038c3483438d5681b6712dd6bcf2cf337c04860b7d664c",
+              "codeHash": "0xb9fcc9ff91e24503f26aa269e575332f04861c42647642a6e6a778e348f98915"
+            }
+          },
+          "accountRegistry": {
+            "$contract": {
+              "address": "0x000000006551c19487814612e58FE06813775758",
+              "label": "accountRegistry",
+              "chainId": 1,
+              "abi": "70a7d705e2ed3d44be038c3483438d5681b6712dd6bcf2cf337c04860b7d664c",
+              "codeHash": "0xda1d5b06e579f9e42e59b00fbc22939896ecb38dc8830d40de0a2508fecd6735"
+            }
+          },
+          "accountImplementation": {
+            "$contract": {
+              "address": "0x42618C83822951b16CFe5029206F68F4F22fA64d",
+              "label": "accountImplementation",
+              "chainId": 1,
+              "abi": "70a7d705e2ed3d44be038c3483438d5681b6712dd6bcf2cf337c04860b7d664c",
+              "codeHash": "0xe3735d526a0d43fdab3ccd6710d36cf88d7d8c72150ccf2d9b90d67979ff4eab"
+            }
+          }
+        },
+        "abis": {
+          "70a7d705e2ed3d44be038c3483438d5681b6712dd6bcf2cf337c04860b7d664c": [
+            {
+              "name": "register",
+              "type": "function",
+              "stateMutability": "nonpayable",
+              "inputs": [
+                {
+                  "type": "uint8",
+                  "name": "standard"
+                },
+                {
+                  "type": "address",
+                  "name": "token"
+                },
+                {
+                  "type": "uint256",
+                  "name": "tokenId"
+                },
+                {
+                  "type": "string",
+                  "name": "agentURI"
+                }
+              ],
+              "outputs": [
+                {
+                  "type": "uint256",
+                  "name": "agentId"
+                }
+              ]
+            },
+            {
+              "name": "isController",
+              "type": "function",
+              "stateMutability": "view",
+              "inputs": [
+                {
+                  "type": "uint256",
+                  "name": "agentId"
+                },
+                {
+                  "type": "address",
+                  "name": "account"
+                }
+              ],
+              "outputs": [
+                {
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "name": "createAccount",
+              "type": "function",
+              "stateMutability": "nonpayable",
+              "inputs": [
+                {
+                  "type": "address",
+                  "name": "implementation"
+                },
+                {
+                  "type": "bytes32",
+                  "name": "salt"
+                },
+                {
+                  "type": "uint256",
+                  "name": "chainId"
+                },
+                {
+                  "type": "address",
+                  "name": "token"
+                },
+                {
+                  "type": "uint256",
+                  "name": "tokenId"
+                }
+              ],
+              "outputs": [
+                {
+                  "type": "address"
+                }
+              ]
+            },
+            {
+              "name": "account",
+              "type": "function",
+              "stateMutability": "view",
+              "inputs": [
+                {
+                  "type": "address",
+                  "name": "implementation"
+                },
+                {
+                  "type": "bytes32",
+                  "name": "salt"
+                },
+                {
+                  "type": "uint256",
+                  "name": "chainId"
+                },
+                {
+                  "type": "address",
+                  "name": "token"
+                },
+                {
+                  "type": "uint256",
+                  "name": "tokenId"
+                }
+              ],
+              "outputs": [
+                {
+                  "type": "address"
+                }
+              ]
+            },
+            {
+              "name": "owner",
+              "type": "function",
+              "stateMutability": "view",
+              "inputs": [],
+              "outputs": [
+                {
+                  "type": "address"
+                }
+              ]
+            },
+            {
+              "name": "ownerOf",
+              "type": "function",
+              "stateMutability": "view",
+              "inputs": [
+                {
+                  "type": "uint256",
+                  "name": "tokenId"
+                }
+              ],
+              "outputs": [
+                {
+                  "type": "address"
+                }
+              ]
+            },
+            {
+              "name": "tokenURI",
+              "type": "function",
+              "stateMutability": "view",
+              "inputs": [
+                {
+                  "type": "uint256",
+                  "name": "tokenId"
+                }
+              ],
+              "outputs": [
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            {
+              "name": "transferFrom",
+              "type": "function",
+              "stateMutability": "nonpayable",
+              "inputs": [
+                {
+                  "type": "address",
+                  "name": "from"
+                },
+                {
+                  "type": "address",
+                  "name": "to"
+                },
+                {
+                  "type": "uint256",
+                  "name": "tokenId"
+                }
+              ],
+              "outputs": []
+            },
+            {
+              "name": "Transfer",
+              "type": "event",
+              "inputs": [
+                {
+                  "type": "address",
+                  "name": "from",
+                  "indexed": true
+                },
+                {
+                  "type": "address",
+                  "name": "to",
+                  "indexed": true
+                },
+                {
+                  "type": "uint256",
+                  "name": "tokenId",
+                  "indexed": true
+                }
+              ]
+            }
+          ]
+        },
+        "inputs": []
+      }
+    }
+  }
+}

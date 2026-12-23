@@ -75,6 +75,7 @@
     }
   },
   "devDependencies": {
+    "devnet": "catalog:",
     "effect": "catalog:",
     "viem": "2.58.14",
     "wagmi": "3.7.12"

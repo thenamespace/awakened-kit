@@ -10,6 +10,7 @@ import type { Address, Hex, TypedData } from "viem"
 
 import * as reads from "../internal/nftWallet/address.ts"
 import * as balances from "../internal/nftWallet/balances.ts"
+import * as locking from "../internal/nftWallet/lock.ts"
 import * as signing from "../internal/nftWallet/signature.ts"
 import * as Root from "../NftWallet.ts"
 import type * as Write from "../Write.ts"
@@ -267,3 +268,49 @@ export const isValidSignature = (
   options: Root.isValidSignature.Parameters
 ): Effect.Effect<boolean, ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => signing.isValidSignature(awakened, options))
+
+/**
+ * What `NftWallet.lock` returns; see `NftWallet.Locked` in the Promise API.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type Locked = Root.Locked
+
+/**
+ * Types of `NftWallet.lock`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace lock {
+  /**
+   * Options for `NftWallet.lock`; see `NftWallet.lock.Options` in the Promise API.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export type Options = Root.lock.Options
+}
+
+/**
+ * Locks the NFT's wallet for a time. **There is no unlock**, and payments by signature and open allowances go on; see
+ * `NftWallet.lock` in the Promise API.
+ *
+ * @stability unstable
+ * @category writing
+ * @since 0.1.0
+ */
+export const lock: (options: lock.Options) => Write.Write<Locked, send.ErrorType> = Root.lock
+
+/**
+ * Reads when the lock of the NFT's wallet ends, or `null`; see `NftWallet.getLock` in the Promise API.
+ *
+ * @stability unstable
+ * @category reading
+ * @since 0.1.0
+ */
+export const getLock = (options: Selection): Effect.Effect<Date | null, ErrorType, Awakened> =>
+  Effect.flatMap(Awakened, (awakened) => locking.getLock(awakened, options))

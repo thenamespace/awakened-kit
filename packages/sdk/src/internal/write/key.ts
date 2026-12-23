@@ -7,11 +7,12 @@ import { bytesToHex } from "viem"
 import type * as Write from "../../Write.ts"
 import { definitionOf } from "./write.ts"
 
-// Plain data in a fixed shape: fields sorted, `undefined` fields and functions dropped, bigints as `123n` and bytes as
-// hex, so equal options have one JSON form whatever their field order.
+// Plain data in a fixed shape: fields sorted, `undefined` fields and functions dropped, bigints as `123n`, bytes as
+// hex and dates in milliseconds, so equal options have one JSON form whatever their field order.
 const canonical = (value: unknown): unknown => {
   if (Predicate.isBigInt(value)) return `${value}n`
   if (Predicate.isUint8Array(value)) return bytesToHex(value)
+  if (Predicate.isDate(value)) return value.getTime()
   if (Arr.isArray(value)) return Arr.map(value, canonical)
   if (!Predicate.isObject(value) || Predicate.isFunction(value)) return value
 

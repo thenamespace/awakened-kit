@@ -63,6 +63,7 @@ export const accountAbi = parseAbi([
   "function isValidSigner(address signer, bytes context) view returns (bytes4 magicValue)",
   "function execute(address to, uint256 value, bytes data, uint8 operation) payable returns (bytes)",
   "function executeBatch(Operation[] operations) payable returns (bytes[])",
+  "function lock(uint256 lockedUntil)",
   "function lockedUntil() view returns (uint256)"
 ])
 

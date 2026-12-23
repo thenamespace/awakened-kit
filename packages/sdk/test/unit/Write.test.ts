@@ -1,4 +1,4 @@
-import { Awakened, Write } from "@awakened-fun/sdk/effect"
+import { Awakened, NftWallet, Write } from "@awakened-fun/sdk/effect"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { privateKeyToAccount } from "viem/accounts"
@@ -27,6 +27,15 @@ describe("Write", () => {
     )
     assert.strictEqual(keys[1], keys[0])
     assert.notStrictEqual(keys[2], keys[0])
+  })
+
+  it("keys writes by the dates in their options", () => {
+    const nft = { chainId: 1, address: other, tokenId: 1n } as const
+
+    assert.notStrictEqual(
+      Write.key(NftWallet.lock({ nft, until: new Date("2027-01-01") })),
+      Write.key(NftWallet.lock({ nft, until: new Date("2027-01-02") }))
+    )
   })
 
   it.effect("plans calls on the main chain for the client's account, value 0 unless given", () =>

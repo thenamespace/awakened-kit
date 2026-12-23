@@ -21,6 +21,7 @@ import { createCall, createsWallet } from "./create.ts"
  */
 export interface ControlledWallet {
   readonly address: Address
+  readonly holder: Address | null
   /** The call that creates it, when nobody did yet. */
   readonly setup: ReadonlyArray<Plan.Call>
 }
@@ -107,7 +108,7 @@ export const requireUser = Effect.fnUntraced(function*(
   options: NftWallet.Selection,
   account: Address | undefined
 ): Effect.fn.Return<
-  { readonly address: Address; readonly isCreated: boolean },
+  { readonly address: Address; readonly isCreated: boolean; readonly holder: Address | null },
   AgentError.AgentError | ReadError
 > {
   const [token, address] = yield* Effect.all([readToken(context), walletAddress(context, options)], {
@@ -124,7 +125,7 @@ export const requireUser = Effect.fnUntraced(function*(
     })
   }
 
-  return wallet
+  return { ...wallet, holder }
 })
 
 /**
@@ -137,7 +138,7 @@ export const requireWallet = Effect.fnUntraced(function*(
   options: NftWallet.Selection,
   { earlier, sender }: { readonly earlier: ReadonlyArray<Plan.Plan>; readonly sender: Address | undefined }
 ): Effect.fn.Return<ControlledWallet, AgentError.AgentError | NftWalletError.NftWalletError | ReadError> {
-  const { address, isCreated } = yield* requireUser(context, options, sender)
+  const { address, holder, isCreated } = yield* requireUser(context, options, sender)
   const until = isCreated ? yield* readLock(context, address) : undefined
   if (until !== undefined) {
     return yield* new NftWalletError.NftWalletError({
@@ -147,5 +148,5 @@ export const requireWallet = Effect.fnUntraced(function*(
     })
   }
 
-  return { address, setup: isCreated || createsWallet(earlier, address) ? [] : [createCall(context, options)] }
+  return { address, holder, setup: isCreated || createsWallet(earlier, address) ? [] : [createCall(context, options)] }
 })

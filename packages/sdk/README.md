@@ -260,6 +260,23 @@ const isAgent = await NftWallet.isValidSignature(awakened, { nft, hash: hashMess
 `NftWallet.signTypedData` signs EIP-712 data. **A signature can move money**: a permit or an order spends what the wallet
 has. Tell the holder that they sign for the NFT's wallet, because their own wallet app cannot.
 
+### Lock it for a sale
+
+Whoever buys the NFT gets the wallet too. A lock promises that the holder does not empty it first:
+
+```ts
+await Write.send(awakened, NftWallet.lock({ nft, days: 7 }))
+
+const until = await NftWallet.getLock(awakened, { nft })
+```
+
+**There is no unlock.** Nobody can end a lock early, the holder neither. And a locked wallet is not a safe one:
+
+| A lock stops                      | A lock does not stop                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Every send from the wallet        | Payments the holder signs: USDC and other tokens pay out for a signature (ERC-3009, ERC-2612, Permit2) |
+| New permissions, and another lock | An address that may take tokens from the wallet already. It still can after the sale                   |
+
 ## Send writes
 
 A write does nothing until you send it. Send several together, and they share one transaction when the wallet can do
@@ -368,6 +385,7 @@ The SDK names what you do, and the standards name how. To find the function for 
 | `NftWallet.transferToken`                                    | ERC-6551, ERC-20             | `transfer` on the token, through `execute`                                          |
 | `NftWallet.transferNft`                                      | ERC-6551, ERC-721, ERC-1155  | `safeTransferFrom` on the NFT, through `execute`                                    |
 | `NftWallet.signMessage`, `signTypedData`, `isValidSignature` | ERC-1271, ERC-6492           | `isValidSignature` on the account                                                   |
+| `NftWallet.lock`, `getLock`                                  | None, Tokenbound's own       | `lock`, `lockedUntil` on the account                                                |
 | `Delegate.allow`, `remove`                                   | delegate.xyz v2              | `delegateERC721` on the registry                                                    |
 | `Delegate.isAllowed`                                         | delegate.xyz v2              | `checkDelegateForERC721` on the registry                                            |
 | `Name.set`                                                   | ENS, ENSIP-25                | `setText` and `setAddr` on the resolver, in a `multicall`                           |

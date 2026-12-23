@@ -9,6 +9,7 @@ Initial release.
 - `Write.send` sends any of them together, in one approval when the wallet can batch.
 - `NftWallet.send`, `transferToken` and `transferNft` spend what the NFT's own wallet has.
   `NftWallet.via` sends any write as that wallet, and `signMessage` and `signTypedData` sign for it.
+- `NftWallet.lock` locks that wallet for a time, for a sale.
 - `Agent.verify` checks that an agent's ID, file, wallet, name and payment address belong together.
 - `Agent.find` and `Agent.findAll` search agents by holder, collection, words or ID. `AdapterScan` is the ready indexer,
   and `Indexer` makes one of your own.

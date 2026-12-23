@@ -21,6 +21,7 @@ import type * as InputError from "./InputError.ts"
 import * as reads from "./internal/nftWallet/address.ts"
 import * as balances from "./internal/nftWallet/balances.ts"
 import * as creating from "./internal/nftWallet/create.ts"
+import * as locking from "./internal/nftWallet/lock.ts"
 import * as sending from "./internal/nftWallet/send.ts"
 import * as signing from "./internal/nftWallet/signature.ts"
 import * as route from "./internal/nftWallet/via.ts"
@@ -708,3 +709,129 @@ export declare namespace isValidSignature {
  */
 export const isValidSignature = (awakened: Awakened.Awakened, options: isValidSignature.Options): Promise<boolean> =>
   run(signing.isValidSignature(awakened, options), options)
+
+/**
+ * What `NftWallet.lock` returns.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface Locked {
+  /** When the wallet can send again. */
+  readonly until: Date
+}
+
+/**
+ * Types of `NftWallet.lock`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace lock {
+  /**
+   * Options for `NftWallet.lock`: how long, or until when. **Nobody can end a lock early.**
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export type Options =
+    & Selection
+    & (
+      | {
+        /** Counted from now, at most 365. There is no unlock, so there is no default. */
+        readonly days: number
+        readonly until?: undefined
+      }
+      | {
+        /** At most 365 days from now. There is no unlock. */
+        readonly until: Date
+        readonly days?: undefined
+      }
+    )
+}
+
+/**
+ * Locks the NFT's wallet for a time, so that a buyer of the NFT gets what is in it. **There is no unlock**: nobody can end
+ * it early, the holder neither.
+ *
+ * **When to use**
+ *
+ * Use when the NFT is for sale, to promise that the holder does not empty the wallet first.
+ *
+ * **Details**
+ *
+ * - It calls `lock` on Tokenbound's ERC-6551 account. A wallet nobody created yet is created first.
+ * - It stops every send from the wallet, new permissions, and another lock.
+ * - Only the holder can do it, not an account they allowed. It fails with `AgentError` (`NotHolder`) for others, with
+ *   `NftWalletError` (`NftWalletLocked`) for a wallet that is locked, and with `InputError` (`InvalidArgument`) for more than
+ *   365 days.
+ *
+ * **Gotchas**
+ *
+ * The lock does not stop everything, so do not call a locked wallet safe:
+ *
+ * - **Payments by signature.** The holder can still sign for the wallet, and USDC and other tokens pay out for a signature
+ *   (ERC-3009, ERC-2612, Permit2).
+ * - **Allowances.** An address that may take tokens from the wallet still can, also after the NFT is sold.
+ *   `NftWallet.getExposure` lists them.
+ *
+ * **Example** (Locking the wallet for a week)
+ *
+ * ```ts
+ * import { NftWallet, Write } from "@awakened-fun/sdk"
+ *
+ * const { value } = await Write.send(awakened, NftWallet.lock({ nft, days: 7 }))
+ * console.log("locked until", value.until)
+ * ```
+ *
+ * @see getLock
+ * @stability unstable
+ * @category writing
+ * @since 0.1.0
+ */
+export const lock: (options: lock.Options) => Write.Write<Locked, send.ErrorType> = locking.lock
+
+/**
+ * Types of `NftWallet.getLock`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace getLock {
+  /**
+   * Options for `NftWallet.getLock`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Options extends Selection {
+    /** Aborts the read: it rejects with `signal.reason` and stops its requests. */
+    readonly signal?: AbortSignal | undefined
+  }
+}
+
+/**
+ * Reads when the lock of the NFT's wallet ends, or `null` when it is not locked.
+ *
+ * **Details**
+ *
+ * It reads `lockedUntil` on the ERC-6551 account. `NftWallet.lock` says what a lock does not stop.
+ *
+ * **Example** (Showing the lock)
+ *
+ * ```ts
+ * import { NftWallet } from "@awakened-fun/sdk"
+ *
+ * const until = await NftWallet.getLock(awakened, { nft })
+ * ```
+ *
+ * @see lock
+ * @stability unstable
+ * @category reading
+ * @since 0.1.0
+ */
+export const getLock = (awakened: Awakened.Awakened, options: getLock.Options): Promise<Date | null> =>
+  run(locking.getLock(awakened, options), options)

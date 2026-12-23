@@ -1,5 +1,6 @@
 /**
- * Failures of an NFT's own wallet: it is locked, or a transfer would lose an NFT for good.
+ * Failures of an NFT's own wallet: it is locked, it lacks a feature, or a transfer would lose an NFT
+ * for good.
  *
  * @stability unstable
  * @since 0.1.0
@@ -63,13 +64,38 @@ export class OwnershipCycle extends Data.TaggedError("OwnershipCycle")<
 }
 
 /**
+ * The NFT's wallet runs a contract without this feature: one of your own, passed as `implementation`. Nothing was sent.
+ *
+ * **Details**
+ *
+ * Code `NOT_SUPPORTED_BY_WALLET`. Retrying fails the same way. `feature` is the SDK's function.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class NotSupportedByWallet extends Data.TaggedError("NotSupportedByWallet")<
+  AwakenedError.ReasonFields & { readonly feature: string; readonly implementation: Address }
+> {
+  readonly code = "NOT_SUPPORTED_BY_WALLET"
+  readonly isRetryable: boolean = false
+  readonly hint: string = "Leave out `implementation` to use Tokenbound's wallet, which supports it."
+  override get message(): string {
+    return internal.withDetail(
+      `The wallet contract ${this.implementation} does not support ${this.feature}`,
+      this.detail
+    )
+  }
+}
+
+/**
  * Every reason an `NftWalletError` has.
  *
  * @stability unstable
  * @category models
  * @since 0.1.0
  */
-export type Reason = NftWalletLocked | OwnershipCycle
+export type Reason = NftWalletLocked | NotSupportedByWallet | OwnershipCycle
 
 /**
  * The NFT's wallet cannot do this. `isRetryable` says whether the same call can succeed later.

@@ -6,7 +6,7 @@ const token = "0x00000000000000000000000000000000000000AA"
 const errors = parseAbi([
   "error Error(string)",
   "error ERC20InsufficientBalance(address sender, uint256 balance, uint256 needed)",
-  "error NotController(address account, uint256 agentId)",
+  "error InvalidOwnerOfResponse(address boundAddress, uint256 tokenId)",
   "error Unlisted()"
 ])
 
@@ -36,11 +36,11 @@ describe("fromRevert", () => {
   })
 
   it("names an agent contract's error and its arguments", () => {
-    const data = encodeErrorResult({ abi: errors, errorName: "NotController", args: [token, 7n] })
+    const data = encodeErrorResult({ abi: errors, errorName: "InvalidOwnerOfResponse", args: [token, 7n] })
 
     const error = fromRevert({ data }, {}, {})
 
-    assert.deepInclude(error.reason, { _tag: "ContractReverted", errorName: "NotController" })
+    assert.deepInclude(error.reason, { _tag: "ContractReverted", errorName: "InvalidOwnerOfResponse" })
     assert.deepStrictEqual(Reflect.get(error.reason, "args"), [token, 7n])
   })
 

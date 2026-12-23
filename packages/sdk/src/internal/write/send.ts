@@ -10,6 +10,7 @@ import * as ChainError from "../../ChainError.ts"
 import type * as Plan from "../../Plan.ts"
 import * as PlanError from "../../PlanError.ts"
 import type * as Write from "../../Write.ts"
+import { withRevertOf } from "../errors/revert.ts"
 import { checkPreconditions } from "../plan/precondition.ts"
 import type { Reader } from "../rpc/reader.ts"
 import { group } from "./bundle.ts"
@@ -272,13 +273,19 @@ export const sendPlan = Effect.fnUntraced(
       // A Safe's wallet answers `wallet_sendCalls` with the `safeTxHash` of one Safe transaction for the bundle.
       const proposal = fromBlock !== undefined && isHash(id) ? { safeTxHash: id, fromBlock } : undefined
       if (proposal !== undefined) yield* proposed(members, proposal)
-      const bundle = yield* followBundle(transport, id, proposal)
+      const failed = (error: AwakenedError.AwakenedError) =>
+        Effect.flatMap(simulateStep(target, { ...first, calls }), (cause) => Effect.fail(withRevertOf(error, cause)))
+      const bundle = yield* followBundle(transport, id, proposal).pipe(
+        Effect.catchReason("ChainError", "TransactionReverted", (_, error) => failed(error))
+      )
       if (bundle === undefined) {
-        return yield* new ChainError.ChainError({
-          reason: new ChainError.ContractReverted({ detail: `bundle ${id} failed before any transaction landed` }),
-          ...context,
-          step: first.id
-        })
+        return yield* failed(
+          new ChainError.ChainError({
+            reason: new ChainError.ContractReverted({ detail: `bundle ${id} failed before any transaction landed` }),
+            ...context,
+            step: first.id
+          })
+        )
       }
 
       yield* saveSubmitted(members, bundle)

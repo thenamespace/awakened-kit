@@ -40,6 +40,12 @@ describe("Write.send", () => {
     expect(PromiseWrite.send(awakened, [register, call])).type.toBe<Promise<Write.Write.Result<[bigint, void]>>>()
   })
 
+  it("returns one value per write for a list of any length", () => {
+    const writes = [1n, 2n].map(() => register)
+
+    expect(PromiseWrite.send(awakened, writes)).type.toBe<Promise<Write.Write.Result<Array<bigint>>>>()
+  })
+
   it("adds a route's errors to the Effect API's only when it is passed as `via`", () => {
     expect(EffectWrite.send(call)).type.toBeAssignableTo<
       Effect.Effect<Write.Write.Result<void>, Write.Write.SendError, unknown>

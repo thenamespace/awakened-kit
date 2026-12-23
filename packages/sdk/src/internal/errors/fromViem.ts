@@ -133,6 +133,22 @@ export const isRevert = (error: unknown): boolean =>
   || hasCode(error, 3)
 
 /**
+ * Whether a call answered with nothing, or with data the function's ABI does not fit: no contract is there, or another
+ * one than expected.
+ *
+ * @internal
+ */
+export const isUnreadable = (error: unknown): boolean =>
+  named(
+    error,
+    "ContractFunctionZeroDataError",
+    "AbiDecodingZeroDataError",
+    "AbiDecodingDataSizeTooSmallError",
+    "InvalidBytesBooleanError",
+    "PositionOutOfBoundsError"
+  ) !== undefined
+
+/**
  * Translates a viem or ox error into an Awakened error, matching viem's error names along the cause chain so any
  * copy of viem works. Contract reverts are decoded against the agent contracts' errors. A failure the SDK does not
  * recognise is an RPC failure, with the original as its cause. Awakened errors pass through unchanged.

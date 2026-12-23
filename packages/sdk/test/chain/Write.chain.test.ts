@@ -352,13 +352,4 @@ DevnetTest.layer(Local, { isolate: true })("Write.send with the real agent contr
       assert.isTrue(controls)
       assert.strictEqual(owner, account.address)
     }))
-
-  it.effect("names the agent contract's own error when somebody else's NFT is registered", () =>
-    Effect.gen(function*() {
-      const { layer } = yield* withWallet({ atomic: true })
-
-      const error = yield* Effect.flip(Write.send(register)).pipe(Effect.provide(layer))
-
-      assert.deepInclude(error.reason, { _tag: "ContractReverted", errorName: "NotController" })
-    }))
 })

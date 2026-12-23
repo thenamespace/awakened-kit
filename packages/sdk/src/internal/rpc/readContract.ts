@@ -12,7 +12,7 @@ import { call as viemCall, readContract as viemReadContract } from "viem/actions
 
 import type * as AwakenedError from "../../AwakenedError.ts"
 import { stateOf } from "../awakened/awakened.ts"
-import { fromViem, isRevert } from "../errors/fromViem.ts"
+import { fromViem, isRevert, isUnreadable } from "../errors/fromViem.ts"
 import { ContractRead, ReadFailure } from "./batch.ts"
 import { blockOf, type Reader } from "./reader.ts"
 
@@ -72,10 +72,24 @@ const attempt = <const A extends Abi, F extends ContractFunctionName<A, "pure" |
   return Effect.request(request, batcher) as Effect.Effect<Return<A, F>, ReadFailure>
 }
 
+const translate = (reader: Reader, contract: Address, functionName: string) => (failure: ReadFailure) =>
+  fromViem(failure.cause, { ...reader.context, contract, functionName })
+
 /**
  * Reads a contract, batched into one multicall with the reads made in the same tick unless the client turns batching
- * off. It succeeds with `undefined` when the call reverts, such as `VERSION` on an account that is not a Safe. Other
- * failures are Awakened errors.
+ * off. Failures are Awakened errors.
+ *
+ * @internal
+ */
+export const readContract = <const A extends Abi, F extends ContractFunctionName<A, "pure" | "view">>(
+  reader: Reader,
+  parameters: Parameters<A, F>
+): Effect.Effect<Return<A, F>, AwakenedError.AwakenedError> =>
+  Effect.mapError(attempt(reader, parameters), translate(reader, parameters.address, parameters.functionName))
+
+/**
+ * `readContract` that succeeds with `undefined` when the call reverts, such as `VERSION` on an account that is not a
+ * Safe. Other failures still fail.
  *
  * @internal
  */
@@ -85,27 +99,42 @@ export const readContractOrUndefined = <const A extends Abi, F extends ContractF
 ): Effect.Effect<Return<A, F> | undefined, AwakenedError.AwakenedError> =>
   attempt(reader, parameters).pipe(
     Effect.catchIf((failure) => isRevert(failure.cause), () => Effect.undefined),
-    Effect.mapError((failure) =>
-      fromViem(failure.cause, {
-        ...reader.context,
-        contract: parameters.address,
-        functionName: parameters.functionName
-      })
-    )
+    Effect.mapError(translate(reader, parameters.address, parameters.functionName))
   )
 
 /**
- * An `eth_call` with raw calldata, outside the batch.
+ * `readContractOrUndefined` for an address that may be no contract, or another one than expected: `undefined` too when
+ * it answers with nothing, or with something that is not the function's type.
+ *
+ * @internal
+ */
+export const probeContract = <const A extends Abi, F extends ContractFunctionName<A, "pure" | "view">>(
+  reader: Reader,
+  parameters: Parameters<A, F>
+): Effect.Effect<Return<A, F> | undefined, AwakenedError.AwakenedError> =>
+  attempt(reader, parameters).pipe(
+    Effect.catchIf((failure) => isRevert(failure.cause) || isUnreadable(failure.cause), () => Effect.undefined),
+    Effect.mapError(translate(reader, parameters.address, parameters.functionName))
+  )
+
+/**
+ * An `eth_call` with raw calldata, outside the batch, from `from` when given.
  *
  * @internal
  */
 export const call = (
   reader: Reader,
-  options: { readonly to: Address; readonly data: Hex }
+  options: { readonly to: Address; readonly data: Hex; readonly from?: Address | undefined }
 ): Effect.Effect<Hex | undefined, ReadFailure> =>
   Effect.tryPromise({
     // The signal fires when the read is interrupted, and cancels the request in flight.
     try: (signal) =>
-      viemCall(reader.client, { to: options.to, data: options.data, requestOptions: { signal }, ...blockOf(reader) }),
+      viemCall(reader.client, {
+        account: options.from,
+        to: options.to,
+        data: options.data,
+        requestOptions: { signal },
+        ...blockOf(reader)
+      }),
     catch: (cause) => new ReadFailure({ cause })
   }).pipe(Effect.map((result) => result.data))

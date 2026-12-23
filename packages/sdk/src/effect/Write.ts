@@ -143,7 +143,11 @@ export type SendOptions<V> = Omit<Root.send.Options, "signal" | "via"> & { reado
  * @since 0.1.0
  */
 export const send = <
-  const W extends Root.Write.Any | Plan.Plan | readonly [Root.Write.Any, ...ReadonlyArray<Root.Write.Any>],
+  const W extends
+    | Root.Write.Any
+    | Plan.Plan
+    | readonly [Root.Write.Any, ...ReadonlyArray<Root.Write.Any>]
+    | ReadonlyArray<Root.Write.Any>,
   V extends Root.Write.Via<any> = never
 >(
   write: W,
@@ -168,7 +172,10 @@ export const send = <
  * @since 0.1.0
  */
 export const prepare = <
-  const W extends Root.Write.Any | readonly [Root.Write.Any, ...ReadonlyArray<Root.Write.Any>],
+  const W extends
+    | Root.Write.Any
+    | readonly [Root.Write.Any, ...ReadonlyArray<Root.Write.Any>]
+    | ReadonlyArray<Root.Write.Any>,
   V extends Root.Write.Via<any> = never
 >(
   write: W,
@@ -188,7 +195,11 @@ export const prepare = <
  * @since 0.1.0
  */
 export const simulate = <
-  const W extends Root.Write.Any | Plan.Plan | readonly [Root.Write.Any, ...ReadonlyArray<Root.Write.Any>],
+  const W extends
+    | Root.Write.Any
+    | Plan.Plan
+    | readonly [Root.Write.Any, ...ReadonlyArray<Root.Write.Any>]
+    | ReadonlyArray<Root.Write.Any>,
   V extends Root.Write.Via<any> = never
 >(
   write: W,
@@ -208,7 +219,11 @@ export const simulate = <
  * @since 0.1.0
  */
 export const estimateGas = <
-  const W extends Root.Write.Any | Plan.Plan | readonly [Root.Write.Any, ...ReadonlyArray<Root.Write.Any>],
+  const W extends
+    | Root.Write.Any
+    | Plan.Plan
+    | readonly [Root.Write.Any, ...ReadonlyArray<Root.Write.Any>]
+    | ReadonlyArray<Root.Write.Any>,
   V extends Root.Write.Via<any> = never
 >(
   write: W,

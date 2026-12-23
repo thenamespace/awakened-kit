@@ -1,0 +1,266 @@
+import {
+  type AwakenedError,
+  Deployments,
+  Identity as PromiseIdentity,
+  Indexer,
+  Write as PromiseWrite
+} from "@awakened/sdk"
+import { Awakened, Identity, Write } from "@awakened/sdk/effect"
+import { assert } from "@effect/vitest"
+import { DevnetTest } from "devnet/vitest/effect"
+import { Effect } from "effect"
+
+import {
+  agentAbi,
+  awakenedKitty,
+  kitty,
+  moreTokenIds,
+  newestAgentId,
+  nft as ape,
+  punk,
+  twiceRegisteredName,
+  wrappedName
+} from "../devnet/agentContracts.ts"
+import { Local } from "../devnet/index.ts"
+import { holdNft, overtaken, registerElsewhere, sent, withWallet } from "./clients.test-utils.ts"
+
+const { adapter } = Deployments.ethereum.contracts
+const fileUrl = "https://example.com/momo.json"
+const nft = { chainId: 1, ...ape } as const
+
+const indexing = (agentIds: ReadonlyArray<bigint>, newest: bigint | null = newestAgentId) =>
+  Indexer.make({ id: "test", getAgents: () => Effect.succeed({ agentIds, newestAgentId: newest }) })
+
+const code = <A, R>(effect: Effect.Effect<A, AwakenedError.AwakenedError, R>) =>
+  Effect.map(Effect.flip(effect), (error) => error.code)
+
+DevnetTest.layer(Local, { isolate: true })("Identity.register", (it) => {
+  it.effect.each([
+    { title: "an ape", token: ape },
+    { title: "a CryptoKitty, which is older than ERC-165", token: kitty },
+    { title: "a wrapped ENS name, which is ERC-1155 and answers ownerOf", token: wrappedName }
+  ])("gives $title an agent that reads back", ({ token }) =>
+    Effect.gen(function*() {
+      const { account, ethereum, layer } = yield* withWallet()
+      yield* holdNft(account.address, token)
+      const nft = { chainId: 1, ...token }
+
+      const { value } = yield* Write.send(Identity.register({ nft, fileUrl })).pipe(Effect.provide(layer))
+
+      const [binding, ubid] = yield* ethereum.use((client) =>
+        Promise.all([
+          client.readContract({ address: adapter, abi: agentAbi, functionName: "bindingOf", args: [value.agentId] }),
+          client.readContract({ address: adapter, abi: agentAbi, functionName: "bindingHashOf", args: [value.agentId] })
+        ])
+      )
+      assert.strictEqual(binding.tokenId, token.tokenId)
+      assert.strictEqual(value.ubid, ubid)
+      assert.deepStrictEqual(yield* Identity.get({ nft }).pipe(Effect.provide(layer)), {
+        agentId: value.agentId,
+        ubid,
+        fileUrl,
+        otherAgentIds: []
+      })
+    }))
+
+  // A second agent could never be removed, so each of these must stop before the wallet opens.
+  it.effect("refuses an NFT the indexer knows an agent of", () =>
+    Effect.gen(function*() {
+      const { account, layer, wallet } = yield* withWallet()
+      yield* holdNft(account.address, awakenedKitty)
+
+      const error = yield* Effect.flip(
+        Write.send(Identity.register({ nft: { chainId: 1, ...awakenedKitty }, fileUrl }))
+      ).pipe(Effect.provide(layer))
+
+      assert.deepInclude(error.reason, { _tag: "AlreadyRegistered", agentId: 57013n })
+      assert.deepStrictEqual(sent(wallet.requests), [])
+    }))
+
+  it.effect("refuses an NFT with an agent the indexer has not read yet", () =>
+    Effect.gen(function*() {
+      const { account, layer } = yield* withWallet()
+      yield* holdNft(account.address)
+      yield* registerElsewhere
+      const register = Write.send(Identity.register({ nft, fileUrl })).pipe(Effect.provide(layer))
+      const { value } = yield* register
+      yield* registerElsewhere
+
+      const error = yield* Effect.flip(register)
+
+      assert.deepInclude(error.reason, { _tag: "AlreadyRegistered", agentId: value.agentId })
+    }))
+
+  it.effect("refuses an NFT with an agent when the client has no indexer", () =>
+    Effect.gen(function*() {
+      const { account, layer } = yield* withWallet({}, { indexer: undefined })
+      yield* holdNft(account.address)
+      const register = Write.send(Identity.register({ nft, fileUrl })).pipe(Effect.provide(layer))
+      yield* register
+
+      assert.strictEqual(yield* code(register), "ALREADY_REGISTERED")
+    }))
+
+  it.effect("refuses to register the same NFT twice in one send", () =>
+    Effect.gen(function*() {
+      const { account, layer, wallet } = yield* withWallet()
+      yield* holdNft(account.address)
+      const register = Identity.register({ nft, fileUrl })
+
+      const refused = yield* code(Write.send([register, register]).pipe(Effect.provide(layer)))
+
+      assert.strictEqual(refused, "ALREADY_REGISTERED")
+      assert.deepStrictEqual(sent(wallet.requests), [])
+    }))
+
+  it.effect.each([
+    {
+      title: "fails",
+      expected: "INDEXER_UNAVAILABLE",
+      indexer: Indexer.fromPromise({ id: "test", getAgents: () => Promise.reject(new Error("offline")) })
+    },
+    { title: "is too far behind to check the rest", expected: "INDEXER_BEHIND", indexer: indexing([], 40_000n) }
+  ])("does not register when the indexer $title", ({ expected, indexer }) =>
+    Effect.gen(function*() {
+      const { account, layer, wallet } = yield* withWallet({}, { indexer })
+      yield* holdNft(account.address)
+
+      const register = yield* code(Write.send(Identity.register({ nft, fileUrl })).pipe(Effect.provide(layer)))
+      const read = yield* code(Identity.get({ nft }).pipe(Effect.provide(layer)))
+
+      assert.deepStrictEqual([register, read], [expected, expected])
+      assert.deepStrictEqual(sent(wallet.requests), [])
+    }))
+
+  it.effect("refuses somebody who does not hold the NFT, before the wallet opens", () =>
+    Effect.gen(function*() {
+      const { layer, wallet } = yield* withWallet()
+
+      const nfts = [ape, wrappedName].map((token) => ({ chainId: 1, ...token }))
+      const codes = yield* Effect.forEach(nfts, (nft) => code(Write.send(Identity.register({ nft, fileUrl })))).pipe(
+        Effect.provide(layer)
+      )
+
+      assert.deepStrictEqual(codes, ["NOT_HOLDER", "NOT_HOLDER"])
+      assert.deepStrictEqual(sent(wallet.requests), [])
+    }))
+
+  it.effect("refuses a CryptoPunk, a wallet's address and a token nobody minted", () =>
+    Effect.gen(function*() {
+      const { account, layer } = yield* withWallet()
+      const refused = (token: { readonly address: `0x${string}`; readonly tokenId: bigint }) =>
+        code(Write.send(Identity.register({ nft: { chainId: 1, ...token }, fileUrl })))
+
+      const codes = yield* Effect.all([
+        refused(punk),
+        refused({ address: account.address, tokenId: 1n }),
+        refused({ address: ape.address, tokenId: 99_999n })
+      ]).pipe(Effect.provide(layer))
+
+      assert.deepStrictEqual(codes, ["TOKEN_NOT_SUPPORTED", "TOKEN_NOT_SUPPORTED", "TOKEN_NOT_FOUND"])
+    }))
+
+  it.effect("stops a prepared plan once the NFT was sold, before the wallet opens", () =>
+    Effect.gen(function*() {
+      const { account, layer, wallet } = yield* withWallet()
+      yield* holdNft(account.address)
+      const plan = yield* Write.prepare(Identity.register({ nft, fileUrl })).pipe(Effect.provide(layer))
+      yield* holdNft("0x00000000000000000000000000000000000000aa")
+
+      assert.strictEqual(yield* code(Write.send(plan).pipe(Effect.provide(layer))), "NOT_HOLDER")
+      assert.deepStrictEqual(sent(wallet.requests), [])
+    }))
+
+  it.effect("registers several NFTs in one batch, and says which agent is whose", () =>
+    Effect.gen(function*() {
+      const { account, ethereum, layer, wallet } = yield* withWallet({ atomic: true })
+      const nfts = [ape.tokenId, ...moreTokenIds].map((tokenId) => ({ ...nft, tokenId }))
+      yield* Effect.forEach(nfts, (nft) => holdNft(account.address, nft))
+
+      const { value } = yield* Write.send(nfts.map((nft) => Identity.register({ nft, fileUrl }))).pipe(
+        Effect.provide(layer)
+      )
+
+      const bindings = yield* ethereum.use((client) =>
+        Promise.all(value.map(({ agentId }) =>
+          client.readContract({ address: adapter, abi: agentAbi, functionName: "bindingOf", args: [agentId] })
+        ))
+      )
+      assert.deepStrictEqual(sent(wallet.requests), ["wallet_sendCalls"])
+      assert.deepStrictEqual(
+        bindings.map((binding) =>
+          binding.tokenId
+        ),
+        nfts.map((nft) => nft.tokenId)
+      )
+    }))
+})
+
+DevnetTest.layer(Local, { isolate: true })("Identity.get", (it) => {
+  it.effect("returns the newest of an NFT's agents, and the others apart", () =>
+    Effect.gen(function*() {
+      const { layer } = yield* withWallet()
+
+      const identity = yield* Identity.get({ nft: { chainId: 1, ...twiceRegisteredName } }).pipe(Effect.provide(layer))
+
+      assert.strictEqual(identity?.agentId, 55642n)
+      assert.deepStrictEqual(identity?.otherAgentIds, [55641n])
+    }))
+
+  it.effect("ignores an agent of another NFT the indexer names", () =>
+    Effect.gen(function*() {
+      const { layer } = yield* withWallet({}, { indexer: indexing([57013n]) })
+
+      assert.isNull(yield* Identity.get({ nft }).pipe(Effect.provide(layer)))
+    }))
+})
+
+DevnetTest.layer(Local, { isolate: true })("Identity.setFileUrl", (it) => {
+  it.effect("changes the file of the agent the same send registers", () =>
+    Effect.gen(function*() {
+      const { account, layer } = yield* withWallet({ atomic: true })
+      yield* holdNft(account.address)
+
+      yield* Write.send([
+        Identity.register({ nft, fileUrl }),
+        Identity.setFileUrl({ nft, fileUrl: "https://example.com/momo-2.json" })
+      ]).pipe(Effect.provide(layer))
+
+      // The same calls through the Promise API.
+      const awakened = yield* Awakened.Awakened.pipe(Effect.provide(layer))
+      const third = Identity.setFileUrl({ nft, fileUrl: "https://example.com/momo-3.json" })
+      const second = yield* Effect.promise(() => PromiseIdentity.get(awakened, { nft }))
+      yield* Effect.promise(() => PromiseWrite.send(awakened, third))
+      const last = yield* Effect.promise(() => PromiseIdentity.get(awakened, { nft }))
+
+      assert.strictEqual(second?.fileUrl, "https://example.com/momo-2.json")
+      assert.strictEqual(last?.fileUrl, "https://example.com/momo-3.json")
+    }))
+
+  it.effect("refuses an NFT without an agent, another NFT's agent, and a sender who does not hold it", () =>
+    Effect.gen(function*() {
+      const { layer } = yield* withWallet()
+      const change = (
+        options: { readonly nft: typeof nft | (typeof awakenedKitty & { chainId: 1 }); agentId?: bigint }
+      ) => code(Write.send(Identity.setFileUrl({ fileUrl, ...options })))
+
+      const codes = yield* Effect.all([
+        change({ nft }),
+        change({ nft, agentId: 57013n }),
+        change({ nft: { chainId: 1, ...awakenedKitty } })
+      ]).pipe(Effect.provide(layer))
+
+      assert.deepStrictEqual(codes, ["NOT_REGISTERED", "NOT_REGISTERED", "NOT_HOLDER"])
+    }))
+
+  it.effect("says so when somebody else took the expected agent ID, and changes nothing", () =>
+    Effect.gen(function*() {
+      const { layer } = yield* overtaken
+      const send = Write.send([Identity.register({ nft, fileUrl }), Identity.setFileUrl({ nft, fileUrl })])
+
+      const refused = yield* code(send).pipe(Effect.provide(layer))
+
+      assert.strictEqual(refused, "AGENT_ID_TAKEN")
+      assert.isNull(yield* Identity.get({ nft }).pipe(Effect.provide(layer)))
+    }))
+})

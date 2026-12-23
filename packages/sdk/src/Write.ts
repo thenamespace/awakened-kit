@@ -455,7 +455,9 @@ export const isVia: (u: unknown) => u is Write.Via<unknown> = route.isVia
  * @category sending
  * @since 0.1.0
  */
-export function send<const W extends Write.Any | Plan.Plan | readonly [Write.Any, ...ReadonlyArray<Write.Any>]>(
+export function send<
+  const W extends Write.Any | Plan.Plan | readonly [Write.Any, ...ReadonlyArray<Write.Any>] | ReadonlyArray<Write.Any>
+>(
   awakened: Awakened.Awakened,
   write: W,
   options?: send.Options
@@ -539,7 +541,9 @@ export declare namespace send {
  * @category sending
  * @since 0.1.0
  */
-export function prepare<const W extends Write.Any | readonly [Write.Any, ...ReadonlyArray<Write.Any>]>(
+export function prepare<
+  const W extends Write.Any | readonly [Write.Any, ...ReadonlyArray<Write.Any>] | ReadonlyArray<Write.Any>
+>(
   awakened: Awakened.Awakened,
   write: W,
   options?: prepare.Options
@@ -585,7 +589,7 @@ export declare namespace prepare {
  */
 export function simulate(
   awakened: Awakened.Awakened,
-  write: Write.Any | Plan.Plan | readonly [Write.Any, ...ReadonlyArray<Write.Any>],
+  write: Write.Any | Plan.Plan | readonly [Write.Any, ...ReadonlyArray<Write.Any>] | ReadonlyArray<Write.Any>,
   options?: prepare.Options
 ): Promise<Plan.Simulation> {
   return run(pipeline.simulate(awakened, write, options ?? {}), options)
@@ -600,7 +604,7 @@ export function simulate(
  */
 export function estimateGas(
   awakened: Awakened.Awakened,
-  write: Write.Any | Plan.Plan | readonly [Write.Any, ...ReadonlyArray<Write.Any>],
+  write: Write.Any | Plan.Plan | readonly [Write.Any, ...ReadonlyArray<Write.Any>] | ReadonlyArray<Write.Any>,
   options?: prepare.Options
 ): Promise<Plan.Estimate> {
   return run(pipeline.estimateGas(awakened, write, options ?? {}), options)

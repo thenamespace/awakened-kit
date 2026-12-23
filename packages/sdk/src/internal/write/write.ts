@@ -32,6 +32,11 @@ export interface PlanContext {
   readonly routed: boolean
   /** Reads on the client's main chain at its latest block. `on(reader, chainId)` reads another. */
   readonly reader: Reader
+  /**
+   * The plans of the writes before this one in the same send. The chain does not show what they do yet, such as an
+   * agent the first one registers and this one changes.
+   */
+  readonly earlier: ReadonlyArray<Plan.Plan>
 }
 
 /**

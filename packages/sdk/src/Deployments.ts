@@ -29,6 +29,12 @@ export interface Deployment {
   readonly name: string
   readonly chainId: number
   readonly contracts: Contracts
+  /**
+   * The block the adapter was deployed in, where a client without an indexer starts to read its events.
+   *
+   * @default 0
+   */
+  readonly startBlock?: bigint | undefined
 }
 
 /**
@@ -83,6 +89,7 @@ const shared = {
 export const ethereum = {
   name: "ethereum",
   chainId: 1,
+  startBlock: BigInt(24_821_152),
   contracts: {
     ...shared,
     adapter: "0xde152AfB7db5373F34876E1499fbD893A82dD336",
@@ -101,6 +108,7 @@ export const ethereum = {
 export const base = {
   name: "base",
   chainId: 8453,
+  startBlock: BigInt(44_347_671),
   contracts: {
     ...shared,
     adapter: "0x270d25D2c59A8bcA1B0f40ad95fF7806c0025c27",
@@ -118,6 +126,7 @@ export const base = {
 export const robinhood = {
   name: "robinhood",
   chainId: 4663,
+  startBlock: BigInt(75_785_682),
   contracts: {
     ...shared,
     adapter: "0x000000009d62675362a58911e3f32FEcf46F5E18",

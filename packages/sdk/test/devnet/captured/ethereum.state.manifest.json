@@ -17,14 +17,14 @@
     "timestamp": "1798043351",
     "baseFeePerGas": "0"
   },
-  "accounts": 24,
-  "sha256": "ebf01e8284b42b8e769f0b2e28fa5afcf65dbfafe1e66647de1a5c9cbec70cfe",
-  "bytes": 123251,
+  "accounts": 35,
+  "sha256": "8c3bebc6706a1f20eef2a386492b01c26c5f63ef0e5c9b85e7247c56838ac1d4",
+  "bytes": 248604,
   "modules": {
     "layer": {
       "format": 1,
-      "staticKey": "5a9113af5c81951c03b62ed36352047d9cc09006052cfbab0b5d377619046dc0",
-      "resolvedKey": "18e9f87b4f82c974da0bc78e3306a49481380298062fecd30ff246dae4ac3982",
+      "staticKey": "e8e787eda467bf462805ffdf58c25e607635544bbca7c67c48e288c5e65b6c97",
+      "resolvedKey": "1102b6c2c139794855f44aeb2b4eed8f2e3940658c751df8a1d1a57b7d2ba697",
       "module": "capture",
       "chain": "ethereum",
       "entry": {
@@ -38,15 +38,15 @@
               "$bigint": "1798043351"
             }
           },
-          "accounts": 9,
-          "slots": 21,
+          "accounts": 22,
+          "slots": 140,
           "gateways": [],
           "identityRegistry": {
             "$contract": {
               "address": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
               "label": "identityRegistry",
               "chainId": 1,
-              "abi": "70a7d705e2ed3d44be038c3483438d5681b6712dd6bcf2cf337c04860b7d664c",
+              "abi": "eec824b77f0d51bcbdd017a679ab8985fe643ed7a3ba19d2493ba0fe1a34b38e",
               "codeHash": "0xd0e45b1d89fa9b6cc7e97c1f155d64180e5c232aaccf9900ef9d4fd738c02b41"
             }
           },
@@ -55,7 +55,7 @@
               "address": "0xde152AfB7db5373F34876E1499fbD893A82dD336",
               "label": "adapter",
               "chainId": 1,
-              "abi": "70a7d705e2ed3d44be038c3483438d5681b6712dd6bcf2cf337c04860b7d664c",
+              "abi": "eec824b77f0d51bcbdd017a679ab8985fe643ed7a3ba19d2493ba0fe1a34b38e",
               "codeHash": "0xb9fcc9ff91e24503f26aa269e575332f04861c42647642a6e6a778e348f98915"
             }
           },
@@ -64,7 +64,7 @@
               "address": "0x000000006551c19487814612e58FE06813775758",
               "label": "accountRegistry",
               "chainId": 1,
-              "abi": "70a7d705e2ed3d44be038c3483438d5681b6712dd6bcf2cf337c04860b7d664c",
+              "abi": "eec824b77f0d51bcbdd017a679ab8985fe643ed7a3ba19d2493ba0fe1a34b38e",
               "codeHash": "0xda1d5b06e579f9e42e59b00fbc22939896ecb38dc8830d40de0a2508fecd6735"
             }
           },
@@ -73,13 +73,22 @@
               "address": "0x42618C83822951b16CFe5029206F68F4F22fA64d",
               "label": "accountImplementation",
               "chainId": 1,
-              "abi": "70a7d705e2ed3d44be038c3483438d5681b6712dd6bcf2cf337c04860b7d664c",
+              "abi": "eec824b77f0d51bcbdd017a679ab8985fe643ed7a3ba19d2493ba0fe1a34b38e",
               "codeHash": "0xe3735d526a0d43fdab3ccd6710d36cf88d7d8c72150ccf2d9b90d67979ff4eab"
+            }
+          },
+          "delegateRegistry": {
+            "$contract": {
+              "address": "0x00000000000000447e69651d841bD8D104Bed493",
+              "label": "delegateRegistry",
+              "chainId": 1,
+              "abi": "eec824b77f0d51bcbdd017a679ab8985fe643ed7a3ba19d2493ba0fe1a34b38e",
+              "codeHash": "0x9deccbdeb08111dbf1c31292cbd0be06a662688ddcca594f681a7de809b61ba9"
             }
           }
         },
         "abis": {
-          "70a7d705e2ed3d44be038c3483438d5681b6712dd6bcf2cf337c04860b7d664c": [
+          "eec824b77f0d51bcbdd017a679ab8985fe643ed7a3ba19d2493ba0fe1a34b38e": [
             {
               "name": "register",
               "type": "function",
@@ -110,6 +119,132 @@
               ]
             },
             {
+              "name": "counterfactualRegister",
+              "type": "function",
+              "stateMutability": "nonpayable",
+              "inputs": [
+                {
+                  "type": "uint8",
+                  "name": "standard"
+                },
+                {
+                  "type": "address",
+                  "name": "token"
+                },
+                {
+                  "type": "uint256",
+                  "name": "tokenId"
+                },
+                {
+                  "type": "string",
+                  "name": "agentURI"
+                }
+              ],
+              "outputs": [
+                {
+                  "type": "bytes32"
+                }
+              ]
+            },
+            {
+              "name": "setAgentURI",
+              "type": "function",
+              "stateMutability": "nonpayable",
+              "inputs": [
+                {
+                  "type": "uint256",
+                  "name": "agentId"
+                },
+                {
+                  "type": "string",
+                  "name": "newURI"
+                }
+              ],
+              "outputs": []
+            },
+            {
+              "name": "setMetadata",
+              "type": "function",
+              "stateMutability": "nonpayable",
+              "inputs": [
+                {
+                  "type": "uint256",
+                  "name": "agentId"
+                },
+                {
+                  "type": "string",
+                  "name": "metadataKey"
+                },
+                {
+                  "type": "bytes",
+                  "name": "metadataValue"
+                }
+              ],
+              "outputs": []
+            },
+            {
+              "name": "setMetadataBatch",
+              "type": "function",
+              "stateMutability": "nonpayable",
+              "inputs": [
+                {
+                  "type": "uint256",
+                  "name": "agentId"
+                },
+                {
+                  "type": "tuple[]",
+                  "name": "metadata",
+                  "components": [
+                    {
+                      "type": "string",
+                      "name": "metadataKey"
+                    },
+                    {
+                      "type": "bytes",
+                      "name": "metadataValue"
+                    }
+                  ]
+                }
+              ],
+              "outputs": []
+            },
+            {
+              "name": "setAgentWallet",
+              "type": "function",
+              "stateMutability": "nonpayable",
+              "inputs": [
+                {
+                  "type": "uint256",
+                  "name": "agentId"
+                },
+                {
+                  "type": "address",
+                  "name": "newWallet"
+                },
+                {
+                  "type": "uint256",
+                  "name": "deadline"
+                },
+                {
+                  "type": "bytes",
+                  "name": "signature"
+                }
+              ],
+              "outputs": []
+            },
+            {
+              "name": "unsetAgentWallet",
+              "type": "function",
+              "stateMutability": "nonpayable",
+              "inputs": [
+                {
+                  "type": "uint256",
+                  "name": "agentId"
+                }
+              ],
+              "outputs": []
+            },
+            {
               "name": "isController",
               "type": "function",
               "stateMutability": "view",
@@ -126,6 +261,88 @@
               "outputs": [
                 {
                   "type": "bool"
+                }
+              ]
+            },
+            {
+              "name": "bindingOf",
+              "type": "function",
+              "stateMutability": "view",
+              "inputs": [
+                {
+                  "type": "uint256",
+                  "name": "agentId"
+                }
+              ],
+              "outputs": [
+                {
+                  "type": "tuple",
+                  "components": [
+                    {
+                      "type": "uint8",
+                      "name": "standard"
+                    },
+                    {
+                      "type": "address",
+                      "name": "boundAddress"
+                    },
+                    {
+                      "type": "uint256",
+                      "name": "tokenId"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "bindingHashOf",
+              "type": "function",
+              "stateMutability": "view",
+              "inputs": [
+                {
+                  "type": "uint256",
+                  "name": "agentId"
+                }
+              ],
+              "outputs": [
+                {
+                  "type": "bytes32"
+                }
+              ]
+            },
+            {
+              "name": "getMetadata",
+              "type": "function",
+              "stateMutability": "view",
+              "inputs": [
+                {
+                  "type": "uint256",
+                  "name": "agentId"
+                },
+                {
+                  "type": "string",
+                  "name": "metadataKey"
+                }
+              ],
+              "outputs": [
+                {
+                  "type": "bytes"
+                }
+              ]
+            },
+            {
+              "name": "getAgentWallet",
+              "type": "function",
+              "stateMutability": "view",
+              "inputs": [
+                {
+                  "type": "uint256",
+                  "name": "agentId"
+                }
+              ],
+              "outputs": [
+                {
+                  "type": "address"
                 }
               ]
             },
@@ -221,6 +438,42 @@
               ]
             },
             {
+              "name": "balanceOf",
+              "type": "function",
+              "stateMutability": "view",
+              "inputs": [
+                {
+                  "type": "address",
+                  "name": "account"
+                },
+                {
+                  "type": "uint256",
+                  "name": "id"
+                }
+              ],
+              "outputs": [
+                {
+                  "type": "uint256"
+                }
+              ]
+            },
+            {
+              "name": "supportsInterface",
+              "type": "function",
+              "stateMutability": "view",
+              "inputs": [
+                {
+                  "type": "bytes4",
+                  "name": "interfaceId"
+                }
+              ],
+              "outputs": [
+                {
+                  "type": "bool"
+                }
+              ]
+            },
+            {
               "name": "tokenURI",
               "type": "function",
               "stateMutability": "view",
@@ -255,6 +508,114 @@
                 }
               ],
               "outputs": []
+            },
+            {
+              "name": "transfer",
+              "type": "function",
+              "stateMutability": "nonpayable",
+              "inputs": [
+                {
+                  "type": "address",
+                  "name": "to"
+                },
+                {
+                  "type": "uint256",
+                  "name": "tokenId"
+                }
+              ],
+              "outputs": []
+            },
+            {
+              "name": "safeTransferFrom",
+              "type": "function",
+              "stateMutability": "nonpayable",
+              "inputs": [
+                {
+                  "type": "address",
+                  "name": "from"
+                },
+                {
+                  "type": "address",
+                  "name": "to"
+                },
+                {
+                  "type": "uint256",
+                  "name": "id"
+                },
+                {
+                  "type": "uint256",
+                  "name": "amount"
+                },
+                {
+                  "type": "bytes",
+                  "name": "data"
+                }
+              ],
+              "outputs": []
+            },
+            {
+              "name": "delegateERC721",
+              "type": "function",
+              "stateMutability": "nonpayable",
+              "inputs": [
+                {
+                  "type": "address",
+                  "name": "to"
+                },
+                {
+                  "type": "address",
+                  "name": "contract_"
+                },
+                {
+                  "type": "uint256",
+                  "name": "tokenId"
+                },
+                {
+                  "type": "bytes32",
+                  "name": "rights"
+                },
+                {
+                  "type": "bool",
+                  "name": "enable"
+                }
+              ],
+              "outputs": [
+                {
+                  "type": "bytes32"
+                }
+              ]
+            },
+            {
+              "name": "checkDelegateForERC721",
+              "type": "function",
+              "stateMutability": "view",
+              "inputs": [
+                {
+                  "type": "address",
+                  "name": "to"
+                },
+                {
+                  "type": "address",
+                  "name": "from"
+                },
+                {
+                  "type": "address",
+                  "name": "contract_"
+                },
+                {
+                  "type": "uint256",
+                  "name": "tokenId"
+                },
+                {
+                  "type": "bytes32",
+                  "name": "rights"
+                }
+              ],
+              "outputs": [
+                {
+                  "type": "bool"
+                }
+              ]
             },
             {
               "name": "Transfer",

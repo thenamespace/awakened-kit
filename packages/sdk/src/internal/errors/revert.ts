@@ -39,6 +39,21 @@ const reverts = new WeakMap<AwakenedError.AwakenedError, Reverted>()
  */
 export const revertOf = (error: AwakenedError.AwakenedError): Reverted | undefined => reverts.get(error)
 
+/**
+ * Remembers `cause`'s revert for `error` too: a wallet says that a bundle failed, and only its calls run again say why.
+ *
+ * @internal
+ */
+export const withRevertOf = (
+  error: AwakenedError.AwakenedError,
+  cause: AwakenedError.AwakenedError | undefined
+): AwakenedError.AwakenedError => {
+  const revert = cause === undefined ? undefined : revertOf(cause)
+  if (revert !== undefined) reverts.set(error, revert)
+
+  return error
+}
+
 const decode = (revert: Revert): Revert => {
   if (revert.errorName !== undefined || revert.data === undefined) return revert
 

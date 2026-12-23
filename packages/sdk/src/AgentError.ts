@@ -6,11 +6,159 @@
  */
 import * as Data from "effect/Data"
 import * as Predicate from "effect/Predicate"
+import type { Address } from "viem"
 
 import type * as AwakenedError from "./AwakenedError.ts"
 import * as internal from "./internal/errors/awakenedError.ts"
 
 const TypeId = "~@awakened/sdk/AgentError" as const
+
+/**
+ * The NFT already has an agent, so registering it again would make a second one. Nothing was sent.
+ *
+ * **Details**
+ *
+ * Code `ALREADY_REGISTERED`. Retrying fails the same way. `agentId` is the NFT's agent, the newest when it has several.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class AlreadyRegistered
+  extends Data.TaggedError("AlreadyRegistered")<AwakenedError.ReasonFields & { readonly agentId: bigint }>
+{
+  readonly code = "ALREADY_REGISTERED"
+  readonly isRetryable: boolean = false
+  readonly hint: string = "Use the agent it has: `Identity.get` reads it."
+  override get message(): string {
+    return internal.withDetail(`The NFT already has an agent, ${this.agentId}`, this.detail)
+  }
+}
+
+/**
+ * The NFT has no agent, or the given agent is not the NFT's.
+ *
+ * **Details**
+ *
+ * Code `NOT_REGISTERED`. Retrying fails the same way.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class NotRegistered extends Data.TaggedError("NotRegistered")<
+  AwakenedError.ReasonFields & { readonly agentId?: bigint | undefined }
+> {
+  readonly code = "NOT_REGISTERED"
+  readonly isRetryable: boolean = false
+  readonly hint: string = "Give the NFT an agent with `Identity.register` first."
+  override get message(): string {
+    return internal.withDetail(
+      this.agentId === undefined ? "The NFT has no agent" : `The NFT has no agent ${this.agentId}`,
+      this.detail
+    )
+  }
+}
+
+/**
+ * Somebody else registered an agent first and got the ID this send counted on. Nothing changed for the writes that
+ * needed it.
+ *
+ * **Details**
+ *
+ * Code `AGENT_ID_TAKEN`. Retrying can succeed. A send that registers an agent and changes it too has to guess the
+ * agent's ID. In one atomic batch nothing landed, and the same send can be repeated. Without batches the agent may be
+ * registered by now, so send the other writes alone.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class AgentIdTaken extends Data.TaggedError("AgentIdTaken")<AwakenedError.ReasonFields> {
+  readonly code = "AGENT_ID_TAKEN"
+  readonly isRetryable: boolean = true
+  readonly hint: string = "Send again. If the agent was registered already, leave `Identity.register` out."
+  override get message(): string {
+    return internal.withDetail("Another agent was registered first and took the expected ID", this.detail)
+  }
+}
+
+/**
+ * The sender does not hold the NFT, and is no helper its holder allowed. Nothing was sent.
+ *
+ * **Details**
+ *
+ * Code `NOT_HOLDER`. Retrying fails the same way until the sender holds the NFT.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class NotHolder extends Data.TaggedError("NotHolder")<
+  AwakenedError.ReasonFields & {
+    readonly sender: Address
+    /** Who holds the NFT; `undefined` for a token with many holders. */
+    readonly holder?: Address | undefined
+  }
+> {
+  readonly code = "NOT_HOLDER"
+  readonly isRetryable: boolean = false
+  readonly hint: string = "Send from the account that holds the NFT, or from a helper it allowed."
+  override get message(): string {
+    return internal.withDetail(
+      this.holder === undefined
+        ? `${this.sender} does not hold the NFT`
+        : `${this.sender} does not hold the NFT; ${this.holder} does`,
+      this.detail
+    )
+  }
+}
+
+/**
+ * The contract is not an ERC-721, ERC-1155 or ERC-6909 token, so the NFT cannot have an agent. CryptoPunks are one
+ * example: a wrapped one works.
+ *
+ * **Details**
+ *
+ * Code `TOKEN_NOT_SUPPORTED`. Retrying fails the same way.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class TokenNotSupported
+  extends Data.TaggedError("TokenNotSupported")<AwakenedError.ReasonFields & { readonly address: Address }>
+{
+  readonly code = "TOKEN_NOT_SUPPORTED"
+  readonly isRetryable: boolean = false
+  readonly hint: string =
+    "Check the contract address and its chain. Pass `standard` for a token that does not say what it is."
+  override get message(): string {
+    return internal.withDetail(`${this.address} is not an ERC-721, ERC-1155 or ERC-6909 token`, this.detail)
+  }
+}
+
+/**
+ * The ERC-721 contract has no token with this ID: it was never minted, or was burned.
+ *
+ * **Details**
+ *
+ * Code `TOKEN_NOT_FOUND`. Retrying fails the same way.
+ *
+ * @stability unstable
+ * @category errors
+ * @since 0.1.0
+ */
+export class TokenNotFound
+  extends Data.TaggedError("TokenNotFound")<AwakenedError.ReasonFields & { readonly tokenId: bigint }>
+{
+  readonly code = "TOKEN_NOT_FOUND"
+  readonly isRetryable: boolean = false
+  readonly hint: string = "Check the token ID."
+  override get message(): string {
+    return internal.withDetail(`Nobody holds token ${this.tokenId}`, this.detail)
+  }
+}
 
 /**
  * The text is not an ERC-8004 agent file: it is not JSON, or a field has the wrong type.
@@ -41,7 +189,14 @@ export class FileInvalid extends Data.TaggedError("FileInvalid")<
  * @category models
  * @since 0.1.0
  */
-export type Reason = FileInvalid
+export type Reason =
+  | AlreadyRegistered
+  | NotRegistered
+  | AgentIdTaken
+  | NotHolder
+  | TokenNotSupported
+  | TokenNotFound
+  | FileInvalid
 
 /**
  * The call cannot be done for this agent or NFT. `isRetryable` says whether the same call can succeed later.

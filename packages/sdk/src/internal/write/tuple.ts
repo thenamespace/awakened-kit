@@ -35,8 +35,8 @@ export interface Prepared {
 }
 
 /**
- * Plans the input for `account`, through `via` when given. A tuple runs every planner in order with the same
- * context, then merges the plans (`Plan.merge`), and its value is the tuple of each write's value. A plan is taken as
+ * Plans the input for `account`, through `via` when given. A tuple runs every planner in order, each with the
+ * plans before it, then merges the plans (`Plan.merge`), and its value is the tuple of each write's value. A plan is taken as
  * it is.
  *
  * **Details**
@@ -71,7 +71,8 @@ export const planInput = Effect.fnUntraced(function*(
   const routedSender = (chainId: number) => Cache.get(senders, chainId)
 
   const context = { awakened, account, sender: routedSender, routed: route?.send !== undefined, reader }
-  const plans = yield* Effect.forEach(definitions, (definition) => definition.plan(context))
+  const plans: Array<Plan.Plan> = []
+  for (const definition of definitions) plans.push(yield* definition.plan({ ...context, earlier: [...plans] }))
   const [first, ...rest] = plans
   if (first === undefined) {
     return yield* new PlanError.PlanError({

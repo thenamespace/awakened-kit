@@ -1,6 +1,7 @@
 import * as Predicate from "effect/Predicate"
-import type { Address } from "viem"
+import { type Address, isAddress, zeroAddress } from "viem"
 
+import * as AgentError from "../../AgentError.ts"
 import type * as AwakenedError from "../../AwakenedError.ts"
 import * as WalletError from "../../WalletError.ts"
 
@@ -29,11 +30,20 @@ export type Mapper = (
 const wallet = (reason: WalletError.Reason) => (context: AwakenedError.Context) =>
   new WalletError.WalletError({ reason, ...context })
 
+const agent = (reason: AgentError.Reason) => (context: AwakenedError.Context) =>
+  new AgentError.AgentError({ reason, ...context })
+
 // Revert arguments are decoded against the error's signature, which the table's rows know and TypeScript can't.
 const bigintAt = (args: ReadonlyArray<unknown>, index: number): bigint | undefined => {
   const value = args[index]
 
   return Predicate.isBigInt(value) ? value : undefined
+}
+
+const addressAt = (args: ReadonlyArray<unknown>, index: number): Address | undefined => {
+  const value = args[index]
+
+  return Predicate.isString(value) && isAddress(value, { strict: false }) ? value : undefined
 }
 
 /**
@@ -42,6 +52,11 @@ const bigintAt = (args: ReadonlyArray<unknown>, index: number): bigint | undefin
  * @internal
  */
 export const revertMap: { readonly [errorName: string]: Mapper } = {
+  // The adapter checks the holder again in the transaction: the NFT was sold since the write was planned.
+  NotController: (args, where) =>
+    agent(new AgentError.NotHolder({ sender: addressAt(args, 0) ?? zeroAddress, cause: where.cause })),
+  UnknownAgent: (args, where) =>
+    agent(new AgentError.NotRegistered({ agentId: bigintAt(args, 0), cause: where.cause })),
   ERC20InsufficientBalance: (args, where) =>
     wallet(
       new WalletError.InsufficientTokenBalance({

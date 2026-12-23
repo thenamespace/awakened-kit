@@ -1,4 +1,4 @@
-import { type Awakened as PromiseAwakened, Plan } from "@awakened/sdk"
+import { type Awakened as PromiseAwakened, Deployments, Indexer, Plan } from "@awakened/sdk"
 import { Awakened, Write } from "@awakened/sdk/effect"
 import { Devnet } from "devnet/effect"
 import type { DevnetWalletOptions } from "devnet/viem"
@@ -7,7 +7,16 @@ import { Effect } from "effect"
 import { type Address, createWalletClient, custom, encodeFunctionData, erc20Abi, http } from "viem"
 import { privateKeyToAccount } from "viem/accounts"
 
-import { agentAbi, nft } from "../devnet/agentContracts.ts"
+import {
+  agentAbi,
+  awakenedKitty,
+  identityRegistryAbi,
+  kitty,
+  newestAgentId,
+  nft,
+  twiceRegisteredName,
+  wrappedName
+} from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
 
 /**
@@ -16,6 +25,27 @@ import { Local } from "../devnet/index.ts"
  * @internal
  */
 export const spender: Address = "0x00000000000000000000000000000000000000cc"
+
+interface Token {
+  readonly address: Address
+  readonly tokenId: bigint
+}
+
+const isSame = (a: Token, b: Token) => a.address === b.address && a.tokenId === b.tokenId
+
+/**
+ * An indexer that read Ethereum until the capture, and nothing the tests do after it.
+ *
+ * @internal
+ */
+export const indexer = Indexer.make({
+  id: "captured",
+  getAgents: ({ nft }) =>
+    Effect.succeed({
+      newestAgentId,
+      agentIds: isSame(nft, awakenedKitty) ? [57013n] : isSame(nft, twiceRegisteredName) ? [55641n, 55642n] : []
+    })
+})
 
 /**
  * The two chains, how a client reaches them, and the writes the tests send: `approve` sets an allowance they can read
@@ -40,7 +70,8 @@ export const local = Effect.gen(function*() {
       chain: ethereum.chain,
       transports: { [ethereum.chainId]: http(ethereum.rpcUrl), [base.chainId]: http(base.rpcUrl) },
       publicRpc: false,
-      pollingInterval: 50
+      pollingInterval: 50,
+      indexer
     } satisfies PromiseAwakened.Awakened.Options,
     approve: (amount: bigint, chainId: number = ethereum.chainId) =>
       Write.fromCalls({
@@ -69,13 +100,17 @@ export const local = Effect.gen(function*() {
 
 /**
  * A client on Ethereum that signs through a browser wallet of the test's account, with a plan storage of its own.
+ * `client` changes the client's options.
  *
  * @internal
  */
-export const withWallet = Effect.fnUntraced(function*(options?: DevnetWalletOptions) {
+export const withWallet = Effect.fnUntraced(function*(
+  options?: DevnetWalletOptions,
+  client?: Partial<PromiseAwakened.Awakened.Options>
+) {
   const setup = yield* local
   const wallet = setup.ethereum.wallet(setup.account, options)
-  const layer = Awakened.layer({ ...setup.options, wallet: wallet.client, storage: Plan.memoryStorage() })
+  const layer = Awakened.layer({ ...setup.options, wallet: wallet.client, storage: Plan.memoryStorage(), ...client })
 
   return { ...setup, wallet, layer }
 })
@@ -116,23 +151,73 @@ export const withReadyWallet = Effect.fnUntraced(function*(upgrade: "accept" | "
 export const sent = (requests: ReadonlyArray<string>) =>
   requests.filter((method) => method === "eth_sendTransaction" || method === "wallet_sendCalls")
 
+// How each captured collection moves a token.
+const transferOf = (token: Token, from: Address, to: Address) =>
+  token.address === wrappedName.address
+    ? encodeFunctionData({ abi: agentAbi, functionName: "safeTransferFrom", args: [from, to, token.tokenId, 1n, "0x"] })
+    : token.address === kitty.address
+    ? encodeFunctionData({ abi: agentAbi, functionName: "transfer", args: [to, token.tokenId] })
+    : encodeFunctionData({ abi: agentAbi, functionName: "transferFrom", args: [from, to, token.tokenId] })
+
 /**
- * Gives the captured NFT to `account`, from whoever held it on Ethereum.
+ * Gives a captured NFT to `account`, from whoever holds it.
  *
  * @internal
  */
-export const holdNft = Effect.fnUntraced(function*(account: Address) {
+export const holdNft = Effect.fnUntraced(function*(account: Address, token: Token = nft) {
   const ethereum = yield* Devnet.chain(Local, "ethereum")
   const holder = yield* ethereum.use((client) =>
-    client.readContract({ address: nft.address, abi: agentAbi, functionName: "ownerOf", args: [nft.tokenId] })
+    client.readContract({ address: token.address, abi: agentAbi, functionName: "ownerOf", args: [token.tokenId] })
   )
   yield* ethereum.setBalance({ address: holder, value: 10n ** 18n })
   yield* ethereum.use((client) => client.impersonateAccount({ address: holder }))
+  yield* ethereum.send({ account: holder, to: token.address, data: transferOf(token, holder, account) })
+})
+
+/**
+ * Registers an agent that belongs to no NFT, so the next agent's ID moves on by one.
+ *
+ * @internal
+ */
+export const registerElsewhere = Effect.gen(function*() {
+  const ethereum = yield* Devnet.chain(Local, "ethereum")
+  yield* ethereum.setBalance({ address: other.address, value: 10n ** 18n })
+  yield* ethereum.use((client) => client.impersonateAccount({ address: other.address }))
   yield* ethereum.send({
-    account: holder,
-    to: nft.address,
-    data: encodeFunctionData({ abi: agentAbi, functionName: "transferFrom", args: [holder, account, nft.tokenId] })
+    account: other.address,
+    to: Deployments.ethereum.contracts.identityRegistry,
+    data: encodeFunctionData({ abi: identityRegistryAbi, functionName: "register" })
   })
+})
+
+/**
+ * A wallet whose first approval comes too late: somebody else registers an agent while it is open. The test's account
+ * holds the NFT.
+ *
+ * @internal
+ */
+export const overtaken = Effect.gen(function*() {
+  const setup = yield* withWallet({ atomic: true })
+  yield* holdNft(setup.account.address)
+  const run = Effect.runPromiseWith(yield* Effect.context<Effect.Services<typeof registerElsewhere>>())
+  let late = true
+  const client = createWalletClient({
+    account: setup.account.address,
+    chain: setup.ethereum.chain,
+    transport: custom({
+      request: async (request: { readonly method: string; readonly params?: unknown }) => {
+        if (late && request.method === "wallet_sendCalls") {
+          late = false
+          await run(registerElsewhere)
+        }
+
+        return setup.wallet.provider.request(request as never)
+      }
+    })
+  })
+  const layer = Awakened.layer({ ...setup.options, wallet: client, storage: Plan.memoryStorage() })
+
+  return { ...setup, layer }
 })
 
 /**

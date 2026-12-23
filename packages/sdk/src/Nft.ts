@@ -26,6 +26,15 @@ export interface Nft {
   readonly tokenId: bigint
 }
 
+/**
+ * The token standard of an NFT's contract. An ERC-721 token has one holder; the others can have many.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type Standard = "erc721" | "erc1155" | "erc6909"
+
 const invalid = (field: keyof Nft, input: unknown) =>
   Result.fail(
     new InputError.InputError({ reason: new InputError.InvalidNft({ field, input }), operation: "Nft.make" })

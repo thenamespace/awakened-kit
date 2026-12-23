@@ -78,7 +78,7 @@ DevnetTest.layer(Local, { isolate: true })("Payments", (it) => {
       assert.deepStrictEqual(paid, [null, null, account.address, other.address, null])
     }))
 
-  it.effect("refuses an address that did not sign, before the wallet sends", () =>
+  it.effect("refuses an address that did not sign, before the wallet opens", () =>
     Effect.gen(function*() {
       const { account, layer, wallet } = yield* withWallet({ atomic: true })
       yield* holdNft(account.address)
@@ -92,7 +92,17 @@ DevnetTest.layer(Local, { isolate: true })("Payments", (it) => {
       ]).pipe(Effect.provide(layer))
 
       assert.deepStrictEqual(codes, ["SIGNATURE_REQUIRED", "SIGNATURE_REQUIRED", "INVALID_ARGUMENT"])
-      assert.deepStrictEqual(sent(wallet.requests), [])
+      assert.deepStrictEqual([signed(wallet.requests), sent(wallet.requests)], [[], []])
+    }))
+
+  it.effect("asks nobody to sign for an NFT they do not hold", () =>
+    Effect.gen(function*() {
+      const { layer, wallet } = yield* withWallet({ atomic: true })
+
+      const refused = yield* code(Write.send([register, Payments.set({ nft })])).pipe(Effect.provide(layer))
+
+      assert.strictEqual(refused, "NOT_HOLDER")
+      assert.deepStrictEqual(signed(wallet.requests), [])
     }))
 
   it.effect.each([

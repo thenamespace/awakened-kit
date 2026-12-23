@@ -177,9 +177,15 @@ DevnetTest.layer(Local, { isolate: true })("Identity.register", (it) => {
       const nfts = [ape.tokenId, ...moreTokenIds].map((tokenId) => ({ ...nft, tokenId }))
       yield* Effect.forEach(nfts, (nft) => holdNft(account.address, nft))
 
-      const { value } = yield* Write.send(nfts.map((nft) => Identity.register({ nft, fileUrl }))).pipe(
-        Effect.provide(layer)
-      )
+      const last = { ...nft, tokenId: 2226n }
+      const lastFileUrl = "https://example.com/last.json"
+
+      const { value: registered } = yield* Write.send([
+        ...nfts.map((nft) => Identity.register({ nft, fileUrl })),
+        Identity.setFileUrl({ nft: last, fileUrl: lastFileUrl })
+      ]).pipe(Effect.provide(layer))
+
+      const value = registered.slice(0, nfts.length) as ReadonlyArray<PromiseIdentity.Registered>
 
       const bindings = yield* ethereum.use((client) =>
         Promise.all(value.map(({ agentId }) =>
@@ -193,6 +199,17 @@ DevnetTest.layer(Local, { isolate: true })("Identity.register", (it) => {
         ),
         nfts.map((nft) => nft.tokenId)
       )
+      assert.strictEqual((yield* Identity.get({ nft: last }).pipe(Effect.provide(layer)))?.fileUrl, lastFileUrl)
+    }))
+
+  it.effect("returns the agent it got when somebody else registered first", () =>
+    Effect.gen(function*() {
+      const { account, layer } = yield* withWalletDuring("eth_sendTransaction", registerElsewhere)
+      yield* holdNft(account.address)
+
+      const { value } = yield* Write.send(Identity.register({ nft, fileUrl })).pipe(Effect.provide(layer))
+
+      assert.strictEqual(value.agentId, newestAgentId + 2n)
     }))
 })
 
@@ -207,11 +224,14 @@ DevnetTest.layer(Local, { isolate: true })("Identity.get", (it) => {
       assert.deepStrictEqual(identity?.otherAgentIds, [55641n])
     }))
 
-  it.effect("ignores an agent of another NFT the indexer names", () =>
+  it.effect.each([
+    { title: "another collection", token: ape },
+    { title: "the same collection", token: kitty }
+  ])("ignores an agent of an NFT of $title the indexer names", ({ token }) =>
     Effect.gen(function*() {
       const { layer } = yield* withWallet({}, { indexer: indexing([57013n]) })
 
-      assert.isNull(yield* Identity.get({ nft }).pipe(Effect.provide(layer)))
+      assert.isNull(yield* Identity.get({ nft: { chainId: 1, ...token } }).pipe(Effect.provide(layer)))
     }))
 })
 

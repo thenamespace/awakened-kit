@@ -81,7 +81,7 @@ export const parse = (input: unknown): Result.Result<AgentFile.AgentFile, AgentE
   if (Result.isFailure(json)) return invalid("it is not JSON", json.failure)
 
   const file = json.success
-  if (!Predicate.isObject(file) || Arr.isArray(file)) return invalid("it is not a JSON object")
+  if (!Predicate.isObject(file)) return invalid("it is not a JSON object")
 
   const checked = check(file)
 

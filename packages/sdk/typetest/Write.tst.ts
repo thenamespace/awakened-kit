@@ -1,5 +1,5 @@
-import type { Awakened, AwakenedError, ChainError, InputError, Plan, Write } from "@awakened/sdk"
-import { Write as PromiseWrite } from "@awakened/sdk"
+import type { Awakened, AwakenedError, ChainError, InputError, Nft, Plan, Write } from "@awakened/sdk"
+import { Identity, NftWallet, Payments, Write as PromiseWrite } from "@awakened/sdk"
 import { Write as EffectWrite } from "@awakened/sdk/effect"
 import type { Effect } from "effect"
 import { describe, expect, it } from "tstyche"
@@ -8,6 +8,7 @@ declare const register: Write.Write<bigint, InputError.InputError>
 declare const call: Write.Write<void, ChainError.ChainError>
 declare const plan: Plan.Plan
 declare const awakened: Awakened.Awakened
+declare const nft: Nft.Nft
 declare const route: Write.Write.Via<InputError.InputError>
 
 describe("Write.Success", () => {
@@ -38,6 +39,18 @@ describe("Write.send", () => {
 
   it("returns a tuple of values for a tuple of writes in the Promise API", () => {
     expect(PromiseWrite.send(awakened, [register, call])).type.toBe<Promise<Write.Write.Result<[bigint, void]>>>()
+  })
+
+  it("returns what each step of awakening an NFT gives, in order", () => {
+    const writes = [
+      Identity.register({ nft, fileUrl: "" }),
+      NftWallet.create({ nft }),
+      Payments.clear({ nft })
+    ] as const
+
+    expect(PromiseWrite.send(awakened, writes)).type.toBe<
+      Promise<Write.Write.Result<[Identity.Registered, NftWallet.Created, void]>>
+    >()
   })
 
   it("returns one value per write for a list of any length", () => {

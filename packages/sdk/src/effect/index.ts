@@ -18,6 +18,18 @@ export * as AdapterScan from "./AdapterScan.ts"
  * @stability unstable
  * @since 0.1.0
  */
+export * as AgentError from "./AgentError.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
+export * as AgentFile from "./AgentFile.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
 export * as Awakened from "./Awakened.ts"
 
 /**

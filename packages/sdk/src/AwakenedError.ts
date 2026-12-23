@@ -13,6 +13,7 @@
  */
 import type { Address } from "viem"
 
+import type { AgentError } from "./AgentError.ts"
 import type { ChainError } from "./ChainError.ts"
 import type { ConfigError } from "./ConfigError.ts"
 import type { IndexerError } from "./IndexerError.ts"
@@ -48,6 +49,7 @@ export const TypeId: "~@awakened/sdk/AwakenedError" = internal.TypeId
  * @since 0.1.0
  */
 export type AwakenedError =
+  | AgentError
   | ChainError
   | ConfigError
   | IndexerError

@@ -46,6 +46,16 @@ DevnetTest.layer(Local, { isolate: true })("NftWallet.via", (it) => {
       assert.strictEqual(sent(wallet.requests).length, 2)
     }))
 
+  it.effect("sends what the same wallet sends, once", () =>
+    Effect.gen(function*() {
+      const { address, ethereum, layer } = yield* withHat()
+      yield* ethereum.setBalance({ address, value: 7n })
+
+      yield* Write.send(NftWallet.send({ nft, to: spender, value: 5n }), { via }).pipe(Effect.provide(layer))
+
+      assert.strictEqual(yield* ethereum.use((client) => client.getBalance({ address })), 2n)
+    }))
+
   it.effect("prepares a plan that creates the wallet first, and that anything can send later", () =>
     Effect.gen(function*() {
       const { address, allowance, approve, layer, wallet } = yield* withHat({ atomic: true })

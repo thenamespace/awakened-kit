@@ -477,6 +477,7 @@ export declare namespace via {
  *   one transaction with any wallet, except steps that wait.
  * - The holder sends it and pays the gas, and the rules of `NftWallet.send` apply: who may use it, a wallet that is
  *   created first, a locked wallet, and an NFT into its own wallet.
+ * - `NftWallet.send` and the transfers of the same wallet go through it too, as one execution.
  * - It fails with `PlanError` (`PlanChainMismatch`) for a write on another chain than the NFT's.
  *
  * **Example** (Awakening an NFT that is in the wallet of another)
@@ -899,7 +900,8 @@ export declare namespace lock {
  *
  * - It calls `lock` on Tokenbound's ERC-6551 account. A wallet nobody created yet is created first.
  * - It stops every send from the wallet, new permissions, and another lock.
- * - Only the holder can do it, not an account they allowed. It fails with `AgentError` (`NotHolder`) for others, with
+ * - Only the holder can do it, in a transaction of their own: not an account they allowed, and not through
+ *   `NftWallet.via` or `NftWallet.sponsoredVia`. It fails with `AgentError` (`NotHolder`) for others, with
  *   `NftWalletError` (`NftWalletLocked`) for a wallet that is locked, and with `InputError` (`InvalidArgument`) for more than
  *   365 days.
  *

@@ -265,6 +265,8 @@ has. Tell the holder that they sign for the NFT's wallet, because their own wall
 `NftWallet.sponsoredVia` sends any write from the NFT's wallet while your app pays. The holder signs, and needs no ETH:
 
 ```ts
+import { stringify } from "viem"
+
 const via = NftWallet.sponsoredVia({
   nft,
   relay: async (operation) => {
@@ -274,7 +276,7 @@ const via = NftWallet.sponsoredVia({
     return hash
   }
 })
-await Write.send(awakened, write, { via })
+await Write.send(awakened, NftWallet.transferToken({ nft, token: usdc, to: friend, amount: 5_000_000n }), { via })
 ```
 
 Your server sends `operation` to `handleOps` on `Deployments.ethereum.contracts.entryPoint`, with viem's `entryPoint06Abi`.

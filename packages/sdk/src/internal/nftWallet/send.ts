@@ -12,6 +12,7 @@ import { type NftContext, nftContext } from "../nft/reader.ts"
 import { standardOf } from "../nft/token.ts"
 import { make as makePlan } from "../plan/plan.ts"
 import { make as makeWrite } from "../write/write.ts"
+import { walletAddress } from "./address.ts"
 import { requireWallet } from "./control.ts"
 import { refuseCycle } from "./cycle.ts"
 import { executeCalls, explainExecution } from "./execute.ts"
@@ -48,8 +49,12 @@ const writeOf = (
     plan: Effect.fnUntraced(function*({ account, awakened, earlier, sender }) {
       const context = yield* nftContext(awakened, options.nft, { operation, account })
       const { nft } = context
-      const wallet = yield* requireWallet(context, options, { earlier, sender: yield* sender(nft.chainId) })
-      const calls = yield* definition.calls(context, wallet.address)
+      const from = yield* sender(nft.chainId)
+      const address = yield* walletAddress(context, options)
+      // Through a route such as `NftWallet.via` the wallet itself is the sender. The route checks and executes the calls then.
+      const isSender = from !== undefined && isAddressEqual(from, address)
+      const { setup } = isSender ? { setup: [] } : yield* requireWallet(context, options, { earlier, sender: from })
+      const calls = yield* definition.calls(context, address)
       yield* refuseCycle(context, calls)
 
       return makePlan({
@@ -59,7 +64,7 @@ const writeOf = (
         steps: [{
           id: "sendFromWallet",
           description: `${description} from the wallet of ${nft.address} #${nft.tokenId}`,
-          calls: [...wallet.setup, ...executeCalls(context, options, wallet.address, calls)]
+          calls: isSender ? calls : [...setup, ...executeCalls(context, options, address, calls)]
         }]
       })
     }),

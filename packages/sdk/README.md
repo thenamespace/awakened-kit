@@ -189,9 +189,24 @@ const warnings = verification?.checks.filter(({ outcome }) => outcome === "warni
   `"wallet.access"` warns that somebody next to the holder can empty the NFT's wallet.
 - If your app shows a name from its issuer, pass it as `name`. If somebody gave you an agent ID, pass it as `agentId`.
 
-## Review agents
+## Rate agents
 
-Anybody can star, rate and comment on an agent. Adapterscan shows these reviews:
+Four modules say what others think of an agent. They do not know each other:
+
+| Module       | Who writes                     | What it is about | Needs                 |
+| ------------ | ------------------------------ | ---------------- | --------------------- |
+| `Reviews`    | Anybody. Adapterscan shows it  | The NFT          | Nothing               |
+| `Reputation` | Anybody. ERC-8004 apps read it | One agent ID     | An agent              |
+| `Validation` | A validator somebody asked     | One agent ID     | A registry you trust  |
+| `Risk`       | A provider                     | One agent ID     | A provider's contract |
+
+**None of them proves that an agent is good.** Anybody can write from many accounts, and the SDK cannot see who is behind them.
+It only leaves out the accounts that belong to the agent itself. So show how many ratings there are next to the average, and count
+only accounts you trust when money depends on it.
+
+### Reviews
+
+Anybody can star, rate and comment on an agent:
 
 ```ts
 import { Reviews, Write } from "@awakened-fun/sdk"
@@ -206,7 +221,6 @@ const { reviews } = await Reviews.list(awakened, { nft })
 
 - `Reviews.rateTransaction` rates one job or payment, and names its transaction.
 - An author has one star and one rating, and the newest counts. `Reviews.unstar` and `Reviews.revoke` take them back.
-- **A rating says what somebody wrote, not that it is true.** One person can write from many accounts.
 - The holder and the NFT's wallet cannot rate their own agent through the SDK. They can on the contract, so a summary leaves
   out the ratings of the holder, of past holders from when they held the NFT, of its wallet and of its payment address.
   `leftOut` says how many. Adapterscan counts them, so its numbers can be higher.

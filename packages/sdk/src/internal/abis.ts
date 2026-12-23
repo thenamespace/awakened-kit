@@ -45,6 +45,15 @@ export const reputationAbi = parseAbi([
 ])
 
 /** @internal */
+export const validationAbi = parseAbi([
+  "function getIdentityRegistry() view returns (address)",
+  "function getAgentValidations(uint256 agentId) view returns (bytes32[])",
+  "function getValidationStatus(bytes32 requestHash) view returns (address validatorAddress, uint256 agentId, uint8 response, bytes32 responseHash, string tag, uint256 lastUpdate)",
+  "function getSummary(uint256 agentId, address[] validatorAddresses, string tag) view returns (uint64 count, uint8 averageResponse)",
+  "function validationResponse(bytes32 requestHash, uint8 response, string responseURI, bytes32 responseHash, string tag)"
+])
+
+/** @internal */
 export const identityRegistryAbi = parseAbi(["function register() returns (uint256 agentId)"])
 
 /** @internal */

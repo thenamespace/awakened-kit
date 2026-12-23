@@ -234,6 +234,25 @@ const { feedback } = await Reputation.list(awakened, { nft, authors: partners })
 - A summary leaves out the same accounts as `Reviews` does. To find past holders it asks the RPC about old blocks, for 20
   feedbacks at most. When it cannot know, `isComplete` is `false`.
 
+### Checks by a validator
+
+ERC-8004 also has a registry where a validator scores an agent's work, such as by running it again. `Validation` reads one, and
+lets a validator answer:
+
+```ts
+import { Validation, Write } from "@awakened-fun/sdk"
+
+const validations = await Validation.list(awakened, { nft, registry })
+const { average, count } = await Validation.getSummary(awakened, { nft, registry, validators: trusted })
+
+await Write.send(validator, Validation.respond({ registry, requestHash, score: 100, tag: "re-executed" }))
+```
+
+- You pass `registry`, because the standard has no official one yet. The SDK refuses a registry for agents of another identity
+  registry: the same ID is another agent there. The one on Ethereum is set up for the testnets, and is refused.
+- **The holder of an NFT cannot ask for a validation**, so there is no function for it. The registry takes a request from the owner
+  of the agent ID only, and that is the ERC-8217 adapter, which cannot ask.
+
 ## Follow agents
 
 `Event.watch` calls you with what happens to an NFT's agent, to a collection's agents, or to every agent on a chain.
@@ -516,6 +535,8 @@ The SDK names what you do, and the standards name how. To find the function for 
 | `Reviews.list`, `getSummary`                                   | None, the adapter's own      | the `Attested` and `AttestationRevoked` events of the adapter, and `ownerOf` or `balanceOf` on the NFT |
 | `Reputation.give`, `revoke`, `respond`                         | ERC-8004                     | `giveFeedback`, `revokeFeedback`, `appendResponse` on the reputation registry                          |
 | `Reputation.list`, `getSummary`                                | ERC-8004                     | `getClients`, `readAllFeedback` on the reputation registry, and `ownerOf` or `balanceOf` on the NFT    |
+| `Validation.list`, `get`, `getSummary`                         | ERC-8004                     | `getAgentValidations`, `getValidationStatus`, `getSummary` on a validation registry                    |
+| `Validation.respond`                                           | ERC-8004                     | `validationResponse` on a validation registry                                                          |
 | `NftWallet.create`, `getAddress`                               | ERC-6551                     | `createAccount`, `account` on the registry                                                             |
 | `NftWallet.isCreated`                                          | ERC-6551                     | `token` on the account                                                                                 |
 | `NftWallet.send`, `via`                                        | ERC-6551                     | `execute` on the account, `executeBatch` for several calls                                             |

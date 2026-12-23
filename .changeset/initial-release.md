@@ -17,6 +17,7 @@ Initial release.
 - `Agent.verify` checks that an agent's ID, file, wallet, name and payment address belong together.
 - `Reviews` stars, rates and comments on agents, and counts the reviews without those of the agent's own holder.
 - `Reputation` gives and reads feedback in ERC-8004's registry, the same way.
+- `Validation` reads the checks of an agent in an ERC-8004 validation registry, and answers one as its validator.
 - `Agent.find` and `Agent.findAll` search agents by holder, collection, words or ID. `AdapterScan` is the ready indexer,
   and `Indexer` makes one of your own.
 - `Event.get` and `Event.watch` report what happens to agents: a registration, a new file, payment address, value or

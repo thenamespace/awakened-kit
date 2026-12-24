@@ -28,8 +28,8 @@ import type * as Write from "./Write.ts"
  * @category models
  * @since 0.1.0
  */
-export interface Allowed {
-  readonly addresses: ReadonlyArray<Address>
+export interface Listed {
+  readonly items: ReadonlyArray<Address>
   /** `false` when the RPC does not serve the whole history: who is listed has access, and there can be more. */
   readonly isComplete: boolean
 }
@@ -189,14 +189,14 @@ export const isAllowed = (awakened: Awakened.Awakened, options: isAllowed.Option
   run(internal.isAllowed(awakened, options), options)
 
 /**
- * Types of `NftWalletAccess.getAll`.
+ * Types of `NftWalletAccess.list`.
  *
  * @stability unstable
  * @since 0.1.0
  */
-export declare namespace getAll {
+export declare namespace list {
   /**
-   * What `NftWalletAccess.getAll` reads.
+   * What `NftWalletAccess.list` reads.
    *
    * @stability unstable
    * @category models
@@ -212,7 +212,7 @@ export declare namespace getAll {
   }
 
   /**
-   * Options for `NftWalletAccess.getAll`.
+   * Options for `NftWalletAccess.list`.
    *
    * @stability unstable
    * @category models
@@ -238,12 +238,12 @@ export declare namespace getAll {
  * ```ts
  * import * as NftWalletAccess from "@awakened-fun/sdk/NftWalletAccess"
  *
- * const { addresses, isComplete } = await NftWalletAccess.getAll(awakened, { nft })
+ * const { items, isComplete } = await NftWalletAccess.list(awakened, { nft })
  * ```
  *
  * @stability unstable
  * @category reading
  * @since 0.1.0
  */
-export const getAll = (awakened: Awakened.Awakened, options: getAll.Options): Promise<Allowed> =>
-  run(internal.getAll(awakened, options), options)
+export const list = (awakened: Awakened.Awakened, options: list.Options): Promise<Listed> =>
+  run(internal.list(awakened, options), options)

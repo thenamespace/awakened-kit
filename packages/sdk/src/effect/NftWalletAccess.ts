@@ -14,13 +14,13 @@ import type * as Write from "../Write.ts"
 import { Awakened } from "./Awakened.ts"
 
 /**
- * Who may use the wallet; see `NftWalletAccess.Allowed` in the Promise API.
+ * Who may use the wallet; see `NftWalletAccess.Listed` in the Promise API.
  *
  * @stability unstable
  * @category models
  * @since 0.1.0
  */
-export type Allowed = Root.Allowed
+export type Listed = Root.Listed
 
 /**
  * Lets an address do **everything** with the NFT's wallet; see `NftWalletAccess.allow` in the Promise API.
@@ -53,13 +53,13 @@ export const isAllowed = (
   Effect.flatMap(Awakened, (awakened) => internal.isAllowed(awakened, options))
 
 /**
- * Lists the addresses that have access to the NFT's wallet now; see `NftWalletAccess.getAll` in the Promise API.
+ * Lists the addresses that have access to the NFT's wallet now; see `NftWalletAccess.list` in the Promise API.
  *
  * @stability unstable
  * @category reading
  * @since 0.1.0
  */
-export const getAll = (
-  options: Root.getAll.Parameters
-): Effect.Effect<Root.Allowed, NftWallet.ErrorType, Awakened> =>
-  Effect.flatMap(Awakened, (awakened) => internal.getAll(awakened, options))
+export const list = (
+  options: Root.list.Parameters
+): Effect.Effect<Root.Listed, NftWallet.ErrorType, Awakened> =>
+  Effect.flatMap(Awakened, (awakened) => internal.list(awakened, options))

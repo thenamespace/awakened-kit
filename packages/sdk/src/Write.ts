@@ -616,6 +616,15 @@ export declare namespace prepare {
  * Steps after a wait are simulated in later blocks, timed after the wait, when the node supports it; otherwise only
  * the steps before the first wait. A failing step's error is explained as a send's would be.
  *
+ * **Example** (Asking whether a write would work)
+ *
+ * ```ts
+ * import { NftWallet, Write } from "@awakened-fun/sdk"
+ *
+ * const { ok, steps } = await Write.simulate(awakened, NftWallet.lock({ nft, days: 7 }))
+ * if (!ok) console.log(steps.find((step) => !step.ok)?.error?.shortMessage)
+ * ```
+ *
  * @stability stable
  * @category sending
  * @since 0.1.0
@@ -630,6 +639,16 @@ export function simulate(
 
 /**
  * The gas and value sending a write or a plan takes, with the headroom each call is sent with.
+ *
+ * **Example** (Showing what a write costs)
+ *
+ * ```ts
+ * import { Awakened, NftWallet, Write } from "@awakened-fun/sdk"
+ * import { getGasPrice } from "viem/actions"
+ *
+ * const { gas } = await Write.estimateGas(awakened, NftWallet.create({ nft }))
+ * const cost = gas * await getGasPrice(Awakened.viemClient(awakened))
+ * ```
  *
  * @stability stable
  * @category sending
@@ -668,6 +687,16 @@ export function estimateGas(
  * - Processes that share a storage of your own do not see each other. Let only one of them resume a plan.
  * - A plan a route sent resumes only with the same route: without `via` it fails with `PlanError`
  *   `PlanRouteRequired`.
+ *
+ * **Example** (Finishing what a closed page left)
+ *
+ * ```ts
+ * import { Write } from "@awakened-fun/sdk"
+ *
+ * for (const { plan } of await Write.listProgress(awakened, { status: "pending" })) {
+ *   await Write.resume(awakened, { id: plan.id })
+ * }
+ * ```
  *
  * @stability stable
  * @category sending
@@ -712,6 +741,14 @@ export declare namespace resume {
  * **Gotchas**
  *
  * - Rejects with `PlanError` `PlanNotFound` when the client's storage has no plan with the id, or the storage fails.
+ *
+ * **Example** (Asking how far a send came)
+ *
+ * ```ts
+ * import { Write } from "@awakened-fun/sdk"
+ *
+ * const { status, submitted } = await Write.getProgress(awakened, { id: plan.id })
+ * ```
  *
  * @stability stable
  * @category progress
@@ -806,6 +843,15 @@ export declare namespace listProgress {
  * - Rejects with `InputError` `InvalidArgument` for a hash that is not 32 bytes, a step the plan does not have, a
  *   transaction that does not make the step's calls, or one whose call comes after another that is not recorded.
  * - Rejects with `PlanError` `PlanNotFound` when the client's storage has no plan with the id, or the storage fails.
+ *
+ * **Example** (Recording a transaction the wallet did not report)
+ *
+ * ```ts
+ * import { Write } from "@awakened-fun/sdk"
+ *
+ * await Write.reconcile(awakened, { id: plan.id, step: plan.steps[0].id, hash })
+ * await Write.resume(awakened, { id: plan.id })
+ * ```
  *
  * @stability stable
  * @category progress

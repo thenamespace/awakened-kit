@@ -21,14 +21,14 @@ const claimedEvent = parseAbi([
 const code = <A, R>(effect: Effect.Effect<A, AwakenedError.AwakenedError, R>) =>
   Effect.map(Effect.flip(effect), (error) => error.code)
 
-DevnetTest.layer(Local, { isolate: true })("Claim.make", (it) => {
+DevnetTest.layer(Local, { isolate: true })("Claim.create", (it) => {
   it.effect("claims the identity a later registration gets, and registers nothing", () =>
     Effect.gen(function*() {
       const { account, layer } = yield* withWallet()
       yield* holdNft(account.address)
 
       const { claim, identity, registered } = yield* Effect.gen(function*() {
-        const claim = yield* Write.send(Claim.make({ nft, fileUrl }))
+        const claim = yield* Write.send(Claim.create({ nft, fileUrl }))
         const identity = yield* Identity.get({ nft })
         const registered = yield* Write.send(Identity.register({ nft, fileUrl }))
 
@@ -48,7 +48,7 @@ DevnetTest.layer(Local, { isolate: true })("Claim.make", (it) => {
       const { layer, wallet } = yield* withWallet()
 
       assert.strictEqual(
-        yield* code(Write.send(Claim.make({ nft, fileUrl }))).pipe(Effect.provide(layer)),
+        yield* code(Write.send(Claim.create({ nft, fileUrl }))).pipe(Effect.provide(layer)),
         "NOT_HOLDER"
       )
       assert.deepStrictEqual(sent(wallet.requests), [])

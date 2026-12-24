@@ -126,11 +126,11 @@ export const readAllowed = Effect.fnUntraced(function*(
   wallet: Address,
   fromBlock: bigint,
   maxRequests?: number
-): Effect.fn.Return<NftWalletAccess.Allowed, AgentError.AgentError | ReadError> {
+): Effect.fn.Return<NftWalletAccess.Listed, AgentError.AgentError | ReadError> {
   const [holder, isCreated] = yield* Effect.all([readHolder(context), isWalletCreated(context, wallet)], {
     concurrency: "unbounded"
   })
-  if (holder === null || !isCreated) return { addresses: [], isComplete: true }
+  if (holder === null || !isCreated) return { items: [], isComplete: true }
 
   const { isComplete, logs } = yield* readHistory(
     context.reader,
@@ -141,20 +141,20 @@ export const readAllowed = Effect.fnUntraced(function*(
   const updates = parseEventLogs({ abi: accountAbi, eventName: "PermissionUpdated", logs: [...logs] })
   const callers = new Set(Arr.map(updates, ({ args }) => args.caller))
   // What another holder allowed does not count, and what was taken back neither.
-  const addresses = yield* Effect.filter(callers, (address) => readAccess(context, wallet, { address, holder }), {
+  const items = yield* Effect.filter(callers, (address) => readAccess(context, wallet, { address, holder }), {
     concurrency: "unbounded"
   })
 
-  return { addresses, isComplete }
+  return { items, isComplete }
 })
 
 /** @internal */
-export const getAll = Effect.fn("NftWalletAccess.getAll")(function*(
+export const list = Effect.fn("NftWalletAccess.list")(function*(
   awakened: Awakened.Awakened,
-  options: NftWalletAccess.getAll.Parameters
-): Effect.fn.Return<NftWalletAccess.Allowed, NftWallet.ErrorType> {
+  options: NftWalletAccess.list.Parameters
+): Effect.fn.Return<NftWalletAccess.Listed, NftWallet.ErrorType> {
   const { fromBlock = BigInt(0) } = options
-  const context = yield* contextOf(awakened, options, "NftWalletAccess.getAll")
+  const context = yield* contextOf(awakened, options, "NftWalletAccess.list")
   yield* requireBlock(fromBlock, context.reader.context)
 
   return yield* readAllowed(context, walletAddress(context, options), fromBlock)

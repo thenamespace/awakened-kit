@@ -12,13 +12,13 @@ import { readToken, standardIds } from "../nft/token.ts"
 import { make as makePlan } from "../plan/plan.ts"
 import { make as makeWrite } from "../write/write.ts"
 
-const operation = "Claim.make"
+const operation = "Claim.create"
 
 const claims = new WeakMap<Plan.Plan, Hex>()
 
 /** @internal */
-export const make = (options: Claim.make.Options): Write.Write<Claim.Claimed, Claim.make.ErrorType> =>
-  makeWrite<Claim.Claimed, Claim.make.ErrorType>({
+export const create = (options: Claim.create.Options): Write.Write<Claim.Claimed, Claim.create.ErrorType> =>
+  makeWrite<Claim.Claimed, Claim.create.ErrorType>({
     operation,
     options,
     plan: Effect.fnUntraced(function*({ account, awakened }) {
@@ -50,7 +50,7 @@ export const make = (options: Claim.make.Options): Write.Write<Claim.Claimed, Cl
     }),
     value: (plan) => {
       const ubid = claims.get(plan)
-      if (ubid === undefined) throw new Error("@awakened-fun/sdk: the plan was not made by Claim.make")
+      if (ubid === undefined) throw new Error("@awakened-fun/sdk: the plan was not made by Claim.create")
 
       return { ubid }
     }

@@ -57,10 +57,10 @@ export const accessCheck = (
       if (wallet === null) return manyHolders
       if (!(yield* isWalletCreated(context, wallet))) return skipped("The NFT's wallet is not created yet.")
 
-      const { addresses, isComplete } = yield* readAllowed(context, wallet, BigInt(0), maxLogRequests).pipe(
+      const { items: addresses, isComplete } = yield* readAllowed(context, wallet, BigInt(0), maxLogRequests).pipe(
         Effect.timeoutOrElse({
           duration: maxLogDuration,
-          orElse: () => Effect.succeed({ addresses: [], isComplete: false })
+          orElse: () => Effect.succeed({ items: [], isComplete: false })
         })
       )
       if (addresses.length > 0) {

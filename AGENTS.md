@@ -31,29 +31,30 @@ Dependencies point inward: apps depend on packages, packages never depend on app
 
 ## Commands
 
-| Command               | What it does                                                            |
-| --------------------- | ----------------------------------------------------------------------- |
-| `pnpm check`          | Everything CI runs but the chain tests. Run it before every push.       |
-| `pnpm typecheck`      | Type-check everything with tsrs (TypeScript 7 + Effect diagnostics)     |
-| `pnpm lint`           | oxlint with Effect's rules (`lint:fix` applies fixes)                   |
-| `pnpm format`         | Format with dprint (`format:check` only checks)                         |
-| `pnpm test`           | Run the unit and script tests once (`test:watch` for watch mode)        |
-| `pnpm test:chain`     | Run the chain tests: real contracts on local anvil chains (`devnet`)    |
-| `pnpm test:live`      | Read real agents on the four chains. Sends nothing; not part of CI      |
-| `pnpm build`          | `tsc -b`, then each package's build                                     |
-| `pnpm circular`       | Fail on import cycles between modules                                   |
-| `pnpm test:types`     | Type tests (`packages/*/typetest/*.tst.ts`) with tstyche                |
-| `pnpm test:docs`      | Run the `ts import.meta.vitest` examples in TSDoc                       |
-| `pnpm docs:check`     | Check TSDoc against the documentation rules                             |
-| `pnpm codegen`        | Regenerate the barrels, `exports` maps and version modules              |
-| `pnpm ai-docs`        | Regenerate the `LLMS.md` files of `ai-docs/` (`pnpm check` checks them) |
-| `pnpm api-parity`     | Check that each module's Promise and Effect files export the same names |
-| `pnpm bundle-size`    | Check the built bundles against `packages/sdk/bundle/budgets.json`      |
-| `pnpm devnet:capture` | Capture the contracts the chain tests use from Ethereum again           |
-| `pnpm check:dist`     | Type-check the built declarations like a consumer                       |
-| `pnpm pack:check`     | Pack each package and check it with publint and attw                    |
-| `pnpm network-watch`  | Check the SDK's contracts on the real chains. Weekly in CI              |
-| `pnpm changeset`      | Record a change to a published package                                  |
+| Command               | What it does                                                                       |
+| --------------------- | ---------------------------------------------------------------------------------- |
+| `pnpm check`          | Everything CI runs but the chain tests. Run it before every push.                  |
+| `pnpm typecheck`      | Type-check everything with tsrs (TypeScript 7 + Effect diagnostics)                |
+| `pnpm lint`           | oxlint with Effect's rules (`lint:fix` applies fixes)                              |
+| `pnpm format`         | Format with dprint (`format:check` only checks)                                    |
+| `pnpm test`           | Run the unit and script tests once (`test:watch` for watch mode)                   |
+| `pnpm test:chain`     | Run the chain tests: real contracts on local anvil chains (`devnet`)               |
+| `pnpm test:live`      | Read real agents on the four chains. Sends nothing; not part of CI                 |
+| `pnpm build`          | `tsc -b`, then each package's build                                                |
+| `pnpm circular`       | Fail on import cycles between modules                                              |
+| `pnpm test:types`     | Type tests (`packages/*/typetest/*.tst.ts`) with tstyche                           |
+| `pnpm test:docs`      | Run the `ts import.meta.vitest` examples in TSDoc                                  |
+| `pnpm docs:check`     | Check TSDoc against the documentation rules                                        |
+| `pnpm codegen`        | Regenerate the barrels, `exports` maps and version modules                         |
+| `pnpm ai-docs`        | Regenerate the `LLMS.md` files of `ai-docs/` (`pnpm check` checks them)            |
+| `pnpm api-parity`     | Check that each module's Promise and Effect files export the same names            |
+| `pnpm api-snapshot`   | Write the public types to `packages/sdk/api-snapshot.txt` (`pnpm check` checks it) |
+| `pnpm bundle-size`    | Check the built bundles against `packages/sdk/bundle/budgets.json`                 |
+| `pnpm devnet:capture` | Capture the contracts the chain tests use from Ethereum again                      |
+| `pnpm check:dist`     | Type-check the built declarations like a consumer                                  |
+| `pnpm pack:check`     | Pack each package and check it with publint and attw                               |
+| `pnpm network-watch`  | Check the SDK's contracts on the real chains. Weekly in CI                         |
+| `pnpm changeset`      | Record a change to a published package                                             |
 
 `pnpm typecheck:tsc` runs the official `tsc` and is for CI. Agents use `pnpm typecheck`.
 
@@ -61,16 +62,16 @@ Dependencies point inward: apps depend on packages, packages never depend on app
 
 Use the narrowest validation that covers the change, then `pnpm check` before pushing:
 
-| Change                         | Validation                                                                                       |
-| ------------------------------ | ------------------------------------------------------------------------------------------------ |
-| Source or tests                | `pnpm lint:fix`, `pnpm format`, `pnpm test <file>`, `pnpm typecheck`                             |
-| Reads and writes               | Also `pnpm test:chain`                                                                           |
-| Public API                     | Also `pnpm api-parity`, `pnpm docs:check`, and `pnpm codegen` when a module is added or removed  |
-| Type-level behaviour           | `pnpm test:types <file>`, `pnpm typecheck`                                                       |
-| TSDoc examples                 | `pnpm test:docs <file>`, `pnpm docs:check`                                                       |
-| Exports, `package.json`, build | `pnpm build`, `pnpm check:dist`, `pnpm bundle-size`, `pnpm pack:check`                           |
-| `ai-docs/`                     | `pnpm ai-docs`, `pnpm typecheck`, `pnpm test:chain packages/sdk/test/chain/AiDocs.chain.test.ts` |
-| Docs only                      | `pnpm format`                                                                                    |
+| Change                         | Validation                                                                                                                         |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Source or tests                | `pnpm lint:fix`, `pnpm format`, `pnpm test <file>`, `pnpm typecheck`                                                               |
+| Reads and writes               | Also `pnpm test:chain`                                                                                                             |
+| Public API                     | Also `pnpm api-parity`, `pnpm docs:check`, `pnpm build && pnpm api-snapshot`, and `pnpm codegen` when a module is added or removed |
+| Type-level behaviour           | `pnpm test:types <file>`, `pnpm typecheck`                                                                                         |
+| TSDoc examples                 | `pnpm test:docs <file>`, `pnpm docs:check`                                                                                         |
+| Exports, `package.json`, build | `pnpm build`, `pnpm check:dist`, `pnpm bundle-size`, `pnpm pack:check`                                                             |
+| `ai-docs/`                     | `pnpm ai-docs`, `pnpm typecheck`, `pnpm test:chain packages/sdk/test/chain/AiDocs.chain.test.ts`                                   |
+| Docs only                      | `pnpm format`                                                                                                                      |
 
 Report every command you could not run.
 
@@ -106,6 +107,8 @@ fix there ports here.
   read with `fromRead` and a failed call with `fromViem` (`src/internal/errors/fromViem.ts`).
 - A Promise function that can fail without waiting, such as `Nft.parse`, throws. Its Effect twin returns a `Result`. No
   `...Unsafe` names.
+- The API is frozen. `packages/sdk/api-snapshot.txt` has the public types, and a change to it needs a changeset and a reason. A
+  `stable` name does not change before the next major version.
 - `@stability`: `stable` when the contracts are live and we would not design it differently, `unstable` when it depends on a
   service, a third-party type or a design that can still change, `experimental` when its standard is a draft without an
   official contract. `ai-docs/src/13_reference/01_stability` lists the modules, so change both.

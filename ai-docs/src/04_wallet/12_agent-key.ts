@@ -11,7 +11,7 @@ import type { Address } from "viem"
 export const program = async (awakened: Awakened.Awakened, nft: Nft.Nft, agentKey: Address) => {
   // `accept` says that you know what the key can do. There are no limits to set.
   await Write.send(awakened, NftWalletAccess.allow({ nft, address: agentKey, accept: "full-control" }))
-  const { addresses } = await NftWalletAccess.getAll(awakened, { nft })
+  const { items: addresses } = await NftWalletAccess.list(awakened, { nft })
 
   // Access ends when the NFT is sold, and comes back when the same holder gets the
   // NFT again. So take it back when the agent does not need it any more.

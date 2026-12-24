@@ -21,8 +21,8 @@ import type * as ConfigError from "./ConfigError.ts"
 import type * as Indexer from "./Indexer.ts"
 import type * as IndexerError from "./IndexerError.ts"
 import type * as InputError from "./InputError.ts"
+import * as internal from "./internal/claim/create.ts"
 import * as reads from "./internal/claim/get.ts"
-import * as internal from "./internal/claim/make.ts"
 import { run } from "./internal/run.ts"
 import type * as Nft from "./Nft.ts"
 import type * as Write from "./Write.ts"
@@ -37,7 +37,7 @@ import type * as Write from "./Write.ts"
 export type Claim = Indexer.IndexedClaim
 
 /**
- * What `Claim.make` returns.
+ * What `Claim.create` returns.
  *
  * @stability experimental
  * @category models
@@ -49,14 +49,14 @@ export interface Claimed {
 }
 
 /**
- * Types of `Claim.make`.
+ * Types of `Claim.create`.
  *
  * @stability experimental
  * @since 0.1.0
  */
-export declare namespace make {
+export declare namespace create {
   /**
-   * Options for `Claim.make`.
+   * Options for `Claim.create`.
    *
    * @stability experimental
    * @category models
@@ -69,7 +69,7 @@ export declare namespace make {
   }
 
   /**
-   * What planning `Claim.make` fails with. Sending it adds `Write.Write.SendError`.
+   * What planning `Claim.create` fails with. Sending it adds `Write.Write.SendError`.
    *
    * @stability experimental
    * @category errors
@@ -97,14 +97,14 @@ export declare namespace make {
  * import { Write } from "@awakened-fun/sdk"
  * import * as Claim from "@awakened-fun/sdk/Claim"
  *
- * const { value } = await Write.send(awakened, Claim.make({ nft, fileUrl }))
+ * const { value } = await Write.send(awakened, Claim.create({ nft, fileUrl }))
  * ```
  *
  * @stability experimental
  * @category writing
  * @since 0.1.0
  */
-export const make: (options: make.Options) => Write.Write<Claimed, make.ErrorType> = internal.make
+export const create: (options: create.Options) => Write.Write<Claimed, create.ErrorType> = internal.create
 
 /**
  * Types of `Claim.get`.

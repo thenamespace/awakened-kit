@@ -31,10 +31,10 @@ const withAgentKey = Effect.gen(function*() {
 const allow = Write.send(NftWalletAccess.allow({ nft, address: other.address, accept }))
 const access = Effect.all({
   isAllowed: NftWalletAccess.isAllowed({ nft, address: other.address }),
-  all: NftWalletAccess.getAll({ nft })
+  all: NftWalletAccess.list({ nft })
 })
-const everyone = { isAllowed: true, all: { addresses: [other.address], isComplete: true } }
-const nobody = { isAllowed: false, all: { addresses: [], isComplete: true } }
+const everyone = { isAllowed: true, all: { items: [other.address], isComplete: true } }
+const nobody = { isAllowed: false, all: { items: [], isComplete: true } }
 
 DevnetTest.layer(Local, { isolate: true })("NftWalletAccess", (it) => {
   it.effect("lets an address send and sign, until it is removed", () =>

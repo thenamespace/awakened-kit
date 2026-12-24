@@ -2,6 +2,7 @@ import { Command } from "effect/cli"
 
 import { aiDocs, copyAiDocsCommand } from "./commands/aiDocs.ts"
 import { apiParity } from "./commands/apiParity.ts"
+import { apiSnapshot } from "./commands/apiSnapshot.ts"
 import { bundleSize } from "./commands/bundleSize.ts"
 import { circular } from "./commands/circular.ts"
 import { clean } from "./commands/clean.ts"
@@ -20,6 +21,7 @@ export const cli = Command.make("scripts").pipe(
     aiDocs,
     copyAiDocsCommand,
     apiParity,
+    apiSnapshot,
     bundleSize,
     circular,
     clean,

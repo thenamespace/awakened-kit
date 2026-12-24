@@ -450,6 +450,16 @@ export const progressFromJson = (text: string): Progress => Result.getOrThrow(sc
  *
  * It keeps the 1,000 last plans that completed or failed, and every one that is pending.
  *
+ * **Example** (Sharing one storage between two clients)
+ *
+ * ```ts
+ * import { Awakened, Plan } from "@awakened-fun/sdk"
+ * import { base, mainnet } from "viem/chains"
+ *
+ * const storage = Plan.memoryStorage()
+ * const [forEthereum, forBase] = [mainnet, base].map((chain) => Awakened.make({ chain, storage }))
+ * ```
+ *
  * @stability stable
  * @category constructors
  * @since 0.1.0
@@ -463,6 +473,15 @@ export const memoryStorage: () => Storage = storage.memoryStorage
  *
  * Every method rejects where `localStorage` is unavailable, such as Node without a storage file. It keeps the 50 last plans
  * that completed, and every other one. `list` leaves out what it cannot read, such as a plan of another version of the SDK.
+ *
+ * **Example** (Keeping sends across reloads)
+ *
+ * ```ts
+ * import { Awakened, Plan } from "@awakened-fun/sdk"
+ * import { mainnet } from "viem/chains"
+ *
+ * const awakened = Awakened.make({ chain: mainnet, wallet, storage: Plan.localStorage() })
+ * ```
  *
  * @stability stable
  * @category constructors

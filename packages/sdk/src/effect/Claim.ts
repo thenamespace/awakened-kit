@@ -22,7 +22,7 @@ import { Awakened } from "./Awakened.ts"
 export type Claim = Root.Claim
 
 /**
- * What `Claim.make` returns; see `Claim.Claimed` in the Promise API.
+ * What `Claim.create` returns; see `Claim.Claimed` in the Promise API.
  *
  * @stability experimental
  * @category models
@@ -31,30 +31,30 @@ export type Claim = Root.Claim
 export type Claimed = Root.Claimed
 
 /**
- * Types of `Claim.make`.
+ * Types of `Claim.create`.
  *
  * @stability experimental
  * @since 0.1.0
  */
-export declare namespace make {
+export declare namespace create {
   /**
-   * What `Claim.make` fails with; see `Claim.make.ErrorType` in the Promise API.
+   * What `Claim.create` fails with; see `Claim.create.ErrorType` in the Promise API.
    *
    * @stability experimental
    * @category errors
    * @since 0.1.0
    */
-  export type ErrorType = Root.make.ErrorType
+  export type ErrorType = Root.create.ErrorType
 }
 
 /**
- * Claims an identity for the NFT; see `Claim.make` in the Promise API.
+ * Claims an identity for the NFT; see `Claim.create` in the Promise API.
  *
  * @stability experimental
  * @category writing
  * @since 0.1.0
  */
-export const make: (options: Root.make.Options) => Write.Write<Root.Claimed, make.ErrorType> = Root.make
+export const create: (options: Root.create.Options) => Write.Write<Root.Claimed, create.ErrorType> = Root.create
 
 /**
  * Types of `Claim.get`.

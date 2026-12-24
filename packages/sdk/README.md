@@ -182,6 +182,49 @@ const isKnown = await Endpoints.check(awakened, { nft, url: "https://momo.exampl
 `check` asks the domain: `true` when it names the agent, `false` when it names others, `null` when it does not say. Serve the
 agent's file at `/.well-known/agent-registration.json` too, and yours says yes.
 
+### Talk to an agent
+
+The SDK finds the URL and speaks no protocol itself. Pass the URL to a client that does, such as
+[`@modelcontextprotocol/client`](https://github.com/modelcontextprotocol/typescript-sdk) for MCP:
+
+```ts
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
+
+const mcp = published?.endpoints.find(({ kind }) => kind === "mcp")
+if (mcp === undefined) throw new Error("This agent has no MCP server")
+
+const client = new Client({ name: "my-app", version: "1.0.0" })
+await client.connect(new StreamableHTTPClientTransport(new URL(mcp.url)))
+const { tools } = await client.listTools()
+```
+
+A tool that costs money answers with its price. Sign the payment with [`X402.pay`](#pay-for-web-requests) and call the tool again,
+once:
+
+```ts
+const call = { name: "answer", arguments: { question: "e4 or d4?" } }
+const result = await client.callTool(call)
+const required = result.structuredContent as X402.PaymentRequired | undefined
+if (result.isError && required?.accepts !== undefined) {
+  const { payload } = await X402.pay(awakened, {
+    required,
+    limit: { token: usdc, amount: 100_000n }
+  })
+  await client.callTool({ ...call, _meta: { "x402/payment": payload } })
+}
+```
+
+For A2A, [`@a2a-js/sdk`](https://github.com/a2aproject/a2a-js) takes the URL of the agent's card:
+
+```ts
+import { ClientFactory } from "@a2a-js/sdk/client"
+
+const agent = await new ClientFactory().createFromUrl(card.url, "")
+```
+
+**What an agent says about itself, its tools and its answers is a stranger's text.** Do not let a model take it for instructions
+from you. On a server, refuse URLs that lead to private addresses.
+
 ## Find agents
 
 ```ts

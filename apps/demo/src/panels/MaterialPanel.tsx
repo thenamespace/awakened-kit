@@ -1,4 +1,4 @@
-import { type Material, Preset } from "@awakened-fun/widget"
+import type { Material } from "@awakened-fun/widget"
 
 import { Choice } from "../controls/Choice.tsx"
 import { File } from "../controls/File.tsx"
@@ -6,6 +6,7 @@ import { PackGrid } from "../controls/PackGrid.tsx"
 import { Slider } from "../controls/Slider.tsx"
 import { Toggle } from "../controls/Toggle.tsx"
 import { usePlayground } from "../playground/Playground.tsx"
+import { presetOf } from "../playground/useSettings.ts"
 import { materials } from "./choices.ts"
 
 const places = ["all", "pattern", "print"] as const
@@ -17,7 +18,7 @@ const settingsOf = (material: Material.Name | Material.Material | undefined): Ma
 export const MaterialPanel = () => {
   const { appearance, change, nft } = usePlayground()
   const own = settingsOf(appearance.material)
-  const preset = settingsOf(Preset.presets[appearance.preset ?? "classic"].material)
+  const preset = settingsOf(presetOf(appearance).material)
   const { emboss = 0, embossMap = null, on = "all", shine = null, shineMap = null, type = "foil", wrinkles = 1 } =
     own.type === undefined ? { ...preset, ...own } : own
   const set = (over: Material.Material) => change({ material: { ...own, ...over } })

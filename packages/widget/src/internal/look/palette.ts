@@ -22,7 +22,8 @@ const bins = 20
 // Below this, a colour is a grey.
 const grey = 0.035
 
-const apart = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
+/** How far two hues are from each other. @internal */
+export const apart = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
 
 /**
  * The colours in a picture, the strongest first. `pixels` is RGBA, and `isSubject` weighs what is drawn above what is behind it.
@@ -128,7 +129,8 @@ export const makePalette = (
   const strongest = { natural: 0.17, vivid: 0.23, pastel: 0.1, dark: 0.13, neon: 0.26, mono: 0 }[mood]
   const isPale = middle.l > 0.6
   const against = (colour: Lch, far: number): Lch => ({
-    ...colour,
+    // Darkened, a yellow turns to mud. An orange does not.
+    h: isPale && middle.l - far < 0.7 && Math.abs(apart(colour.h, 1.85)) < 0.55 ? 0.85 : colour.h,
     l: isPale ? Math.max(0.3, middle.l - far) : Math.min(0.92, middle.l + far),
     c: Math.min(colour.c, strongest)
   })

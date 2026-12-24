@@ -26,6 +26,7 @@
  * @since 0.1.0
  */
 import type * as Colors from "./Colors.ts"
+import type * as Design from "./Design.ts"
 import type * as Light from "./Light.ts"
 import type * as Material from "./Material.ts"
 import type * as Pattern from "./Pattern.ts"
@@ -349,11 +350,13 @@ export interface Page {
  */
 export interface Appearance {
   /**
-   * The look it starts from.
+   * The look it starts from. `auto` designs one for each NFT from its picture: see `Design`.
    *
    * @default "classic"
    */
-  readonly preset?: Preset.Name | undefined
+  readonly preset?: Preset.Name | "auto" | undefined
+  /** What `auto` likes, learned with `Design.learn`. */
+  readonly taste?: Design.Taste | undefined
   readonly colors?: Colors.Colors | undefined
   /** One pattern, several on top of each other, or `null` for none. */
   readonly pattern?: Pattern.Pattern | ReadonlyArray<Pattern.Pattern> | null | undefined

@@ -93,8 +93,9 @@ const isLayers = (
  *
  * @internal
  */
-export const resolve = (appearance: Appearance.Appearance): Resolved => {
-  const preset: Appearance.Appearance = presets[appearance.preset ?? "classic"] ?? presets.classic
+export const resolve = (appearance: Appearance.Appearance, designed?: Appearance.Appearance): Resolved => {
+  const name = appearance.preset ?? "classic"
+  const preset: Appearance.Appearance = designed ?? (name === "auto" ? undefined : presets[name]) ?? presets.classic
   const pattern = appearance.pattern === undefined ? preset.pattern : appearance.pattern
   const print = merge(defaults.print, preset.print, appearance.print)
   // A site's own foil is one decision: the preset's text and accent colours were chosen for another one.

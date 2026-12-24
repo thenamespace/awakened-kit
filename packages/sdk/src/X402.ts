@@ -907,35 +907,20 @@ export declare namespace toService {
       }>
       | undefined
   }
+
+  /**
+   * What `X402.toService` throws.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = InputError.InputError
 }
 
 /**
- * Writes where an agent sells as a service of its file, for `AgentFile.make`. It fails with `InputError`
- * (`InvalidArgument`) for a URL that is not `https:`.
- *
- * **Example** (A server without encryption)
- *
- * ```ts import.meta.vitest
- * import { X402 } from "@awakened-fun/sdk"
- * import { Result } from "effect"
- *
- * Result.isFailure(X402.toService({ url: "http://momo.example" })) // => true
- * ```
- *
- * @see toServiceUnsafe
- * @stability unstable
- * @category selling
- * @since 0.1.0
- */
-export const toService = (options: toService.Options): Result.Result<AgentFile.Service, InputError.InputError> =>
-  charging.toService(options)
-
-/**
- * Writes where an agent sells as a service of its file, throwing for a URL that is not `https:`.
- *
- * **Gotchas**
- *
- * - Throws `InputError` (`InvalidArgument`) for the input `X402.toService` fails on.
+ * Writes where an agent sells as a service of its file, for `AgentFile.make`. It throws `InputError` (`InvalidArgument`)
+ * for a URL that is not `https:`.
  *
  * **Example** (A file that says where the agent sells)
  *
@@ -947,18 +932,18 @@ export const toService = (options: toService.Options): Result.Result<AgentFile.S
  *   description: "A bored ape that plays chess.",
  *   image: "https://example.com/momo.png",
  *   x402Support: true,
- *   services: [X402.toServiceUnsafe({ url: "https://momo.example/answer" })]
+ *   services: [X402.toService({ url: "https://momo.example/answer" })]
  * })
  *
  * file.services // => [{ name: "x402", endpoint: "https://momo.example/answer" }]
  * ```
  *
- * @see toService
  * @stability unstable
  * @category selling
  * @since 0.1.0
  */
-export const toServiceUnsafe = (options: toService.Options): AgentFile.Service => Result.getOrThrow(toService(options))
+export const toService = (options: toService.Options): AgentFile.Service =>
+  Result.getOrThrow(charging.toService(options))
 
 /**
  * Types of `X402.wasUsed`.

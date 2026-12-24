@@ -9,6 +9,7 @@ import type * as Result from "effect/Result"
 
 import type * as AgentError from "../AgentError.ts"
 import * as Root from "../AgentFile.ts"
+import * as internal from "../internal/agentFile/agentFile.ts"
 import * as loading from "../internal/agentFile/load.ts"
 import { Awakened } from "./Awakened.ts"
 
@@ -78,22 +79,13 @@ export const get = (
   Effect.flatMap(Awakened, (awakened) => loading.get(awakened, options))
 
 /**
- * Reads an agent's file from JSON; see `AgentFile.parse` in the Promise API.
+ * Reads an agent's file from JSON; see `AgentFile.parse` in the Promise API, which throws.
  *
- * @stability unstable
+ * @stability stable
  * @category decoding
  * @since 0.1.0
  */
-export const parse: (input: unknown) => Result.Result<Root.AgentFile, AgentError.AgentError> = Root.parse
-
-/**
- * Reads an agent's file from JSON, throwing when it is not one.
- *
- * @stability unstable
- * @category decoding
- * @since 0.1.0
- */
-export const parseUnsafe: (input: unknown) => Root.AgentFile = Root.parseUnsafe
+export const parse: (input: unknown) => Result.Result<Root.AgentFile, AgentError.AgentError> = internal.parse
 
 /**
  * The file as a `data:` URL, to keep it fully onchain; see `AgentFile.toDataUrl` in the Promise API.

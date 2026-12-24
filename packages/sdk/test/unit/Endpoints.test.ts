@@ -1,13 +1,14 @@
 import { Endpoints } from "@awakened-fun/sdk"
+import { Endpoints as EffectEndpoints } from "@awakened-fun/sdk/effect"
 import { assert, describe, it } from "@effect/vitest"
 import { Result } from "effect"
 
 const code = (endpoints: Endpoints.Endpoints, options?: Endpoints.toServices.Options) =>
-  Result.match(Endpoints.toServices(endpoints, options), { onFailure: (e) => e.code, onSuccess: () => "ok" })
+  Result.match(EffectEndpoints.toServices(endpoints, options), { onFailure: (e) => e.code, onSuccess: () => "ok" })
 
 describe("Endpoints.toServices", () => {
   it("names each service as ERC-8004 does", () => {
-    const services = Endpoints.toServicesUnsafe({
+    const services = Endpoints.toServices({
       web: "https://momo.example.com",
       a2a: "https://momo.example.com/.well-known/agent-card.json",
       mcp: "https://momo.example.com/mcp"

@@ -8,9 +8,10 @@ import * as Effect from "effect/Effect"
 import type * as Result from "effect/Result"
 
 import type * as AgentFile from "../AgentFile.ts"
-import * as Root from "../Endpoints.ts"
+import type * as Root from "../Endpoints.ts"
 import type * as InputError from "../InputError.ts"
 import * as checking from "../internal/endpoints/check.ts"
+import * as internal from "../internal/endpoints/endpoints.ts"
 import * as reads from "../internal/endpoints/get.ts"
 import { Awakened } from "./Awakened.ts"
 
@@ -51,7 +52,8 @@ export type Endpoint = Root.Endpoint
 export type Published = Root.Published
 
 /**
- * Writes endpoints as the `services` of an agent's file; see `Endpoints.toServices` in the Promise API.
+ * Writes endpoints as the `services` of an agent's file; see `Endpoints.toServices` in the Promise API, which
+ * throws.
  *
  * @stability unstable
  * @category encoding
@@ -60,19 +62,7 @@ export type Published = Root.Published
 export const toServices: (
   endpoints: Endpoints,
   options?: Root.toServices.Options
-) => Result.Result<ReadonlyArray<AgentFile.Service>, InputError.InputError> = Root.toServices
-
-/**
- * Writes endpoints as the `services` of an agent's file, throwing; see `Endpoints.toServicesUnsafe` in the Promise API.
- *
- * @stability unstable
- * @category encoding
- * @since 0.1.0
- */
-export const toServicesUnsafe: (
-  endpoints: Endpoints,
-  options?: Root.toServices.Options
-) => ReadonlyArray<AgentFile.Service> = Root.toServicesUnsafe
+) => Result.Result<ReadonlyArray<AgentFile.Service>, InputError.InputError> = internal.toServices
 
 /**
  * Types of `Endpoints.get`.

@@ -168,7 +168,7 @@ import { AgentFile, Endpoints } from "@awakened-fun/sdk"
 
 const endpoints = { mcp: "https://momo.example/mcp", web: "https://momo.example" }
 
-AgentFile.make({ name, description, image, services: Endpoints.toServicesUnsafe(endpoints) })
+AgentFile.make({ name, description, image, services: Endpoints.toServices(endpoints) })
 await Write.send(awakened, Name.set({ nft, name: "momo.eth", endpoints, context: "Ask me about chess." }))
 ```
 
@@ -671,12 +671,12 @@ const serve = async (request: Request): Promise<Response> => {
 }
 ```
 
-Payers look for your server in the agent's file, so add `X402.toServiceUnsafe({ url })` to its `services`. To be paid at another
+Payers look for your server in the agent's file, so add `X402.toService({ url })` to its `services`. To be paid at another
 address or on another chain, let the agent's payment address sign for it, and list the payee in the file:
 
 ```ts
 const delegation = await X402.delegatePayee(awakened, { nft, payTo: treasury, token: usdc, url, expires })
-const service = X402.toServiceUnsafe({ url, payees: [{ chainId: 1, payTo: treasury }] })
+const service = X402.toService({ url, payees: [{ chainId: 1, payTo: treasury }] })
 ```
 
 ## Publish tools
@@ -856,9 +856,8 @@ Every export says in its docs how much it can still change:
 | `unstable`     | Can break in a minor version, and the release notes say so       | `Endpoints`, `Event`, `Reviews`, `Reputation`, `Tools`, `X402`, `Sale`, `OpenSea`, `NftWalletAccess`, `AdapterScan`, `InteropAddress`, `Verification`, `Wagmi`           |
 | `experimental` | Can break or go in any version. Pin the exact version to use one | `Budget`, `Claim`, `Jobs`, `Risk`, `Skills`, `Validation`                                                                                                                |
 
-- Some functions differ from their module. `Agent.find`, `Agent.findAll`, `Agent.verify`, `NftWallet.getExposure`,
-  `NftWallet.sponsoredVia`, `Nft.make` and the functions that parse or merge are `unstable`. `X402.verifyPayee` and
-  `X402.delegatePayee` are `experimental`.
+- Some functions differ from their module. `Agent.find`, `Agent.findAll`, `Agent.verify`, `NftWallet.getExposure` and
+  `NftWallet.sponsoredVia` are `unstable`. `X402.verifyPayee` and `X402.delegatePayee` are `experimental`.
 - An error keeps its name, its code and its fields, also when the function that fails with it is not stable.
 - New errors, codes and other union members can come in any version, so give a `switch` a default.
 

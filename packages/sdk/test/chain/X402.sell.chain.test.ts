@@ -116,7 +116,7 @@ const withoutPayments = Effect.gen(function*() {
 })
 
 DevnetTest.layer(Local, { isolate: true })("X402.delegatePayee", (it) => {
-  const service = PromiseX402.toServiceUnsafe({ url, payees: [{ chainId: 8453, payTo: treasury }] })
+  const service = PromiseX402.toService({ url, payees: [{ chainId: 8453, payTo: treasury }] })
 
   it.effect.each([
     { title: "the NFT's wallet", isWallet: true },

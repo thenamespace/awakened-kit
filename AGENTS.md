@@ -96,6 +96,8 @@ fix there ports here.
 - A function's `ErrorType`, in its namespace, lists what it can fail with, and its implementation uses it. The Effect twin
   has the same `ErrorType` in a namespace of its own. Never return the whole `AwakenedError` union. Translate a failed
   read with `fromRead` and a failed call with `fromViem` (`src/internal/errors/fromViem.ts`).
+- A Promise function that can fail without waiting, such as `Nft.parse`, throws. Its Effect twin returns a `Result`. No
+  `...Unsafe` names.
 - `@stability`: `stable` when the contracts are live and we would not design it differently, `unstable` when it depends on a
   service, a third-party type or a design that can still change, `experimental` when its standard is a draft without an
   official contract. The README's "Stability" table lists the modules, so change both.

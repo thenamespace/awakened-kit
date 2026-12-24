@@ -14,7 +14,7 @@ import * as charging from "../internal/x402/charge.ts"
 import * as fetching from "../internal/x402/fetch.ts"
 import * as internal from "../internal/x402/pay.ts"
 import * as payees from "../internal/x402/payee.ts"
-import * as Root from "../X402.ts"
+import type * as Root from "../X402.ts"
 import { Awakened } from "./Awakened.ts"
 
 /**
@@ -325,23 +325,15 @@ export const delegatePayee = (
   Effect.flatMap(Awakened, (awakened) => charging.delegatePayee(awakened, options))
 
 /**
- * Writes where an agent sells as a service of its file, for `AgentFile.make`; see `X402.toService` in the Promise API.
+ * Writes where an agent sells as a service of its file, for `AgentFile.make`; see `X402.toService` in the Promise
+ * API, which throws.
  *
  * @stability unstable
  * @category selling
  * @since 0.1.0
  */
 export const toService: (options: Root.toService.Options) => Result.Result<AgentFile.Service, InputError.InputError> =
-  Root.toService
-
-/**
- * Writes where an agent sells as a service of its file, throwing for a URL that is not `https:`; see `X402.toServiceUnsafe` in the Promise API.
- *
- * @stability unstable
- * @category selling
- * @since 0.1.0
- */
-export const toServiceUnsafe: (options: Root.toService.Options) => AgentFile.Service = Root.toServiceUnsafe
+  charging.toService
 
 /**
  * Types of `X402.wasUsed`.

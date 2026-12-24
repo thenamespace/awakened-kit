@@ -6,8 +6,6 @@
  *
  * - EVM chains (CAIP-350 chain type `0`, `eip155`) decode to a chain id and a checksummed address. Every other chain
  *   type decodes to its raw chain reference and address bytes.
- * - The helpers that can fail come as pairs: `x` returns a `Result`, `xUnsafe` throws its `InputError`. Both APIs
- *   export the same values.
  *
  * @stability unstable
  * @since 0.1.0
@@ -103,12 +101,29 @@ export declare namespace Input {
 }
 
 /**
+ * Types of `InteropAddress.encode`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace encode {
+  /**
+   * What `InteropAddress.encode` throws.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = InputError.InputError
+}
+
+/**
  * The ERC-7930 bytes of a chain and an address, as lowercase hex.
  *
  * **Details**
  *
  * - An EVM chain id is written big-endian in the fewest bytes, as CAIP-350 says.
- * - Fails with `InputError` (`InvalidInteropAddress`) for neither a chain nor an address, a chain id that is not a
+ * - It throws `InputError` (`InvalidInteropAddress`) for neither a chain nor an address, a chain id that is not a
  *   positive safe integer, an address that is not 20 bytes (or fails its checksum), or raw fields longer than 255
  *   bytes. Chain type `0` takes `chainId` and `address`, not raw bytes.
  *
@@ -116,42 +131,34 @@ export declare namespace Input {
  *
  * ```ts import.meta.vitest
  * import { InteropAddress } from "@awakened-fun/sdk"
- * import { Result } from "effect"
  *
- * const encoded = InteropAddress.encode({ chainId: 1, address: "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432" })
+ * const registry = { chainId: 1, address: "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432" }
  *
- * Result.getOrThrow(encoded) // => "0x000100000101148004a169fb4a3325136eb29fa0ceb6d2e539a432"
- * Result.isFailure(InteropAddress.encode({})) // => true
+ * InteropAddress.encode(registry) // => "0x000100000101148004a169fb4a3325136eb29fa0ceb6d2e539a432"
  * ```
  *
- * @see encodeUnsafe
  * @stability unstable
  * @category encoding
  * @since 0.1.0
  */
-export const encode = (input: Input): Result.Result<Hex, InputError.InputError> => internal.encode(input)
+export const encode = (input: Input): Hex => Result.getOrThrow(internal.encode(input))
 
 /**
- * The ERC-7930 bytes of a chain and an address, throwing when they cannot be encoded.
+ * Types of `InteropAddress.decode`.
  *
- * **Gotchas**
- *
- * - Throws `InputError` (`InvalidInteropAddress`) for the input `InteropAddress.encode` fails on.
- *
- * **Example** (A chain without an address)
- *
- * ```ts import.meta.vitest
- * import { InteropAddress } from "@awakened-fun/sdk"
- *
- * InteropAddress.encodeUnsafe({ chainId: 11_155_111 }) // => "0x0001000003aa36a700"
- * ```
- *
- * @see encode
  * @stability unstable
- * @category encoding
  * @since 0.1.0
  */
-export const encodeUnsafe = (input: Input): Hex => Result.getOrThrow(encode(input))
+export declare namespace decode {
+  /**
+   * What `InteropAddress.decode` throws.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = InputError.InputError
+}
 
 /**
  * The chain and address ERC-7930 bytes encode.
@@ -159,7 +166,7 @@ export const encodeUnsafe = (input: Input): Hex => Result.getOrThrow(encode(inpu
  * **Details**
  *
  * - Upper- and lowercase hex both decode. EVM addresses come back checksummed.
- * - Fails with `InputError` (`InvalidInteropAddress`) for a version other than 1, lengths that do not match the
+ * - It throws `InputError` (`InvalidInteropAddress`) for a version other than 1, lengths that do not match the
  *   bytes, neither a chain reference nor an address, and for EVM: a chain reference with leading zero bytes, an
  *   address that is not 20 bytes, or a chain id above `Number.MAX_SAFE_INTEGER`.
  *
@@ -167,47 +174,16 @@ export const encodeUnsafe = (input: Input): Hex => Result.getOrThrow(encode(inpu
  *
  * ```ts import.meta.vitest
  * import { InteropAddress } from "@awakened-fun/sdk"
- * import { Result } from "effect"
  *
- * const decoded = Result.getOrThrow(InteropAddress.decode("0x00010000010114d8da6bf26964af9d7eed9e03e53415d37aa96045"))
+ * const decoded = InteropAddress.decode("0x00010000010114d8da6bf26964af9d7eed9e03e53415d37aa96045")
  *
  * decoded._tag // => "Evm"
  * decoded._tag === "Evm" && decoded.chainId // => 1
  * decoded.address // => "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"
- * Result.isFailure(InteropAddress.decode("0x0002")) // => true
  * ```
  *
- * @see decodeUnsafe
  * @stability unstable
  * @category decoding
  * @since 0.1.0
  */
-export const decode = (data: string): Result.Result<InteropAddress, InputError.InputError> => internal.decode(data)
-
-/**
- * The chain and address ERC-7930 bytes encode, throwing when they are not an interoperable address.
- *
- * **Gotchas**
- *
- * - Throws `InputError` (`InvalidInteropAddress`) for the bytes `InteropAddress.decode` fails on.
- *
- * **Example** (A Solana chain)
- *
- * ```ts import.meta.vitest
- * import { InteropAddress } from "@awakened-fun/sdk"
- *
- * const solana = InteropAddress.decodeUnsafe(
- *   "0x000100022045296998a6f8e2a784db5d9f95e18fc23f70441a1039446801089879b08c7ef000"
- * )
- *
- * solana._tag // => "Other"
- * solana._tag === "Other" && solana.chainType // => 2
- * solana.address // => null
- * ```
- *
- * @see decode
- * @stability unstable
- * @category decoding
- * @since 0.1.0
- */
-export const decodeUnsafe = (data: string): InteropAddress => Result.getOrThrow(decode(data))
+export const decode = (data: string): InteropAddress => Result.getOrThrow(internal.decode(data))

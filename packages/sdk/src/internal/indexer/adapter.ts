@@ -6,8 +6,9 @@ import { type Hash, isAddress, isHash as isViemHash, isHex } from "viem"
 
 import type * as Indexer from "../../Indexer.ts"
 import * as IndexerError from "../../IndexerError.ts"
-import * as Nft from "../../Nft.ts"
+import type * as Nft from "../../Nft.ts"
 import { isAwakenedError } from "../errors/awakenedError.ts"
+import { make as makeNft } from "../nft/nft.ts"
 import * as internal from "./indexer.ts"
 
 // Adapter methods are looked up by name, so their query and answer types are erased here and restored by `make`.
@@ -32,7 +33,7 @@ const isProfile = (u: unknown): u is Indexer.Profile =>
 const isNft = (u: unknown): u is Nft.Nft =>
   Predicate.hasProperty(u, "chainId") && Predicate.isNumber(u.chainId) && Predicate.hasProperty(u, "address")
   && Predicate.isString(u.address) && Predicate.hasProperty(u, "tokenId") && Predicate.isBigInt(u.tokenId)
-  && Result.isSuccess(Nft.make({ chainId: u.chainId, address: u.address, tokenId: u.tokenId }))
+  && Result.isSuccess(makeNft({ chainId: u.chainId, address: u.address, tokenId: u.tokenId }))
 
 const isIndexedAgent = (u: unknown): u is Indexer.IndexedAgent =>
   Predicate.hasProperty(u, "nft") && isNft(u.nft) && Predicate.hasProperty(u, "agentId")

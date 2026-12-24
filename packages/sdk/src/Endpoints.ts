@@ -103,37 +103,20 @@ export declare namespace toServices {
      */
     readonly allowLocal?: boolean | undefined
   }
+
+  /**
+   * What `Endpoints.toServices` throws.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = InputError.InputError
 }
 
 /**
- * Writes endpoints as the `services` of an agent's file, for `AgentFile.make`. It fails with `InputError`
- * (`InvalidArgument`) for one that is no `https:` URL.
- *
- * **Example** (Checking what a holder typed)
- *
- * ```ts import.meta.vitest
- * import { Endpoints } from "@awakened-fun/sdk"
- * import { Result } from "effect"
- *
- * Result.isFailure(Endpoints.toServices({ web: "javascript:alert(1)" })) // => true
- * ```
- *
- * @see toServicesUnsafe
- * @stability unstable
- * @category encoding
- * @since 0.1.0
- */
-export const toServices = (
-  endpoints: Endpoints,
-  options?: toServices.Options
-): Result.Result<ReadonlyArray<AgentFile.Service>, InputError.InputError> => internal.toServices(endpoints, options)
-
-/**
- * Writes endpoints as the `services` of an agent's file, throwing for one that is no `https:` URL.
- *
- * **Gotchas**
- *
- * - Throws `InputError` (`InvalidArgument`) for the input `Endpoints.toServices` fails on.
+ * Writes endpoints as the `services` of an agent's file, for `AgentFile.make`. It throws `InputError` (`InvalidArgument`)
+ * for one that is no `https:` URL.
  *
  * **Example** (A file that says where the agent is)
  *
@@ -144,21 +127,20 @@ export const toServices = (
  *   name: "Momo",
  *   description: "A bored ape that plays chess.",
  *   image: "https://example.com/momo.png",
- *   services: Endpoints.toServicesUnsafe({ mcp: "https://momo.example.com/mcp" })
+ *   services: Endpoints.toServices({ mcp: "https://momo.example.com/mcp" })
  * })
  *
  * file.services // => [{ name: "MCP", endpoint: "https://momo.example.com/mcp" }]
  * ```
  *
- * @see toServices
  * @stability unstable
  * @category encoding
  * @since 0.1.0
  */
-export const toServicesUnsafe = (
+export const toServices = (
   endpoints: Endpoints,
   options?: toServices.Options
-): ReadonlyArray<AgentFile.Service> => Result.getOrThrow(toServices(endpoints, options))
+): ReadonlyArray<AgentFile.Service> => Result.getOrThrow(internal.toServices(endpoints, options))
 
 /**
  * Types of `Endpoints.get`.

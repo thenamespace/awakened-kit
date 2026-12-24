@@ -243,54 +243,46 @@ export const get = (awakened: Awakened.Awakened, options: get.Options): Promise<
   run(loading.get(awakened, options), options)
 
 /**
+ * Types of `AgentFile.parse`.
+ *
+ * @stability stable
+ * @since 0.1.0
+ */
+export declare namespace parse {
+  /**
+   * What `AgentFile.parse` throws.
+   *
+   * @stability stable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = AgentError.AgentError
+}
+
+/**
  * Reads an agent's file from JSON text, or from JSON already parsed.
  *
  * **Details**
  *
- * It fails with `AgentError` (`FileInvalid`) when the text is not a JSON object, or a field the standard names has
- * another type. A missing field is fine, and unknown fields are kept.
+ * It throws `AgentError` (`FileInvalid`) when the text is not a JSON object, or a field the standard names has another
+ * type. A missing field is fine, and unknown fields are kept.
  *
  * **Example** (Reading a file)
  *
  * ```ts import.meta.vitest
  * import { AgentFile } from "@awakened-fun/sdk"
- * import { Result } from "effect"
  *
- * const file = Result.getOrThrow(AgentFile.parse(`{ "name": "Momo", "mood": "calm" }`))
+ * const file = AgentFile.parse(`{ "name": "Momo", "mood": "calm" }`)
  *
  * file.name // => "Momo"
  * file.mood // => "calm"
- * Result.isFailure(AgentFile.parse("<html>")) // => true
  * ```
  *
- * @see parseUnsafe
- * @stability unstable
+ * @stability stable
  * @category decoding
  * @since 0.1.0
  */
-export const parse = (input: unknown): Result.Result<AgentFile, AgentError.AgentError> => internal.parse(input)
-
-/**
- * Reads an agent's file from JSON, throwing when it is not one.
- *
- * **Gotchas**
- *
- * - Throws `AgentError` (`FileInvalid`) for the input `AgentFile.parse` fails on.
- *
- * **Example** (Reading a file)
- *
- * ```ts import.meta.vitest
- * import { AgentFile } from "@awakened-fun/sdk"
- *
- * AgentFile.parseUnsafe({ name: "Momo" }).name // => "Momo"
- * ```
- *
- * @see parse
- * @stability unstable
- * @category decoding
- * @since 0.1.0
- */
-export const parseUnsafe = (input: unknown): AgentFile => Result.getOrThrow(parse(input))
+export const parse = (input: unknown): AgentFile => Result.getOrThrow(internal.parse(input))
 
 /**
  * The file as a `data:` URL, to keep it fully onchain: pass it as `fileUrl` to `Identity.register`.

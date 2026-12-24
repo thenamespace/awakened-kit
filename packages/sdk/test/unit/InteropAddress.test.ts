@@ -1,4 +1,5 @@
 import { InteropAddress } from "@awakened-fun/sdk"
+import { InteropAddress as EffectInteropAddress } from "@awakened-fun/sdk/effect"
 import { assert, describe, it } from "@effect/vitest"
 import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
@@ -30,8 +31,8 @@ describe("InteropAddress", () => {
       ]
     ] as const
     for (const [encoded, decoded] of cases) {
-      assert.deepStrictEqual(InteropAddress.decodeUnsafe(encoded), decoded, encoded)
-      assert.strictEqual(InteropAddress.encodeUnsafe(decoded), encoded, encoded)
+      assert.deepStrictEqual(InteropAddress.decode(encoded), decoded, encoded)
+      assert.strictEqual(InteropAddress.encode(decoded), encoded, encoded)
     }
   })
 
@@ -39,12 +40,12 @@ describe("InteropAddress", () => {
     const cases = [[1, "01"], [10, "0a"], [8453, "2105"], [11_155_111, "aa36a7"]] as const
     for (const [chainId, reference] of cases) {
       const length = (reference.length / 2).toString(16).padStart(2, "0")
-      assert.strictEqual(InteropAddress.encodeUnsafe({ chainId }), `0x00010000${length}${reference}00`)
+      assert.strictEqual(InteropAddress.encode({ chainId }), `0x00010000${length}${reference}00`)
     }
   })
 
   it("decodes uppercase hex and checksums EVM addresses", () => {
-    const decoded = InteropAddress.decodeUnsafe("0x00010000010114D8DA6BF26964AF9D7EED9E03E53415D37AA96045")
+    const decoded = InteropAddress.decode("0x00010000010114D8DA6BF26964AF9D7EED9E03E53415D37AA96045")
 
     assert.strictEqual(decoded.address, vitalik)
   })
@@ -66,7 +67,9 @@ describe("InteropAddress", () => {
       `0x00010000010115${address}00`,
       "0x0001000008ffffffffffffffff00"
     ]
-    for (const data of cases) assert.strictEqual(detailOf(InteropAddress.decode(data)), "InvalidInteropAddress", data)
+    for (const data of cases) {
+      assert.strictEqual(detailOf(EffectInteropAddress.decode(data)), "InvalidInteropAddress", data)
+    }
   })
 
   it("refuses to encode an empty, unbounded or misplaced input", () => {
@@ -84,7 +87,7 @@ describe("InteropAddress", () => {
       { chainType: 2, chainReference: "0x123" }
     ]
     for (const input of cases) {
-      assert.strictEqual(detailOf(InteropAddress.encode(input)), "InvalidInteropAddress", JSON.stringify(input))
+      assert.strictEqual(detailOf(EffectInteropAddress.encode(input)), "InvalidInteropAddress", JSON.stringify(input))
     }
   })
 
@@ -97,7 +100,7 @@ describe("InteropAddress", () => {
     ({ address, chainId }) => {
       const input = { chainId, address: getAddress(bytesToHex(address)) }
 
-      assert.deepStrictEqual(InteropAddress.decodeUnsafe(InteropAddress.encodeUnsafe(input)), { _tag: "Evm", ...input })
+      assert.deepStrictEqual(InteropAddress.decode(InteropAddress.encode(input)), { _tag: "Evm", ...input })
     }
   )
 })

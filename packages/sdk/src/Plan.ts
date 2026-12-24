@@ -232,51 +232,29 @@ export interface Storage {
 export const isPlan: (u: unknown) => u is Plan = schema.isPlan
 
 /**
+ * Types of `Plan.merge`.
+ *
+ * @stability stable
+ * @since 0.1.0
+ */
+export declare namespace merge {
+  /**
+   * What `Plan.merge` throws.
+   *
+   * @stability stable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = PlanError.PlanError
+}
+
+/**
  * Merges plans into one that sends them in order, so a wallet can batch them.
  *
  * **Details**
  *
  * Step ids are prefixed with the plan's position (`"0.calls"`), and `operation` joins the plans' operations with
  * `+`. The merged plan has a new id.
- *
- * **Gotchas**
- *
- * - Fails with `PlanError` (`PlanChainMismatch`) when the plans are for different chains.
- * - Fails with `PlanError` (`PlanAccountMismatch`) when they are for different accounts.
- *
- * **Example** (Merging two plans)
- *
- * ```ts import.meta.vitest
- * import { Plan } from "@awakened-fun/sdk"
- * import { Result } from "effect"
- *
- * const plan = (operation: string): Plan.Plan => ({
- *   id: operation,
- *   operation,
- *   chainId: 1,
- *   steps: [{ id: "set", description: operation, calls: [] }],
- *   calls: [],
- *   requirements: [],
- *   warnings: []
- * })
- *
- * const merged = Result.getOrThrow(Plan.merge([plan("Custom.first"), plan("Custom.second")]))
- *
- * merged.operation // => "Custom.first+Custom.second"
- * merged.steps.map((step) => step.id) // => ["0.set", "1.set"]
- * Result.isFailure(Plan.merge([plan("Custom.first"), { ...plan("Custom.second"), chainId: 10 }])) // => true
- * ```
- *
- * @see mergeUnsafe
- * @stability unstable
- * @category combinators
- * @since 0.1.0
- */
-export const merge = (plans: readonly [Plan, ...ReadonlyArray<Plan>]): Result.Result<Plan, PlanError.PlanError> =>
-  internal.merge(plans)
-
-/**
- * Merges plans into one that sends them in order, throwing when they cannot be merged.
  *
  * **Gotchas**
  *
@@ -298,15 +276,17 @@ export const merge = (plans: readonly [Plan, ...ReadonlyArray<Plan>]): Result.Re
  *   warnings: []
  * })
  *
- * Plan.mergeUnsafe([plan("Custom.first"), plan("Custom.second")]).operation // => "Custom.first+Custom.second"
+ * const merged = Plan.merge([plan("Custom.first"), plan("Custom.second")])
+ *
+ * merged.operation // => "Custom.first+Custom.second"
+ * merged.steps.map((step) => step.id) // => ["0.set", "1.set"]
  * ```
  *
- * @see merge
- * @stability unstable
+ * @stability stable
  * @category combinators
  * @since 0.1.0
  */
-export const mergeUnsafe = (plans: readonly [Plan, ...ReadonlyArray<Plan>]): Plan => Result.getOrThrow(merge(plans))
+export const merge = (plans: readonly [Plan, ...ReadonlyArray<Plan>]): Plan => Result.getOrThrow(internal.merge(plans))
 
 /**
  * Writes a plan or its progress as JSON, bigints as decimal strings.
@@ -326,7 +306,7 @@ export const mergeUnsafe = (plans: readonly [Plan, ...ReadonlyArray<Plan>]): Pla
  *   warnings: []
  * }
  *
- * Plan.fromJsonUnsafe(Plan.toJson(plan)).requirements // => [{ kind: "balance", amount: 10n }]
+ * Plan.fromJson(Plan.toJson(plan)).requirements // => [{ kind: "balance", amount: 10n }]
  * ```
  *
  * @stability stable
@@ -336,17 +316,33 @@ export const mergeUnsafe = (plans: readonly [Plan, ...ReadonlyArray<Plan>]): Pla
 export const toJson: (value: Plan | Progress) => string = schema.toJson
 
 /**
+ * Types of `Plan.fromJson`.
+ *
+ * @stability stable
+ * @since 0.1.0
+ */
+export declare namespace fromJson {
+  /**
+   * What `Plan.fromJson` throws.
+   *
+   * @stability stable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = PlanError.PlanError
+}
+
+/**
  * Reads a plan `Plan.toJson` wrote, checking its shape.
  *
  * **Gotchas**
  *
- * - Fails with `PlanError` (`PlanInvalid`) when the text is not a plan.
+ * - Throws `PlanError` (`PlanInvalid`) when the text is not a plan.
  *
  * **Example** (Reading a stored plan)
  *
  * ```ts import.meta.vitest
  * import { Plan } from "@awakened-fun/sdk"
- * import { Result } from "effect"
  *
  * const plan: Plan.Plan = {
  *   id: "p1",
@@ -358,67 +354,69 @@ export const toJson: (value: Plan | Progress) => string = schema.toJson
  *   warnings: []
  * }
  *
- * Result.getOrThrow(Plan.fromJson(Plan.toJson(plan))).operation // => "Custom.first"
- * Result.isFailure(Plan.fromJson("{}")) // => true
+ * Plan.fromJson(Plan.toJson(plan)).operation // => "Custom.first"
  * ```
  *
- * @see fromJsonUnsafe
- * @stability unstable
+ * @stability stable
  * @category decoding
  * @since 0.1.0
  */
-export const fromJson: (text: string) => Result.Result<Plan, PlanError.PlanError> = schema.fromJson
+export const fromJson = (text: string): Plan => Result.getOrThrow(schema.fromJson(text))
 
 /**
- * Reads a plan `Plan.toJson` wrote, throwing when the text is not one.
+ * Types of `Plan.progressFromJson`.
  *
- * **Gotchas**
- *
- * - Throws `PlanError` (`PlanInvalid`) when the text is not a plan.
- *
- * @see fromJson
- * @stability unstable
- * @category decoding
+ * @stability stable
  * @since 0.1.0
  */
-export const fromJsonUnsafe = (text: string): Plan => Result.getOrThrow(fromJson(text))
+export declare namespace progressFromJson {
+  /**
+   * What `Plan.progressFromJson` throws.
+   *
+   * @stability stable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = PlanError.PlanError
+}
 
 /**
  * Reads progress `Plan.toJson` wrote, checking its shape.
  *
  * **Gotchas**
  *
- * - Fails with `PlanError` (`PlanInvalid`) when the text is not a plan's progress.
+ * - Throws `PlanError` (`PlanInvalid`) when the text is not a plan's progress.
  *
- * **Example** (Rejecting text that is not progress)
+ * **Example** (Reading stored progress)
  *
  * ```ts import.meta.vitest
  * import { Plan } from "@awakened-fun/sdk"
- * import { Result } from "effect"
  *
- * Result.isFailure(Plan.progressFromJson("{}")) // => true
+ * const progress: Plan.Progress = {
+ *   plan: {
+ *     id: "p1",
+ *     operation: "Custom.first",
+ *     chainId: 1,
+ *     steps: [],
+ *     calls: [],
+ *     requirements: [],
+ *     warnings: []
+ *   },
+ *   status: "pending",
+ *   submitted: {},
+ *   bundles: {},
+ *   references: {},
+ *   updatedAt: 0
+ * }
+ *
+ * Plan.progressFromJson(Plan.toJson(progress)).status // => "pending"
  * ```
  *
- * @see progressFromJsonUnsafe
- * @stability unstable
+ * @stability stable
  * @category decoding
  * @since 0.1.0
  */
-export const progressFromJson: (text: string) => Result.Result<Progress, PlanError.PlanError> = schema.progressFromJson
-
-/**
- * Reads progress `Plan.toJson` wrote, throwing when the text is not a plan's progress.
- *
- * **Gotchas**
- *
- * - Throws `PlanError` (`PlanInvalid`) when the text is not a plan's progress.
- *
- * @see progressFromJson
- * @stability unstable
- * @category decoding
- * @since 0.1.0
- */
-export const progressFromJsonUnsafe = (text: string): Progress => Result.getOrThrow(progressFromJson(text))
+export const progressFromJson = (text: string): Progress => Result.getOrThrow(schema.progressFromJson(text))
 
 /**
  * Keeps progress in memory, for one process: the default storage.

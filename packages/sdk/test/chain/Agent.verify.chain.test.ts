@@ -49,7 +49,7 @@ const fileOf = (agentId: bigint, ensName?: string, mcp?: string) =>
       image: "",
       agent: { chainId: 1, agentId },
       ensName,
-      services: Endpoints.toServicesUnsafe({ mcp })
+      services: Endpoints.toServices({ mcp })
     })
   )
 

@@ -1,4 +1,5 @@
 import { AgentFile } from "@awakened-fun/sdk"
+import { AgentFile as EffectAgentFile } from "@awakened-fun/sdk/effect"
 import { assert, describe, it } from "@effect/vitest"
 import { Result } from "effect"
 
@@ -44,7 +45,7 @@ describe("AgentFile", () => {
       attributes: [{ trait_type: "Fur", value: "Brown" }]
     }
 
-    assert.deepStrictEqual(AgentFile.parseUnsafe(JSON.stringify(json)), json)
+    assert.deepStrictEqual(AgentFile.parse(JSON.stringify(json)), json)
   })
 
   it("refuses what is not an agent's file", () => {
@@ -57,7 +58,7 @@ describe("AgentFile", () => {
       { registrations: "all of them" }
     ]
     const codes = inputs.map((input) =>
-      Result.match(AgentFile.parse(input), { onFailure: (e) => e.code, onSuccess: () => "ok" })
+      Result.match(EffectAgentFile.parse(input), { onFailure: (e) => e.code, onSuccess: () => "ok" })
     )
 
     assert.deepStrictEqual(codes, inputs.map(() => "FILE_INVALID"))

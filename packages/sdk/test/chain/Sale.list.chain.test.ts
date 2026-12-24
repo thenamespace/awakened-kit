@@ -262,8 +262,22 @@ DevnetTest.layer(Local, { isolate: true })("Sale.list", (it) => {
       const unknown = yield* terms({ conduitKey }, [conduitKey]).pipe(Effect.provide(layer))
       const stranger = yield* list({}).pipe(Effect.provide(otherLayer))
 
-      assert.deepStrictEqual(invalid, Array.from({ length: 6 }, () => "INVALID_ARGUMENT"))
-      assert.deepStrictEqual(market, Array.from({ length: 6 }, () => "MARKET_FAILED"))
+      assert.deepStrictEqual(invalid, [
+        "INVALID_ARGUMENT",
+        "INVALID_ARGUMENT",
+        "INVALID_ARGUMENT",
+        "INVALID_ARGUMENT",
+        "INVALID_ARGUMENT",
+        "INVALID_ARGUMENT"
+      ])
+      assert.deepStrictEqual(market, [
+        "MARKET_FAILED",
+        "MARKET_FAILED",
+        "MARKET_FAILED",
+        "MARKET_FAILED",
+        "MARKET_FAILED",
+        "MARKET_FAILED"
+      ])
       assert.deepStrictEqual([unknown, stranger], ["ORDER_MISMATCH", "NOT_HOLDER"])
       assert.deepStrictEqual([published, wallet.requests.filter((method) => method.startsWith("eth_sign"))], [[], []])
     }))

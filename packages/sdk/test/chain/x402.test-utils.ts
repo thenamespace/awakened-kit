@@ -153,12 +153,15 @@ export const withFacilitator = Effect.gen(function*() {
   const settle = async ({ payload: { authorization, signature } }: PromiseX402.PaymentPayload): Promise<Hash> => {
     const { from, nonce, to, validAfter, validBefore, value } = authorization
 
-    return facilitator.writeContract({
+    // Returns once the transfer is in a block, as a facilitator does: the balances are read next.
+    const { transactionHash } = await facilitator.writeContractSync({
       address: usdc,
       abi: usdcAbi,
       functionName: "transferWithAuthorization",
       args: [from, to, BigInt(value), BigInt(validAfter), BigInt(validBefore), nonce, signature]
     })
+
+    return transactionHash
   }
 
   return { ...setup, settle }

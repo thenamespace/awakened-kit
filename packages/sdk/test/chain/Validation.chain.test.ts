@@ -131,6 +131,6 @@ DevnetTest.layer(Local, { isolate: true })("Validation", (it) => {
       )
 
       assert.deepStrictEqual(found, [[], { count: 0, average: null }, null])
-      assert.deepStrictEqual(refused, Array.from({ length: 4 }, () => "INVALID_ARGUMENT"))
+      assert.deepStrictEqual(refused, ["INVALID_ARGUMENT", "INVALID_ARGUMENT", "INVALID_ARGUMENT", "INVALID_ARGUMENT"])
     }))
 })

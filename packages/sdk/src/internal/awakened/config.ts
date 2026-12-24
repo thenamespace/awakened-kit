@@ -1,4 +1,5 @@
 import type * as Awakened from "../../Awakened.ts"
+import { make as makeAdapterScan } from "../indexer/adapterScan.ts"
 import { memoryStorage } from "../plan/storage.ts"
 
 const origin = (url: string): string => url.replace(/\/+$/u, "")
@@ -23,7 +24,7 @@ export const resolve = (options: Awakened.Awakened.Options): Awakened.Awakened.C
     blockTag: options.blockTag ?? "latest",
     storage: options.storage ?? memoryStorage(),
     simulate: options.simulate ?? true,
-    indexer: options.indexer,
+    indexer: options.indexer === undefined ? makeAdapterScan({}) : options.indexer ?? undefined,
     gateways: Object.freeze({
       // Both are public and limited by policy: production apps set their own.
       ipfs: origin(options.gateways?.ipfs ?? "https://ipfs.filebase.io"),

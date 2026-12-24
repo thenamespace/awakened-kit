@@ -5,6 +5,7 @@ import * as AgentError from "../../AgentError.ts"
 import type * as Nft from "../../Nft.ts"
 import { delegateRegistryAbi, nftAbi } from "../abis.ts"
 import type { ReadError } from "../errors/fromViem.ts"
+import { failUnlessWrongChain } from "../rpc/chain.ts"
 import { probeContract, readContract } from "../rpc/readContract.ts"
 import type { NftContext } from "./reader.ts"
 
@@ -74,13 +75,16 @@ export const readToken = Effect.fnUntraced(function*(
   const holder = yield* probeContract(reader, { address, abi: nftAbi, functionName: "ownerOf", args: [tokenId] })
   if (holder !== undefined && holder !== zeroAddress) return { standard: "erc721", holder }
 
-  return yield* new AgentError.AgentError({
-    reason: standard === "erc721" || holder === zeroAddress
-      ? new AgentError.TokenNotFound({ tokenId })
-      : new AgentError.TokenNotSupported({ address }),
-    ...reader.context,
-    contract: address
-  })
+  return yield* failUnlessWrongChain(
+    reader,
+    new AgentError.AgentError({
+      reason: standard === "erc721" || holder === zeroAddress
+        ? new AgentError.TokenNotFound({ tokenId })
+        : new AgentError.TokenNotSupported({ address }),
+      ...reader.context,
+      contract: address
+    })
+  )
 })
 
 /**

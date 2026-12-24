@@ -291,7 +291,7 @@ export declare namespace get {
  * - It reads the logs of the ERC-8217 adapter, and the ERC-721 `Transfer`s of the NFT's contract.
  * - Ranges the RPC provider rejects are split in half. Past `maxRequests` requests it rejects with `ChainError`
  *   (`LogRangeTooLarge`) instead of sending more.
- * - For an NFT, the client's indexer says which agents it has. Without one the adapter's whole history does, which many
+ * - For an NFT, the client's indexer says which agents it has. With `indexer: null` the adapter's whole history does, which many
  *   public RPCs refuse.
  *
  * **Example** (Reading who held an NFT)

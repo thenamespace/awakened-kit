@@ -152,7 +152,7 @@ export class InvalidOption extends Data.TaggedError("InvalidOption")<
 }
 
 /**
- * A read that only an indexer can answer was called on a client made without `indexer`.
+ * A read that only an indexer can answer was called on a client made with `indexer: null`.
  *
  * **Details**
  *
@@ -165,7 +165,8 @@ export class InvalidOption extends Data.TaggedError("InvalidOption")<
 export class IndexerNotConfigured extends Data.TaggedError("IndexerNotConfigured")<AwakenedError.ReasonFields> {
   readonly code = "INDEXER_NOT_CONFIGURED"
   readonly isRetryable: boolean = false
-  readonly hint: string = "Pass `indexer` to `Awakened.make`, such as `AdapterScan.make()`."
+  readonly hint: string =
+    "Leave out `indexer: null`, or pass an indexer to `Awakened.make`, such as `AdapterScan.make()`."
   override get message(): string {
     return internal.withDetail("The client has no indexer", this.detail)
   }
@@ -210,7 +211,7 @@ export type Reason =
  * @category errors
  * @since 0.1.0
  */
-export class ConfigError extends Data.TaggedError("ConfigError")<
+export class ConfigError extends internal.family("ConfigError")<
   { readonly reason: Reason } & AwakenedError.Context
 > implements AwakenedError.Fields {
   readonly [TypeId]: typeof TypeId = TypeId

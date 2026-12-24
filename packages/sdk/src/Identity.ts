@@ -111,18 +111,17 @@ export declare namespace register {
  * **Gotchas**
  *
  * - The link is permanent. Nobody can remove an agent, or give it to another NFT.
- * - Give the client an `indexer`. Without one the lookup reads the adapter's whole history, which many public RPCs
- *   refuse.
+ * - A client with `indexer: null` reads the adapter's whole history for the lookup, which many public RPCs refuse.
  * - The agent has no payment address yet. `Payments.set` sets it.
  * - The file cannot name the agent's ID yet. Add it later: on your server, or with `Identity.setFileUrl`.
  *
  * **Example** (Giving an NFT an agent)
  *
  * ```ts
- * import { AdapterScan, Awakened, Identity, Write } from "@awakened-fun/sdk"
+ * import { Awakened, Identity, Write } from "@awakened-fun/sdk"
  * import { mainnet } from "viem/chains"
  *
- * const awakened = Awakened.make({ chain: mainnet, wallet: walletClient, indexer: AdapterScan.make() })
+ * const awakened = Awakened.make({ chain: mainnet, wallet: walletClient })
  * const nft = { chainId: 1, address: "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D", tokenId: 2222n } as const
  *
  * const { value } = await Write.send(awakened, Identity.register({ nft, fileUrl: "https://example.com/momo.json" }))
@@ -257,10 +256,10 @@ export declare namespace get {
  * **Example** (Reading an identity)
  *
  * ```ts
- * import { AdapterScan, Awakened, Identity } from "@awakened-fun/sdk"
+ * import { Awakened, Identity } from "@awakened-fun/sdk"
  * import { mainnet } from "viem/chains"
  *
- * const awakened = Awakened.make({ chain: mainnet, indexer: AdapterScan.make() })
+ * const awakened = Awakened.make({ chain: mainnet })
  * const nft = { chainId: 1, address: "0x06012c8cf97BEaD5deAe237070F9587f8E7A266d", tokenId: 92044n } as const
  *
  * const identity = await Identity.get(awakened, { nft })

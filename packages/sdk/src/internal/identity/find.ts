@@ -12,6 +12,7 @@ import { makeScanner, scanLogs } from "../event/scan.ts"
 import { callIndexer } from "../indexer/call.ts"
 import type { NftContext } from "../nft/reader.ts"
 import { firstBlock, latestBlock } from "../rpc/block.ts"
+import { failUnlessWrongChain } from "../rpc/chain.ts"
 import { call, readContract, readContractOrUndefined } from "../rpc/readContract.ts"
 
 // Registering mints an ERC-721 token, so the simulation runs from an address that has no code to refuse it.
@@ -41,11 +42,14 @@ export const nextAgentId = Effect.fnUntraced(function*(
   )
   if (data !== undefined && data.length === 66) return BigInt(data)
 
-  return yield* new ConfigError.ConfigError({
-    reason: new ConfigError.ContractNotDeployed({ address: identityRegistry }),
-    ...reader.context,
-    contract: identityRegistry
-  })
+  return yield* failUnlessWrongChain(
+    reader,
+    new ConfigError.ConfigError({
+      reason: new ConfigError.ContractNotDeployed({ address: identityRegistry }),
+      ...reader.context,
+      contract: identityRegistry
+    })
+  )
 })
 
 /**
@@ -99,13 +103,16 @@ const fromIndexer = Effect.fnUntraced(function*(context: NftContext) {
   const first = indexed.newestAgentId === null ? BigInt(0) : indexed.newestAgentId + BigInt(1)
   const unread = next > first ? Number(next - first) : 0
   if (unread > maxUnread) {
-    return yield* new IndexerError.IndexerError({
-      reason: new IndexerError.IndexerBehind({
-        indexer: reader.awakened.config.indexer?.id,
-        detail: `it has not read the last ${unread} agents`
-      }),
-      ...reader.context
-    })
+    return yield* failUnlessWrongChain(
+      reader,
+      new IndexerError.IndexerError({
+        reason: new IndexerError.IndexerBehind({
+          indexer: reader.awakened.config.indexer?.id,
+          detail: `it has not read the last ${unread} agents`
+        }),
+        ...reader.context
+      })
+    )
   }
 
   return [...indexed.agentIds, ...Array.from({ length: unread }, (_, index) => first + BigInt(index))]
@@ -140,7 +147,7 @@ const fromLogs = Effect.fnUntraced(function*({ contracts, nft, reader }: NftCont
  * Registering an NFT twice makes a second agent, so this never answers "none" without knowing: a failed lookup fails.
  *
  * - With an indexer: its answer, and every agent registered since it last read the chain.
- * - Without one: the adapter's events since it was deployed.
+ * - Without one, or with one that does not serve the chain: the adapter's events since it was deployed.
  *
  * @internal
  */
@@ -148,21 +155,22 @@ export const findAgents = Effect.fnUntraced(function*(
   context: NftContext
 ): Effect.fn.Return<ReadonlyArray<BoundAgent>, IndexerError.IndexerError | ReadError> {
   const { reader } = context
+  const history = fromLogs(context).pipe(
+    // A public RPC that refuses the whole history: only an indexer helps.
+    Effect.catchReason("ChainError", "LogRangeTooLarge", (cause) =>
+      Effect.fail(
+        new ConfigError.ConfigError({
+          reason: new ConfigError.IndexerNotConfigured({
+            detail: "the RPC does not serve the adapter's whole event history",
+            cause
+          }),
+          ...reader.context
+        })
+      ))
+  )
   const agentIds = yield* reader.awakened.config.indexer === undefined
-    ? fromLogs(context).pipe(
-      // A public RPC that refuses the whole history: only an indexer helps.
-      Effect.catchReason("ChainError", "LogRangeTooLarge", (cause) =>
-        Effect.fail(
-          new ConfigError.ConfigError({
-            reason: new ConfigError.IndexerNotConfigured({
-              detail: "the RPC does not serve the adapter's whole event history",
-              cause
-            }),
-            ...reader.context
-          })
-        ))
-    )
-    : fromIndexer(context)
+    ? history
+    : fromIndexer(context).pipe(Effect.catchReason("IndexerError", "IndexerUnsupported", () => history))
 
   return yield* confirm(context, agentIds)
 })

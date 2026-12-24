@@ -29,8 +29,8 @@ Initial release.
   removes what the last holder left. `list`, `getListing` and `cancel` sell it for a fixed price through Seaport 1.6, and `buy`
   buys it without the seller's settings. With `expect`, a purchase is undone when the NFT's wallet holds less than was shown.
 - `@awakened-fun/sdk/OpenSea` sells and finds NFTs on OpenSea. An order book of your own works as well (`Sale.Orders`).
-- `Agent.find` and `Agent.findAll` search agents by holder, collection, words or ID. `AdapterScan` is the ready indexer,
-  and `Indexer` makes one of your own.
+- `Agent.find` and `Agent.findAll` search agents by holder, collection, words or ID. Every client asks `AdapterScan`
+  on Ethereum, Base and Robinhood Chain; `Indexer` makes an indexer of your own.
 - `Event.get` and `Event.watch` report what happens to agents: a registration, a new file, payment address, value or
   holder.
 - `@awakened-fun/sdk/effect` has the same functions as effects, each with its exact errors and a span.

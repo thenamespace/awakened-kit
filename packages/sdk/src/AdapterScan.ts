@@ -45,24 +45,25 @@ export interface Options {
 }
 
 /**
- * Makes an indexer that asks Adapterscan.
+ * Makes an indexer that asks Adapterscan. Every client has one already: make your own to change its options.
  *
  * **Details**
  *
  * - A lookup takes two requests. The public server allows 300 requests per minute and address, in bursts of 60.
  * - It runs a few minutes behind the chain. The SDK reads the agents registered since then itself.
  * - An NFT on a chain it does not index, or a client whose `deployments` name another adapter, fails with
- *   `IndexerError` (`IndexerUnsupported`). Pass `url` for a server that indexes your adapter.
+ *   `IndexerError` (`IndexerUnsupported`), or reads the chain where that has the answer. Pass `url` for a server that
+ *   indexes your adapter.
  *
- * **Example** (Looking agents up with Adapterscan)
+ * **Example** (Asking your own copy of Adapterscan)
  *
  * ```ts import.meta.vitest
  * import { AdapterScan, Awakened } from "@awakened-fun/sdk"
  * import { mainnet } from "viem/chains"
  *
- * const awakened = Awakened.make({ chain: mainnet, indexer: AdapterScan.make() })
+ * const awakened = Awakened.make({ chain: mainnet, indexer: AdapterScan.make({ url: "https://scan.example.com/api" }) })
  *
- * awakened.config.indexer?.key // => "adapterscan:default"
+ * awakened.config.indexer?.id // => "adapterscan"
  * ```
  *
  * @stability unstable

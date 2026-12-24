@@ -5,10 +5,11 @@ import {
   Indexer,
   Write as PromiseWrite
 } from "@awakened-fun/sdk"
-import { Awakened, Identity, Reviews, Write } from "@awakened-fun/sdk/effect"
+import { Awakened, Identity, NftWallet, Reviews, Write } from "@awakened-fun/sdk/effect"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"
+import { http } from "viem"
 
 import {
   agentAbi,
@@ -22,7 +23,7 @@ import {
   wrappedName
 } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { holdNft, registerElsewhere, sent, withWallet, withWalletDuring } from "./clients.test-utils.ts"
+import { holdNft, local, registerElsewhere, sent, withWallet, withWalletDuring } from "./clients.test-utils.ts"
 
 const { adapter } = Deployments.ethereum.contracts
 const fileUrl = "https://example.com/momo.json"
@@ -91,14 +92,31 @@ DevnetTest.layer(Local, { isolate: true })("Identity.register", (it) => {
       assert.deepInclude(error.reason, { _tag: "AlreadyRegistered", agentId: value.agentId })
     }))
 
-  it.effect("refuses an NFT with an agent when the client has no indexer", () =>
+  it.effect.each([
+    { title: "no indexer", indexer: null },
+    { title: "one that does not serve the chain", indexer: Indexer.make({ id: "elsewhere" }) }
+  ])("refuses an NFT with an agent when the client has $title", ({ indexer }) =>
     Effect.gen(function*() {
-      const { account, layer } = yield* withWallet({}, { indexer: undefined })
+      const { account, layer } = yield* withWallet({}, { indexer })
       yield* holdNft(account.address)
       const register = Write.send(Identity.register({ nft, fileUrl })).pipe(Effect.provide(layer))
       yield* register
 
       assert.strictEqual(yield* code(register), "ALREADY_REGISTERED")
+    }))
+
+  it.effect("says so when the RPC serves another chain", () =>
+    Effect.gen(function*() {
+      const { base, options } = yield* local
+      const layer = Awakened.layer({ ...options, transports: { 1: http(base.rpcUrl) } })
+
+      const errors = yield* Effect.all([
+        Effect.flip(Identity.get({ nft })),
+        Effect.flip(NftWallet.getAddress({ nft }))
+      ]).pipe(Effect.provide(layer))
+
+      assert.deepStrictEqual(errors.map(({ code }) => code), ["INVALID_OPTION", "INVALID_OPTION"])
+      assert.deepInclude(errors[0].reason, { option: "transports[1]", value: base.chainId })
     }))
 
   it.effect("refuses to register the same NFT twice in one send", () =>

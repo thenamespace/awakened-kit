@@ -121,7 +121,7 @@ DevnetTest.layer(Local, { isolate: true })("Agent.find", (it) => {
   it.effect("finds the NFT of an agent ID without an indexer, and nothing for an ID that has none", () =>
     Effect.gen(function*() {
       adapterScan([])
-      const { layer } = yield* withWallet({}, { indexer: undefined })
+      const { layer } = yield* withWallet({}, { indexer: null })
 
       const [found, none] = yield* Effect.all([
         Agent.find({ chainId: 1, agentId: 57013n }),

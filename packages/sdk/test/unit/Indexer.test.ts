@@ -7,7 +7,7 @@ import { mainnet } from "viem/chains"
 
 const nft = { chainId: 1, address: "0x06012c8cf97BEaD5deAe237070F9587f8E7A266d", tokenId: 92044n } as const
 
-const failure = (indexer?: Indexer.Indexer) => {
+const failure = (indexer: Indexer.Indexer | null) => {
   const awakened = Awakened.make({ chain: mainnet, transports: { [mainnet.id]: http("http://127.0.0.1:9") }, indexer })
 
   return Effect.map(
@@ -18,7 +18,7 @@ const failure = (indexer?: Indexer.Indexer) => {
 
 const pinky = { nft, agentId: 57013n, profile: null }
 
-const failedSearch = (indexer: Indexer.Indexer | undefined, options: Agent.find.Filters = {}) => {
+const failedSearch = (indexer: Indexer.Indexer | null, options: Agent.find.Filters = {}) => {
   const awakened = Awakened.make({ chain: mainnet, transports: { [mainnet.id]: http("http://127.0.0.1:9") }, indexer })
 
   return Effect.map(
@@ -30,7 +30,7 @@ const failedSearch = (indexer: Indexer.Indexer | undefined, options: Agent.find.
 describe("Indexer", () => {
   it.effect("fails for a client without an indexer", () =>
     Effect.gen(function*() {
-      assert.strictEqual((yield* failure()).code, "INDEXER_NOT_CONFIGURED")
+      assert.strictEqual((yield* failure(null)).code, "INDEXER_NOT_CONFIGURED")
     }))
 
   it.effect("keeps an Awakened error an adapter rejects with, and reports any other as unavailable", () =>
@@ -76,7 +76,7 @@ describe("Indexer", () => {
         getAgents: () => Promise.resolve({ agentIds: [], newestAgentId: null })
       })
 
-      assert.strictEqual((yield* failedSearch(undefined)).code, "INDEXER_NOT_CONFIGURED")
+      assert.strictEqual((yield* failedSearch(null)).code, "INDEXER_NOT_CONFIGURED")
       assert.strictEqual((yield* failedSearch(lookUpOnly)).code, "INDEXER_UNSUPPORTED")
     }))
 

@@ -146,12 +146,13 @@ export declare namespace Awakened {
      */
     readonly storage?: Plan.Storage | undefined
     /**
-     * Where the SDK looks up an NFT's agent, such as `AdapterScan.make()`. No contract answers "which agent does this
-     * NFT have", so without one the SDK reads the adapter's whole event history, which many public RPCs refuse.
+     * Where the SDK looks up an NFT's agent, because no contract answers "which agent does this NFT have". The default asks
+     * adapterscan.com, a public service of others, on Ethereum, Base and Robinhood Chain. With `null`, or on a chain the
+     * indexer does not serve, the SDK reads the adapter's whole event history, which many public RPCs refuse.
      *
-     * @default none
+     * @default AdapterScan.make()
      */
-    readonly indexer?: Indexer.Indexer | undefined
+    readonly indexer?: Indexer.Indexer | null | undefined
     /**
      * Where agent files on IPFS and Arweave are loaded from. The defaults are free services of others, which limit how often
      * you may ask and can end: set your own in production.
@@ -193,6 +194,7 @@ export declare namespace Awakened {
     readonly blockTag: BlockTag
     readonly simulate: boolean
     readonly storage: Plan.Storage
+    /** `undefined` when the client was made with `null`. */
     readonly indexer: Indexer.Indexer | undefined
     /** Gateway origins, without a trailing slash. */
     readonly gateways: { readonly [Protocol in keyof Gateways]-?: string }
@@ -479,8 +481,8 @@ export declare namespace viemClient {
  *
  * const account = "0x225f137127d9067788314bc7fcc1f36746a3c3B5"
  *
- * Awakened.cacheKey(Awakened.make({ chain: mainnet })) // => "1::"
- * Awakened.cacheKey(Awakened.make({ chain: mainnet, account })) // => "1:0x225f137127d9067788314bc7fcc1f36746a3c3b5:"
+ * Awakened.cacheKey(Awakened.make({ chain: mainnet })) // => "1::adapterscan:default"
+ * Awakened.cacheKey(Awakened.make({ chain: mainnet, account })) // => "1:0x225f137127d9067788314bc7fcc1f36746a3c3b5:adapterscan:default"
  * ```
  *
  * @stability stable

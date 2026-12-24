@@ -1,19 +1,19 @@
 {
   "Awakened.make": {
     "source": "import { Awakened } from \"@awakened-fun/sdk\"\nexport const make = Awakened.make",
-    "bytes": 22300
+    "bytes": 40000
   },
   "Awakened.fromViem": {
     "source": "import { Awakened } from \"@awakened-fun/sdk\"\nexport const make = Awakened.fromViem",
-    "bytes": 22600
+    "bytes": 40200
   },
   "Wagmi.fromConfig": {
     "source": "import * as Wagmi from \"@awakened-fun/sdk/Wagmi\"\nexport const make = Wagmi.fromConfig",
-    "bytes": 23800
+    "bytes": 41400
   },
   "Effect Awakened.layer": {
     "source": "import { Awakened } from \"@awakened-fun/sdk/effect\"\nexport const layer = Awakened.layer",
-    "bytes": 23900
+    "bytes": 41000
   },
   "Nft.make": {
     "source": "import { Nft } from \"@awakened-fun/sdk\"\nexport const nft = Nft.make",
@@ -25,7 +25,7 @@
   },
   "A client and every write function": {
     "source": "import { Awakened, Write } from \"@awakened-fun/sdk\"\nexport const make = Awakened.make\nexport const write = Write",
-    "bytes": 56600
+    "bytes": 61000
   },
   "Agent.get": {
     "source": "import { Agent } from \"@awakened-fun/sdk\"\nexport const get = Agent.get",

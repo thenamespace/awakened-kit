@@ -38,13 +38,14 @@ describe("Awakened", () => {
     assert.strictEqual(awakened.deployments[base.id], Deployments.base)
   })
 
-  it("keys a client by its chain and lowercase account", () => {
+  it("keys a client by its chain, lowercase account and indexer", () => {
     const account = "0xAbCdEf0123456789aBCdEf0123456789AbcDEF01"
 
-    assert.strictEqual(Awakened.cacheKey(Awakened.make({ chain: mainnet })), "1::")
+    assert.strictEqual(Awakened.cacheKey(Awakened.make({ chain: mainnet })), "1::adapterscan:default")
+    assert.strictEqual(Awakened.cacheKey(Awakened.make({ chain: mainnet, indexer: null })), "1::")
     assert.strictEqual(
       Awakened.cacheKey(Awakened.make({ chain: base, account })),
-      "8453:0xabcdef0123456789abcdef0123456789abcdef01:"
+      "8453:0xabcdef0123456789abcdef0123456789abcdef01:adapterscan:default"
     )
   })
 
@@ -55,7 +56,7 @@ describe("Awakened", () => {
       const walletOf = (account: `0x${string}`) =>
         createWalletClient({ account, chain: base, transport: custom({ request: () => Promise.resolve("0x2105") }) })
       let current = walletOf("0x00000000000000000000000000000000000000aa")
-      const awakened = Awakened.make({ chain: mainnet, switchChain: false, wallet: () => current })
+      const awakened = Awakened.make({ chain: mainnet, indexer: null, switchChain: false, wallet: () => current })
       const send = Effect.flip(Effect.tryPromise(() => Write.send(awakened, write)))
 
       const before = Awakened.cacheKey(awakened)

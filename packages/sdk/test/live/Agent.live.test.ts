@@ -1,4 +1,3 @@
-import { AdapterScan } from "@awakened-fun/sdk"
 import { Agent, Awakened, NftWallet, Write } from "@awakened-fun/sdk/effect"
 import { assert, layer } from "@effect/vitest"
 import { Effect } from "effect"
@@ -9,7 +8,7 @@ const pinky = { chainId: 1, address: "0x06012c8cf97BEaD5deAe237070F9587f8E7A266d
 const onBase = { chainId: 8453, address: "0x28aBE9CDB6E7ef0274166d411941b3A6fE6Ac7Ee", tokenId: 375n } as const
 const onRobinhood = { chainId: 4663, address: "0xd3C8CcD8e46B4856d2135ABF4d2F5e1eCAa40935", tokenId: 1n } as const
 
-const client = Awakened.layer({ chain: mainnet, indexer: AdapterScan.make() })
+const client = Awakened.layer({ chain: mainnet })
 
 layer(client, { excludeTestServices: true })("Agents on the real chains", (it) => {
   it.effect("reads the agent of a CryptoKitty", () =>

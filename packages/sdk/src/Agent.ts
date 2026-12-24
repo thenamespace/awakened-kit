@@ -338,7 +338,7 @@ export declare namespace find {
  * - The client's indexer searches, and the chain confirms each agent: `bindingOf` and `tokenURI` on the ERC-8217 adapter,
  *   and `ownerOf` or `balanceOf` on the NFT. One that does not match is left out, such as an NFT the `holder` sold.
  * - So a page can have fewer agents than `limit`, or none. Only a `cursor` of `null` means that it was the last.
- * - A client without an indexer finds agents by `agentId` only. Other searches reject with `ConfigError`
+ * - A client with `indexer: null` finds agents by `agentId` only. Other searches reject with `ConfigError`
  *   (`IndexerNotConfigured`).
  *
  * **Gotchas**

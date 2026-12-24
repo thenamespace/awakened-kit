@@ -13,7 +13,8 @@ import { Dialog } from "../ui/Dialog.tsx"
 import { useConnectWallet } from "../wallet/useConnectWallet.ts"
 import { idOf } from "./idOf.ts"
 import { nftOfPicture } from "./ownPicture.ts"
-import { alchemyKey, useOwnedNfts } from "./useOwnedNfts.ts"
+import { hasAlchemy } from "./providers.ts"
+import { useOwnedNfts } from "./useOwnedNfts.ts"
 import { pictureOf, titleOf } from "./words.ts"
 
 const Found = (
@@ -29,7 +30,7 @@ const Found = (
   if (data.items.length === 0) {
     return (
       <p className="text-xs leading-snug text-quiet">
-        {apiKey === ""
+        {!hasAlchemy && apiKey === ""
           ? "None found. Without an Alchemy key only Bored Apes, Pudgy Penguins, Azuki and Doodles can be found."
           : "This account holds no NFTs on Ethereum or Base."}
       </p>
@@ -68,7 +69,7 @@ export const AddNft = () => {
   const [isOpen, setIsOpen] = useState(false)
   const [picture, setPicture] = useState<string | null>(null)
   const [typed, setTyped] = useState("")
-  const [apiKey, setApiKey] = useState(alchemyKey)
+  const [apiKey, setApiKey] = useState("")
   const [problem, setProblem] = useState<string | null>(null)
   const owner = isAddress(typed) ? typed : address ?? null
 
@@ -124,16 +125,14 @@ export const AddNft = () => {
         </Button>
         {problem === null ? null : <p role="alert" className="text-xs text-red-300">{problem}</p>}
         <Text label="Or any address" value={typed} placeholder="0x…" onChange={setTyped} />
-        {alchemyKey === ""
-          ? (
-            <Text
-              label="Alchemy key"
-              hint="Optional. Finds every NFT instead of four collections. It stays in this tab."
-              value={apiKey}
-              onChange={setApiKey}
-            />
-          )
-          : null}
+        {hasAlchemy ? null : (
+          <Text
+            label="Alchemy key"
+            hint="Optional. Finds every NFT instead of four collections. It stays in this tab."
+            value={apiKey}
+            onChange={setApiKey}
+          />
+        )}
         {owner === null ? null : <Found key={owner} owner={owner} apiKey={apiKey} onChoose={add} />}
       </Group>
     </Dialog>

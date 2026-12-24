@@ -23,7 +23,8 @@ const Root = () => (
         <nav className="flex flex-1 gap-1 sm:ml-3">
           <Link to="/" className={link}>Studio</Link>
           <Link to="/site" className={link}>On a site</Link>
-          <Link to="/live" className={link}>For real</Link>
+          <Link to="/testnet" className={link}>Testnet</Link>
+          <Link to="/dashboard" className={link}>Dashboard</Link>
         </nav>
         <CodeDialog />
       </header>

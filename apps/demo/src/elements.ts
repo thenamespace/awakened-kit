@@ -19,6 +19,7 @@ declare module "react" {
           readonly onstep?: (
             event: CustomEvent<{ readonly step: AwakenButton.Step; readonly nft: OwnedNft.OwnedNft | null }>
           ) => void
+          readonly onawake?: (event: CustomEvent<{ readonly nft: OwnedNft.OwnedNft }>) => void
         }
       >
       "awakened-pack": Tag<AwakenPack.AwakenPack, Partial<Pick<AwakenPack.AwakenPack, "appearance" | "nft">>>

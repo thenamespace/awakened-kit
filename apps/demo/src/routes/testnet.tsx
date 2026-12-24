@@ -6,9 +6,9 @@ import { type ReactNode, useMemo, useState } from "react"
 import { useAccount, useConfig, useDisconnect, usePublicClient, useSwitchChain, useWriteContract } from "wagmi"
 
 import { Toggle } from "../controls/Toggle.tsx"
-import { issuer } from "../live/issuer.ts"
-import { makeSource, testNfts } from "../live/testNfts.ts"
 import { usePlayground } from "../playground/Playground.tsx"
+import { issuer } from "../testnet/issuer.ts"
+import { makeSource, testNfts } from "../testnet/testNfts.ts"
 import { Button } from "../ui/Button.tsx"
 import { useConnectWallet } from "../wallet/useConnectWallet.ts"
 
@@ -72,7 +72,7 @@ const Mint = ({ onMinted }: { readonly onMinted: () => void }) => {
 }
 
 /** The widget with the SDK, on a test network: what it does here, it does on any site. */
-const Live = () => {
+const Testnet = () => {
   const { appearance } = usePlayground()
   const wagmi = useConfig()
   const { address } = useAccount()
@@ -98,10 +98,10 @@ const Live = () => {
   return (
     <main className="h-full overflow-y-auto">
       <div className="mx-auto grid max-w-xl gap-4 px-4 pt-10 pb-36">
-        <h1 className="text-2xl font-semibold tracking-tight text-balance">Wake one for real, on Sepolia</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-balance">Try it on a test network</h1>
         <p className="text-sm leading-relaxed text-pretty text-quiet">
-          The widget works with the SDK here and sends real transactions on a test network. Nothing costs real money. An
-          agent cannot be removed again, not even there.
+          The same widget and the same transactions as on the Dashboard, on Sepolia. Nothing costs real money. An agent
+          cannot be removed again, not even there.
         </p>
         <Section title="1. Your wallet">
           <div className="flex flex-wrap items-center gap-3">
@@ -149,4 +149,4 @@ const Live = () => {
   )
 }
 
-export const Route = createFileRoute("/live")({ component: Live })
+export const Route = createFileRoute("/testnet")({ component: Testnet })

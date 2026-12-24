@@ -31,8 +31,10 @@ that match the task.
 - `skills/awakened-kit/SKILL.md`: the skill users install (`npx skills add thenamespace/awakened-kit`). It points at the
   `AGENTS.md` in the package, so keep it short.
 - `apps/*`: runnable applications (private).
-- `apps/demo`: the widget's playground: every setting, live, with a pretend wallet. Only its page "For real" (`src/live`) sends
-  transactions, on Sepolia. Keep it that way. `pnpm --filter @awakened-fun/demo dev`.
+- `apps/demo`: the widget's playground: every setting, live, with a pretend wallet. The studio and the site never send
+  anything. "Testnet" (`src/testnet`) sends on Sepolia, and "Dashboard" (`src/dashboard`) sends real transactions on the mainnets.
+  Never wake an NFT there to test it. API keys stay in `.env.local` and `proxy.ts`, never in a `VITE_` variable.
+  `pnpm --filter @awakened-fun/demo dev`.
   `src/ui` holds the controls (Base UI and Tailwind): use them, never a plain browser control.
 - `scripts/`: the repository's tooling, one Effect CLI (`node scripts/bin.ts <command>`).
 - `scratchpad/`: ad hoc probes: `scratchpad/<name>.ts`, run with `node`, deleted afterwards (git

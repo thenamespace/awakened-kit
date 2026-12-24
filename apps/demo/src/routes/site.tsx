@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useMemo, useState } from "react"
 import { useAccount, useDisconnect } from "wagmi"
 
-import { alchemyKey, useOwnedNfts } from "../nfts/useOwnedNfts.ts"
+import { useOwnedNfts } from "../nfts/useOwnedNfts.ts"
 import { holdings, usePlayground } from "../playground/Playground.tsx"
 import { SitePage } from "../site/SitePage.tsx"
 import { Button } from "../ui/Button.tsx"
@@ -21,7 +21,7 @@ const Site = () => {
   const { address } = useAccount()
   const { mutate: disconnect } = useDisconnect()
   const connect = useConnectWallet()
-  const { data, isError } = useOwnedNfts(wallet === "mine" ? address ?? null : null, alchemyKey)
+  const { data, isError } = useOwnedNfts(wallet === "mine" ? address ?? null : null)
 
   const own = useMemo((): Actions.Actions => ({
     ...actions,

@@ -21,6 +21,8 @@ Initial release.
 - `Reputation` gives and reads feedback in ERC-8004's registry, the same way.
 - `Validation` reads the checks of an agent in an ERC-8004 validation registry, and answers one as its validator.
 - `@awakened-fun/sdk/Risk` reads the risk score of an agent from a provider you choose (ERC-8126).
+- `Name.issue` asks your own API for a name, and `Name.checkRequest` checks there who asks. The holder signs which `parent` they
+  want a name under, so another issuer cannot use the request.
 - `Endpoints` says where an agent can be reached, in its file and on its name, and asks a domain whether it knows the agent.
 - `X402` pays for web requests within a limit you set, says whether a payment was taken, and checks which agent gets the
   money (ERC-8478). `requirePayment` and `delegatePayee` let an agent sell.
@@ -30,6 +32,7 @@ Initial release.
 - `@awakened-fun/sdk/Sale` says what a buyer of the NFT gets and what stays with the seller, with a warning for each risk. `reset`
   removes what the last holder left. `list`, `getListing` and `cancel` sell it for a fixed price through Seaport 1.6, and `buy`
   buys it without the seller's settings. With `expect`, a purchase is undone when the NFT's wallet holds less than was shown.
+  A market's own contract may move the NFT only when the seller names it in `conduits`.
 - `@awakened-fun/sdk/OpenSea` sells and finds NFTs on OpenSea. An order book of your own works as well (`Sale.Orders`).
 - `Agent.find` and `Agent.findAll` search agents by holder, collection, words or ID. Every client asks `AdapterScan`
   on Ethereum, Base, Robinhood Chain and Sepolia; `Indexer` makes an indexer of your own.

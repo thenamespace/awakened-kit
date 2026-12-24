@@ -6,7 +6,7 @@ description: "Its file on a server or onchain, an ENS name, MCP and A2A servers,
 | Step                   | Function                   | Needs                                          |
 | ---------------------- | -------------------------- | ---------------------------------------------- |
 | Give it an ID          | `Identity.register`        | The NFT's holder, or a delegate                |
-| Create its wallet      | `NftWallet.create`         | Nothing. Anybody can pay for it                |
+| Create its wallet      | `NftWallet.create`         | Nothing. `Payments.set` does it too            |
 | Get paid               | `Payments.set`             | An agent. The receiving address signs for free |
 | Name it                | `Name.issue` or `Name.set` | An agent                                       |
 | Store values onchain   | `Metadata.set`             | An agent                                       |
@@ -19,6 +19,25 @@ description: "Its file on a server or onchain, an ENS name, MCP and A2A servers,
 - After a sale the payment address stays. The NFT's own wallet goes to the new holder with the NFT. Any other address is
   still the old holder's, so the new one sends `Payments.set` again.
 - A file stored onchain costs about 750,000 gas per kilobyte.
+
+## Names from your own server
+
+In the browser, `issue` posts the request, and your server checks it with `Name.checkRequest`. Turn a refusal of the server
+into the SDK's error, or your user reads "try again" for a name that somebody else has:
+
+```ts
+const issue: Name.Issuer["issue"] = async (request, { signal }) => {
+  const response = await fetch("/api/names", { method: "POST", body: JSON.stringify(request), signal })
+  if (response.status === 409) {
+    throw new NameError.NameError({ reason: new NameError.LabelTaken({ label: request.label }) })
+  }
+  if (response.status === 403) throw new NameError.NameError({ reason: new NameError.RequestInvalid({}) })
+  // Anything else becomes `IssuerFailed`, which can be tried again.
+  if (!response.ok) throw new Error(`The name server answered ${response.status}`)
+
+  return (await response.json()).name
+}
+```
 
 ## Talking to an agent
 

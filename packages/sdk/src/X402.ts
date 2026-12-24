@@ -743,7 +743,8 @@ export declare namespace requirePayment {
  *
  * **Gotchas**
  *
- * - A payer refuses an agent whose file does not have the server. Put `X402.toService` into `services`.
+ * - Payers check that the agent's file has the server (`X402.verifyPayee`), and one can refuse to pay when it does not. Put
+ *   `X402.toService` into `services`.
  * - Give `payTo` for a price on another chain than the NFT's when the agent is paid at a contract, such as the NFT's wallet. It
  *   has no wallet at that address there, so it fails with `InputError` (`InvalidArgument`) instead of asking for lost money.
  *

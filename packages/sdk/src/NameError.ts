@@ -28,7 +28,11 @@ export class InvalidName extends internal.reason("InvalidName")<
 > {
   readonly code = "INVALID_NAME"
   readonly isRetryable: boolean = false
-  readonly hint: string = "Use the name in `suggestion`, or ask for another one."
+  get hint(): string {
+    return this.suggestion === undefined
+      ? "Ask for another name."
+      : "Use the name in `suggestion`, or ask for another one."
+  }
   override get message(): string {
     return internal.withDetail(
       this.suggestion === undefined

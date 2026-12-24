@@ -112,11 +112,11 @@ export const program = async (awakened: Awakened.Awakened, nft: Nft.Nft) => {
 
 ### Giving an NFT an agent
 
-Register the agent, create the NFT's own wallet and let the agent be paid into
-it. The three writes share one transaction when the holder's wallet can batch.
+Register the agent and let it be paid into the NFT's own wallet, which this
+creates. Both writes share one transaction when the holder's wallet can batch.
 
 ```ts
-import { AgentFile, type Awakened, Identity, type Nft, NftWallet, Payments, Write } from "@awakened-fun/sdk"
+import { AgentFile, type Awakened, Identity, type Nft, Payments, Write } from "@awakened-fun/sdk"
 
 export const program = async (awakened: Awakened.Awakened, nft: Nft.Nft) => {
   // What the agent is called, what it looks like and where it can be reached.
@@ -130,16 +130,16 @@ export const program = async (awakened: Awakened.Awakened, nft: Nft.Nft) => {
 
   // The holder signs once, for the payment address, and approves once. Everything
   // is checked and simulated before the wallet opens.
-  const { hash, value: [{ agentId }, wallet] } = await Write.send(awakened, [
+  const { hash, value: [{ agentId }, { address: wallet }] } = await Write.send(awakened, [
     // Stores the file onchain, so the agent needs no server. The link between the
     // NFT and its agent is permanent: nobody can remove it.
     Identity.register({ nft, file }),
-    NftWallet.create({ nft }),
-    // The NFT's own wallet, unless `to` names another address.
+    // Into the NFT's own wallet, unless `to` names another address. It creates the
+    // wallet when there is none.
     Payments.set({ nft })
   ])
 
-  return { agentId, wallet: wallet.address, hash }
+  return { agentId, wallet, hash }
 }
 ```
 
@@ -160,6 +160,9 @@ export const program = async (awakened: Awakened.Awakened, nft: Nft.Nft) => {
 - **[Trying it on a testnet](./ai-docs/src/01_getting-started/14_testnet.ts)**:
   Sepolia has every contract an agent needs, so try things there with test ETH before
   you send anything permanent.
+- **[Finishing an agent that is half set up](./ai-docs/src/01_getting-started/15_finishing-an-agent.ts)**:
+  A holder can stop after the first approval, or have an agent from another app. Read
+  what the NFT has, and send only what is missing.
 - **[Finding and checking agents](./ai-docs/src/02_finding-and-checking/LLMS.md)**: Lists of NFTs, search by holder, collection or words, whether an agent is what it says, its file and servers, and events.
 - **[Setting an agent up](./ai-docs/src/03_setting-up/LLMS.md)**: Its file on a server or onchain, an ENS name, MCP and A2A servers, values onchain, and a server that manages it.
 - **[Using the NFT's wallet](./ai-docs/src/04_wallet/LLMS.md)**: Sending, signing, sponsored gas, locks, a key for the agent, and spending limits.
@@ -299,6 +302,8 @@ export const program = async (awakened: Awakened.Awakened, nft: Nft.Nft): Promis
 - **Indexer**: `AdapterScan.make()` is the default. It is a free service of others, without a promise to stay up. The chain
   confirms every agent it names. `Indexer.make` takes an index of your own. `indexer: null` reads the adapter's events instead,
   which many public RPCs refuse, and `Agent.find` then fails.
+- **Forks**: an indexer of the real chain knows nothing of your local fork, and its answers can hide an agent you registered
+  there. Pass `indexer: null`, or an `Indexer.make` of your own.
 - **Files**: IPFS and Arweave load through free public gateways, `ipfs.filebase.io` and `arweave.net`. They limit how often you
   may ask, and such services end. Pass `gateways: { ipfs, arweave }` with your own.
 - **Servers**: whoever holds an NFT chooses the URLs of its file, its servers and its name's gateways, and they can lead into
@@ -306,7 +311,7 @@ export const program = async (awakened: Awakened.Awakened, nft: Nft.Nft): Promis
 - **Testnets**: an NFT on Sepolia costs nothing. A client of a real network refuses one unless you give Sepolia a transport.
 - **Keys**: keep the API keys of RPCs and OpenSea on a server. An error leaves the key out of an RPC's URL, in its message, its
   JSON and its `cause`.
-- **Caching**: the SDK keeps no cache. Cache answers under `Awakened.cacheKey(awakened)`, and drop an NFT's after a write.
+- **Caching**: the SDK keeps no answers. Cache answers under `Awakened.cacheKey(awakened)`, and drop an NFT's after a write.
 - **Cancelling**: Promise functions that make requests take a `signal`.
 
 ## Reference

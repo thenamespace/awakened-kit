@@ -100,7 +100,7 @@ export const register = <E>(
         account,
         steps: [{
           id: "register",
-          description: `Give ${nft.address} #${nft.tokenId} an agent`,
+          description: `Give ${nft.address} #${nft.tokenId} an agent, which nobody can remove`,
           calls: [{
             to: contracts.adapter,
             data: encodeFunctionData({

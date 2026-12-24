@@ -2353,7 +2353,7 @@ export declare class InvalidName extends InvalidName_base<AwakenedError.ReasonFi
 }> {
     readonly code = "INVALID_NAME";
     readonly isRetryable: boolean;
-    readonly hint: string;
+    get hint(): string;
     get message(): string;
 }
 declare const LabelTaken_base: new <A extends Record<string, any> = {}>(args: import("effect/Types").VoidIfEmpty<{ readonly [P in keyof A as P extends "_tag" ? never : P]: A[P]; }>) => import("effect/Cause").YieldableError & {

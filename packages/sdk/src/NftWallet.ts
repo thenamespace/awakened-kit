@@ -108,7 +108,7 @@ export declare namespace getAddress {
  *
  * **Details**
  *
- * It reads `account` on the ERC-6551 registry.
+ * It computes what `account` on the ERC-6551 registry answers, and reads the chain only for the kind of the token.
  *
  * **Example** (Reading the wallet's address)
  *
@@ -174,17 +174,15 @@ export const isCreated = (awakened: Awakened.Awakened, options: isCreated.Option
  *
  * - It calls `createAccount` on the ERC-6551 registry.
  * - Anybody can create it, and only the NFT's holder can use it.
- * - Creating a wallet that exists changes nothing.
+ * - `Payments.set` creates the wallet when it pays into it, so awakening an NFT does not need this.
+ * - Creating a wallet that exists changes nothing. It still sends a transaction, so ask `NftWallet.isCreated` first.
  *
- * **Example** (Awakening an NFT in one approval)
+ * **Example** (Creating the wallet)
  *
  * ```ts
- * import { Identity, NftWallet, Write } from "@awakened-fun/sdk"
+ * import { NftWallet, Write } from "@awakened-fun/sdk"
  *
- * const { value: [identity, wallet] } = await Write.send(awakened, [
- *   Identity.register({ nft, fileUrl: "https://example.com/momo.json" }),
- *   NftWallet.create({ nft })
- * ])
+ * const { value: { address } } = await Write.send(awakened, NftWallet.create({ nft }))
  * ```
  *
  * @stability stable

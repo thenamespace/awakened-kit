@@ -11,6 +11,8 @@ such as USDC (ERC-3009) and needs no ETH.
 - `payer: nft` pays from the NFT's own wallet, once that exists, with its holder's signature. This is experimental: a
   facilitator can refuse a payer that is a contract, and nothing is paid then.
 - A server that asks for more than `limit` fails with `OverLimit`, and nothing is signed.
+- The SDK signs and checks payments, and moves no money for a seller. A facilitator does, or your own server when it sends the
+  signed `transferWithAuthorization` to the token.
 - Payers look for your server in the agent's file, so add `X402.toService({ url })` to its `services`.
 - To be paid at another address, let the agent's payment address sign for it with `X402.delegatePayee`, and list the payee in
   the file: `X402.toService({ url, payees: [{ chainId: 1, payTo: treasury }] })`.

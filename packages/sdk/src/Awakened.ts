@@ -149,7 +149,8 @@ export declare namespace Awakened {
     /**
      * Where the SDK looks up an NFT's agent, because no contract answers "which agent does this NFT have". The default asks
      * adapterscan.com, a public service of others, on Ethereum, Base, Robinhood Chain and Sepolia. With `null`, or on a chain the
-     * indexer does not serve, the SDK reads the adapter's whole event history, which many public RPCs refuse.
+     * indexer does not serve, the SDK reads the adapter's whole event history, which many public RPCs refuse. Pass
+     * `null` on a local fork of a real chain too: the indexer knows nothing of what happens there.
      *
      * @default AdapterScan.make()
      */

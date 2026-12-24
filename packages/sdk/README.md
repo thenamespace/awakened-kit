@@ -8,7 +8,7 @@ pnpm add @awakened-fun/sdk viem effect
 ```
 
 ```ts
-import { Agent, AgentFile, Awakened, Identity, NftWallet, Payments, Write } from "@awakened-fun/sdk"
+import { Agent, AgentFile, Awakened, Identity, Payments, Write } from "@awakened-fun/sdk"
 import { http } from "viem"
 import { mainnet } from "viem/chains"
 
@@ -18,9 +18,9 @@ const nft = { chainId: 1, address: "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D",
 const { holder, identity } = await Agent.get(awakened, { nft })
 
 // Sent together, in one transaction when the wallet can batch.
-const { value: [agent, wallet] } = await Write.send(awakened, [
+const { value: [{ agentId }, { address }] } = await Write.send(awakened, [
   Identity.register({ nft, file: AgentFile.make({ name: "Momo", description: "Plays chess.", image: imageUrl }) }),
-  NftWallet.create({ nft }),
+  // Into the NFT's own wallet, which this creates.
   Payments.set({ nft })
 ])
 ```

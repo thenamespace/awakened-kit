@@ -1,9 +1,11 @@
-import { Console, Effect, FileSystem, Formatter, Path } from "effect"
+import { Console, Effect, FileSystem, Formatter, Path, Schema } from "effect"
 import { Command } from "effect/cli"
 import { globSync } from "glob"
 
 import { SetupError } from "../errors.ts"
 import { Tools } from "../services/Tools.ts"
+
+const Manifest = Schema.fromJsonString(Schema.Struct({ name: Schema.String }))
 
 /**
  * Type-checks every built declaration file with `skipLibCheck: false`, as a consumer's compiler does:
@@ -17,7 +19,8 @@ const run = Effect.fn("distTypes")(
     const root = process.cwd()
 
     const declarations = globSync("packages/*/dist/**/*.d.ts", { cwd: root, absolute: true })
-    const unbuilt = globSync("packages/*/", { cwd: root, absolute: true }).filter(
+    const folders = globSync("packages/*/", { cwd: root, absolute: true })
+    const unbuilt = folders.filter(
       (folder) => !declarations.some((file) => file.startsWith(path.join(folder, "dist") + path.sep))
     )
     if (unbuilt.length > 0) {
@@ -27,6 +30,16 @@ const run = Effect.fn("distTypes")(
         }: no declarations; run \`pnpm build\``
       })
     }
+
+    // In the workspace a package's exports are its source. A consumer gets the build, also of a package another one imports.
+    const paths = yield* Effect.forEach(folders, (folder) =>
+      fs.readFileString(path.join(folder, "package.json")).pipe(
+        Effect.flatMap(Schema.decodeEffect(Manifest)),
+        Effect.map(({ name }) => [
+          [name, [path.join(folder, "dist", "index.d.ts")]],
+          [`${name}/*`, [path.join(folder, "dist", "*.d.ts"), path.join(folder, "dist", "*", "index.d.ts")]]
+        ])
+      ))
 
     const dir = yield* fs.makeTempDirectoryScoped({ prefix: "dist-types-" })
     const tsconfig = path.join(dir, "tsconfig.json")
@@ -41,7 +54,8 @@ const run = Effect.fn("distTypes")(
           moduleResolution: "NodeNext",
           skipLibCheck: false,
           types: ["node"],
-          typeRoots: [path.join(root, "node_modules", "@types")]
+          typeRoots: [path.join(root, "node_modules", "@types")],
+          paths: Object.fromEntries(paths.flat())
         },
         files: declarations
       })
@@ -50,7 +64,10 @@ const run = Effect.fn("distTypes")(
     yield* Console.log(`dist-types: ok (${declarations.length} declaration files)`)
   },
   Effect.scoped,
-  Effect.catchTag("PlatformError", (cause) => SetupError.make({ message: String(cause) }))
+  Effect.catchTags({
+    PlatformError: (cause) => SetupError.make({ message: String(cause) }),
+    SchemaError: (cause) => SetupError.make({ message: String(cause) })
+  })
 )
 
 export const distTypes = Command.make("dist-types").pipe(

@@ -24,6 +24,7 @@ Initial release.
   money (ERC-8478). `requirePayment` and `delegatePayee` let an agent sell.
 - `Tools` publishes tools other agents can find, says who may use one, and checks a tool before you use it (ERC-8257).
 - `@awakened-fun/sdk/Jobs` hires an agent, or lets one work, for money that waits in escrow (ERC-8183).
+- `@awakened-fun/sdk/Skills` finds the skills an agent has and reads one, once its hash is proven (ERC-8338).
 - `Agent.find` and `Agent.findAll` search agents by holder, collection, words or ID. `AdapterScan` is the ready indexer,
   and `Indexer` makes one of your own.
 - `Event.get` and `Event.watch` report what happens to agents: a registration, a new file, payment address, value or

@@ -613,6 +613,24 @@ await Write.send(awakened, Jobs.complete({ contract, jobId }))
 - **You choose the contract, and it holds the money.** Its admin can change its code, pause it and take what is in it. The SDK
   knows the contract of ERC-8183's authors (`erc-8183/base-contracts`) and names no address, because there is no official one.
 
+## Read skills
+
+A skill is an NFT that carries instructions for a model, with their hash in its contract (ERC-8338). `@awakened-fun/sdk/Skills`
+finds the ones an agent has, in the contracts you name, and reads them:
+
+```ts
+import { get, list } from "@awakened-fun/sdk/Skills"
+
+const { skills } = await list(awakened, { nft, contracts: [skillContract] })
+const { document, isFrozen, packageHash, updateAuthority } = await get(awakened, { skill: skills[0] })
+```
+
+- `get` returns the document only when its hash is the one in the contract. Otherwise it fails with `SkillNotVerified`.
+- **The hash does not say that a skill is safe.** It is a stranger's text for a model, and anybody can send a skill to a wallet.
+  Let a person read it first.
+- Unless `isFrozen` is `true`, `updateAuthority` can change it at any time. Keep the `packageHash` you agreed to, and ask again
+  when it is another one.
+
 ## Send writes
 
 A write does nothing until you send it. Send several together, and they share one transaction when the wallet can do
@@ -753,6 +771,8 @@ The SDK names what you do, and the standards name how. To find the function for 
 | `Jobs.fund`                                                    | ERC-8183                     | `approve` on the token, then `fund`                                                                    |
 | `Jobs.submit`, `complete`, `reject`, `refund`                  | ERC-8183                     | `submit`, `complete`, `reject`, `claimRefund`                                                          |
 | `Jobs.get`                                                     | ERC-8183                     | `getJob`                                                                                               |
+| `Skills.list`                                                  | ERC-8338                     | `ownerOf` and `skillOf` on the skill contracts, and their `Transfer` events                            |
+| `Skills.get`                                                   | ERC-8338                     | `skillOf`, `skillURI`, `updateAuthorityOf`, `isSkillFrozen`, `skillDocument`                           |
 | `Claim.make`                                                   | None, the adapter's own      | `counterfactualRegister` on the adapter                                                                |
 
 ## License

@@ -198,3 +198,15 @@ export const authorizationAbi = parseAbi([
   "function DOMAIN_SEPARATOR() view returns (bytes32)",
   "function authorizationState(address authorizer, bytes32 nonce) view returns (bool)"
 ])
+
+/** @internal */
+export const skillAbi = parseAbi([
+  "struct SkillBinding { bytes32 mdHash; bytes32 packageHash; uint64 version; }",
+  "function supportsInterface(bytes4 interfaceId) view returns (bool)",
+  "function ownerOf(uint256 tokenId) view returns (address)",
+  "function skillOf(uint256 tokenId) view returns (SkillBinding)",
+  "function skillURI(uint256 tokenId) view returns (string)",
+  "function updateAuthorityOf(uint256 tokenId) view returns (address)",
+  "function isSkillFrozen(uint256 tokenId) view returns (bool)",
+  "function skillDocument(uint256 tokenId) view returns (bytes)"
+])

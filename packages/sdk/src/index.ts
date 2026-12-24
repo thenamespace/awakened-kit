@@ -4,7 +4,7 @@
  * @since 0.1.0
  */
 
-// @barrel(*.ts, !Budget.ts, !Claim.ts, !JobError.ts, !Jobs.ts, !NftWalletAccess.ts, !Risk.ts, !Wagmi.ts): Auto-generated exports. Do not edit manually.
+// @barrel(*.ts, !Budget.ts, !Claim.ts, !JobError.ts, !Jobs.ts, !NftWalletAccess.ts, !Risk.ts, !SkillError.ts, !Skills.ts, !Wagmi.ts): Auto-generated exports. Do not edit manually.
 
 /**
  * @stability unstable

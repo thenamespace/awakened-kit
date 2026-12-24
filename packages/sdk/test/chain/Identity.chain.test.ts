@@ -64,6 +64,45 @@ DevnetTest.layer(Local, { isolate: true })("Identity.register", (it) => {
       })
     }))
 
+  it.effect("uploads the file once, and points the agent at the URL it answered", () =>
+    Effect.gen(function*() {
+      const { account, layer } = yield* withWallet()
+      yield* holdNft(account.address)
+      const uploads: Array<unknown> = []
+      const upload = (file: unknown) => Effect.sync(() => (uploads.push(file), fileUrl))
+      const registering = () => Identity.register({ nft, file: { name: "Momo" }, upload })
+
+      const { identity, refused } = yield* Effect.gen(function*() {
+        const register = registering()
+        yield* Write.prepare(register)
+        yield* Write.send(register)
+
+        return {
+          identity: yield* Identity.get({ nft }),
+          refused: yield* code(Write.prepare(registering()))
+        }
+      }).pipe(Effect.provide(layer))
+
+      assert.strictEqual(identity?.fileUrl, fileUrl)
+      assert.strictEqual(refused, "ALREADY_REGISTERED")
+      assert.deepStrictEqual(uploads, [{ name: "Momo" }])
+    }))
+
+  it.effect.each([
+    { title: "rejects", upload: () => Promise.reject(new Error("the server is full")) },
+    { title: "answers with no URL", upload: () => Promise.resolve("") }
+  ])("sends nothing when the upload $title", ({ upload }) =>
+    Effect.gen(function*() {
+      const { account, layer, wallet } = yield* withWallet()
+      yield* holdNft(account.address)
+      const register = PromiseIdentity.register({ nft, file: { name: "Momo" }, upload })
+
+      const refused = yield* code(Write.send(register)).pipe(Effect.provide(layer))
+
+      assert.strictEqual(refused, "FILE_UPLOAD_FAILED")
+      assert.deepStrictEqual(sent(wallet.requests), [])
+    }))
+
   // A second agent could never be removed, so each of these must stop before the wallet opens.
   it.effect("refuses an NFT the indexer knows an agent of", () =>
     Effect.gen(function*() {

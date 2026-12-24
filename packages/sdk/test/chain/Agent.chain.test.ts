@@ -10,9 +10,12 @@ import { Local } from "../devnet/index.ts"
 import { holdNft, nodeBehind, withWallet } from "./clients.test-utils.ts"
 
 const nft = { chainId: 1, ...ape } as const
-const fileUrl = AgentFile.toDataUrl(
-  AgentFile.make({ name: "Momo", description: "Naps.", image: "ipfs://bafymomo/1.png", ensName: ensName.name })
-)
+const file = AgentFile.make({
+  name: "Momo",
+  description: "Naps.",
+  image: "ipfs://bafymomo/1.png",
+  ensName: ensName.name
+})
 
 DevnetTest.layer(Local, { isolate: true })("Agent.get", (it) => {
   it.effect("tells an NFT without an agent from one with an agent, a wallet and a name", () =>
@@ -29,7 +32,7 @@ DevnetTest.layer(Local, { isolate: true })("Agent.get", (it) => {
       const { asleep, awake, registered, unconfirmed, wallet } = yield* Effect.gen(function*() {
         const asleep = yield* Agent.get({ nft })
         const { value: [registered, { address }] } = yield* Write.send([
-          Identity.register({ nft, fileUrl }),
+          Identity.register({ nft, file }),
           NftWallet.create({ nft }),
           Payments.set({ nft })
         ])
@@ -59,7 +62,7 @@ DevnetTest.layer(Local, { isolate: true })("Agent.get", (it) => {
       assert.isNull(unconfirmed)
       assert.deepStrictEqual(awake, {
         ...token,
-        identity: { ...registered, fileUrl, otherAgentIds: [] },
+        identity: { ...registered, fileUrl: AgentFile.toDataUrl(file), otherAgentIds: [] },
         wallet: { address: wallet, isCreated: true },
         paymentAddress: wallet,
         profile: { name: "Momo", description: "Naps.", image: "https://ipfs.filebase.io/ipfs/bafymomo/1.png" },

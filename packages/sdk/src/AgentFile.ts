@@ -285,7 +285,8 @@ export declare namespace parse {
 export const parse = (input: unknown): AgentFile => Result.getOrThrow(internal.parse(input))
 
 /**
- * The file as a `data:` URL, to keep it fully onchain: pass it as `fileUrl` to `Identity.register`.
+ * The file as a `data:` URL, to keep it fully onchain: pass it as `fileUrl` to `Identity.setFileUrl`. `Identity.register` takes the file
+ * itself.
  *
  * **Gotchas**
  *

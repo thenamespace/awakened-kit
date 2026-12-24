@@ -13,11 +13,13 @@
 import type { Hex } from "viem"
 
 import type * as AgentError from "./AgentError.ts"
+import type * as AgentFile from "./AgentFile.ts"
 import type * as Awakened from "./Awakened.ts"
 import type * as ChainError from "./ChainError.ts"
 import type * as ConfigError from "./ConfigError.ts"
 import type * as IndexerError from "./IndexerError.ts"
 import type * as InputError from "./InputError.ts"
+import { fromPromise } from "./internal/identity/fileUrl.ts"
 import * as reads from "./internal/identity/get.ts"
 import * as registering from "./internal/identity/register.ts"
 import * as updating from "./internal/identity/setFileUrl.ts"
@@ -56,6 +58,15 @@ export interface Registered {
 }
 
 /**
+ * Puts an agent's file on a server or IPFS, and answers with its URL.
+ *
+ * @stability stable
+ * @category models
+ * @since 0.1.0
+ */
+export type Upload = (file: AgentFile.AgentFile, options: { readonly signal: AbortSignal }) => Promise<string>
+
+/**
  * Types of `Identity.register`.
  *
  * @stability stable
@@ -63,16 +74,14 @@ export interface Registered {
  */
 export declare namespace register {
   /**
-   * Options for `Identity.register`.
+   * The NFT `Identity.register` gives an agent.
    *
    * @stability stable
    * @category models
    * @since 0.1.0
    */
-  export interface Options {
+  export interface Parameters {
     readonly nft: Nft.Nft
-    /** Where the agent's file is: a URL, or the file itself from `AgentFile.toDataUrl`. */
-    readonly fileUrl: string
     /**
      * The NFT's token standard.
      *
@@ -80,6 +89,40 @@ export declare namespace register {
      */
     readonly standard?: Nft.Standard | undefined
   }
+
+  /**
+   * The agent's file, or where it is.
+   *
+   * @stability stable
+   * @category models
+   * @since 0.1.0
+   */
+  export type File =
+    | {
+      /** The file, such as one from `AgentFile.make`. It is stored onchain, unless `upload` puts it elsewhere. */
+      readonly file: AgentFile.AgentFile
+      /**
+       * Puts the file on your server or IPFS. It runs once, after the checks of the NFT, when the write is planned: by
+       * `Write.prepare`, `Write.simulate` or `Write.send`.
+       */
+      readonly upload?: Upload | undefined
+      readonly fileUrl?: undefined
+    }
+    | {
+      /** Where the file is already. */
+      readonly fileUrl: string
+      readonly file?: undefined
+      readonly upload?: undefined
+    }
+
+  /**
+   * Options for `Identity.register`.
+   *
+   * @stability stable
+   * @category models
+   * @since 0.1.0
+   */
+  export type Options = Parameters & File
 
   /**
    * What planning `Identity.register` fails with. Sending it adds `Write.Write.SendError`.
@@ -103,6 +146,8 @@ export declare namespace register {
  *
  * - It calls `register` on the ERC-8217 adapter, which registers the agent in the ERC-8004 identity registry.
  * - The write returns the agent's ID, read from the transaction.
+ * - `file` stores the file onchain, so the agent needs no server. Every byte costs gas: a picture belongs at a URL.
+ *   `upload` puts it on your server or IPFS instead, and `fileUrl` is for one that is there already.
  * - Before anything is sent, it looks for an agent the NFT already has. One found fails with `AgentError`
  *   (`AlreadyRegistered`), and a lookup that fails stops the write.
  * - It fails with `AgentError` (`NotHolder`) when the sender does not hold the NFT and is no delegate, and with
@@ -118,21 +163,45 @@ export declare namespace register {
  * **Example** (Giving an NFT an agent)
  *
  * ```ts
- * import { Awakened, Identity, Write } from "@awakened-fun/sdk"
+ * import { AgentFile, Awakened, Identity, Write } from "@awakened-fun/sdk"
  * import { mainnet } from "viem/chains"
  *
  * const awakened = Awakened.make({ chain: mainnet, wallet: walletClient })
  * const nft = { chainId: 1, address: "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D", tokenId: 2222n } as const
+ * const file = AgentFile.make({ name: "Momo", description: "Naps a lot.", image: "https://example.com/momo.png" })
  *
- * const { value } = await Write.send(awakened, Identity.register({ nft, fileUrl: "https://example.com/momo.json" }))
+ * const { value } = await Write.send(awakened, Identity.register({ nft, file }))
  * value.agentId
+ * ```
+ *
+ * **Example** (Keeping the file on your server)
+ *
+ * ```ts
+ * import { Identity } from "@awakened-fun/sdk"
+ *
+ * const upload: Identity.Upload = async (file, { signal }) => {
+ *   const response = await fetch("/api/agent-files", { method: "POST", body: JSON.stringify(file), signal })
+ *   if (!response.ok) throw new Error(`The upload failed with ${response.status}`)
+ *
+ *   return await response.text()
+ * }
+ *
+ * const register = Identity.register({ nft, file, upload })
  * ```
  *
  * @stability stable
  * @category writing
  * @since 0.1.0
  */
-export const register: (options: register.Options) => Write.Write<Registered, register.ErrorType> = registering.register
+export const register = (options: register.Options): Write.Write<Registered, register.ErrorType> =>
+  registering.register(
+    options.upload === undefined
+      ? { ...options, upload: undefined }
+      : {
+        ...options,
+        upload: fromPromise(options.upload, { operation: "Identity.register", chainId: options.nft.chainId })
+      }
+  )
 
 /**
  * Types of `Identity.setFileUrl`.

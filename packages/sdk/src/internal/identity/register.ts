@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect"
 import { encodeFunctionData, isAddressEqual, parseEventLogs, type TransactionReceipt } from "viem"
 
 import * as AgentError from "../../AgentError.ts"
+import type * as EffectIdentity from "../../effect/Identity.ts"
 import type * as Identity from "../../Identity.ts"
 import type * as Nft from "../../Nft.ts"
 import type * as Plan from "../../Plan.ts"
@@ -13,6 +14,7 @@ import { readToken, requireHolder, standardIds } from "../nft/token.ts"
 import { make as makePlan } from "../plan/plan.ts"
 import { make as makeWrite } from "../write/write.ts"
 import { bindingHash } from "./bindingHash.ts"
+import { makeFileUrl } from "./fileUrl.ts"
 import { findAgents, nextAgentId } from "./find.ts"
 
 const operation = "Identity.register"
@@ -59,10 +61,12 @@ const agentIdIn = (receipts: ReadonlyArray<TransactionReceipt>, { contracts, nft
     ?.args.agentId
 
 /** @internal */
-export const register = (
-  options: Identity.register.Options
-): Write.Write<Identity.Registered, Identity.register.ErrorType> =>
-  makeWrite<Identity.Registered, Identity.register.ErrorType>({
+export const register = <E>(
+  options: EffectIdentity.register.Options<E>
+): Write.Write<Identity.Registered, E | Identity.register.ErrorType> => {
+  const fileUrlFor = makeFileUrl(options)
+
+  return makeWrite<Identity.Registered, E | Identity.register.ErrorType>({
     operation,
     options,
     plan: Effect.fnUntraced(function*({ account, awakened, earlier, sender }) {
@@ -85,6 +89,7 @@ export const register = (
       if (agent !== undefined) return yield* already(agent.agentId)
 
       const before = Arr.filter(earlier, (plan) => plan.chainId === nft.chainId && registrations.has(plan)).length
+      const fileUrl = yield* fileUrlFor(reader.context)
       const next = yield* nextAgentId(context)
       const plan = makePlan({
         operation,
@@ -98,12 +103,12 @@ export const register = (
             data: encodeFunctionData({
               abi: adapterAbi,
               functionName: "register",
-              args: [standardIds[token.standard], nft.address, nft.tokenId, options.fileUrl]
+              args: [standardIds[token.standard], nft.address, nft.tokenId, fileUrl]
             }),
             value: BigInt(0)
           }]
         }],
-        warnings: fileWarnings(options.fileUrl)
+        warnings: fileWarnings(fileUrl)
       })
       registrations.set(plan, {
         nft,
@@ -126,6 +131,7 @@ export const register = (
       })
     })
   })
+}
 
 // The pipeline asks only for plans this module made.
 const registrationOf = (plan: Plan.Plan): Registration => {

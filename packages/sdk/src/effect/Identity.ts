@@ -7,8 +7,10 @@
  */
 import * as Effect from "effect/Effect"
 
+import type * as AgentFile from "../AgentFile.ts"
 import * as Root from "../Identity.ts"
 import * as reads from "../internal/identity/get.ts"
+import * as registering from "../internal/identity/register.ts"
 import type * as Write from "../Write.ts"
 import { Awakened } from "./Awakened.ts"
 
@@ -31,12 +33,41 @@ export type Identity = Root.Identity
 export type Registered = Root.Registered
 
 /**
+ * Puts an agent's file on a server or IPFS; see `Identity.Upload` in the Promise API.
+ *
+ * @stability stable
+ * @category models
+ * @since 0.1.0
+ */
+export type Upload<out E = never> = (file: AgentFile.AgentFile) => Effect.Effect<string, E>
+
+/**
  * Types of `Identity.register`.
  *
  * @stability stable
  * @since 0.1.0
  */
 export declare namespace register {
+  /**
+   * The agent's file, or where it is; see `Identity.register.File` in the Promise API.
+   *
+   * @stability stable
+   * @category models
+   * @since 0.1.0
+   */
+  export type File<E = never> =
+    | { readonly file: AgentFile.AgentFile; readonly upload?: Upload<E> | undefined; readonly fileUrl?: undefined }
+    | { readonly fileUrl: string; readonly file?: undefined; readonly upload?: undefined }
+
+  /**
+   * Options for `Identity.register`; see `Identity.register.Options` in the Promise API.
+   *
+   * @stability stable
+   * @category models
+   * @since 0.1.0
+   */
+  export type Options<E = never> = Root.register.Parameters & File<E>
+
   /**
    * What `Identity.register` fails with; see `Identity.register.ErrorType` in the Promise API.
    *
@@ -48,15 +79,15 @@ export declare namespace register {
 }
 
 /**
- * Gives an NFT an agent; see `Identity.register` in the Promise API.
+ * Gives an NFT an agent; see `Identity.register` in the Promise API. What `upload` fails with is an error of the write.
  *
  * @stability stable
  * @category writing
  * @since 0.1.0
  */
-export const register: (
-  options: Root.register.Options
-) => Write.Write<Root.Registered, register.ErrorType> = Root.register
+export const register: <E = never>(
+  options: register.Options<E>
+) => Write.Write<Root.Registered, E | register.ErrorType> = registering.register
 
 /**
  * Types of `Identity.setFileUrl`.

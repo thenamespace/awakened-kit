@@ -303,6 +303,26 @@ export class FileUnavailable extends Data.TaggedError("FileUnavailable")<
 }
 
 /**
+ * The app's `upload` did not give the URL of the agent's file. Nothing was sent.
+ *
+ * **Details**
+ *
+ * Code `FILE_UPLOAD_FAILED`. Retrying can succeed. `cause` is what `upload` rejected with.
+ *
+ * @stability stable
+ * @category errors
+ * @since 0.1.0
+ */
+export class FileUploadFailed extends Data.TaggedError("FileUploadFailed")<AwakenedError.ReasonFields> {
+  readonly code = "FILE_UPLOAD_FAILED"
+  readonly isRetryable: boolean = true
+  readonly hint: string = "Look at `cause`. Without `upload` the file is stored onchain."
+  override get message(): string {
+    return internal.withDetail("The agent's file could not be uploaded", this.detail)
+  }
+}
+
+/**
  * The reason behind an `AgentError`.
  *
  * @stability stable
@@ -322,6 +342,7 @@ export type Reason =
   | SignatureExpired
   | FileInvalid
   | FileUnavailable
+  | FileUploadFailed
 
 /**
  * The call cannot be done for this agent or NFT. `isRetryable` says whether the same call can succeed later.

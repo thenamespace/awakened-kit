@@ -32,6 +32,18 @@ describe("the errors of the Effect API", () => {
     expect<Name.Issuer<ApiDown>>().type.not.toBeAssignableTo<Name.Issuer>()
   })
 
+  it("have the upload's own", () => {
+    const upload = {} as Identity.Upload<ApiDown>
+
+    expect(Identity.register({ nft, file: {}, upload })).type.toBe<
+      Write.Write<Identity.Registered, ApiDown | Identity.register.ErrorType>
+    >()
+    expect(Identity.register({ nft, file: {} })).type.toBe<
+      Write.Write<Identity.Registered, Identity.register.ErrorType>
+    >()
+    expect(Identity.register).type.not.toBeCallableWith({ nft, file: {}, fileUrl: "" })
+  })
+
   it("have none of an issuer that is not there", () => {
     const read = Name.get({ nft })
 

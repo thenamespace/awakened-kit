@@ -1,10 +1,10 @@
-import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
 
 import * as IndexerError from "../../IndexerError.ts"
+import { backOff, delayOf } from "../http/retry.ts"
 
 /**
  * What one REST indexer is reached with.
@@ -33,8 +33,6 @@ export interface HttpRequest {
   readonly route: string
   readonly query: Readonly<Record<string, string>>
 }
-
-const retryableStatuses: ReadonlyArray<number> = [408, 429, 502, 503, 504]
 
 const decodeError = Schema.decodeUnknownOption(Schema.Struct({ error: Schema.String }))
 const decodeJson = Schema.decodeUnknownResult(Schema.fromJsonString(Schema.Unknown))
@@ -71,7 +69,7 @@ const attempt = (config: HttpConfig, request: HttpRequest) => {
       orElse: () => Effect.fail(unavailable(`no answer within ${config.timeout} ms`))
     }),
     Effect.flatMap(({ response, text }) =>
-      Effect.map(Clock.currentTimeMillis, (now): Attempt => {
+      Effect.map(delayOf(response), (delay): Attempt => {
         const parsed = decodeJson(text)
         if (response.ok) {
           if (Result.isSuccess(parsed)) return { _tag: "Answer", body: parsed.success }
@@ -102,24 +100,12 @@ const attempt = (config: HttpConfig, request: HttpRequest) => {
         return {
           _tag: "Failure",
           reason,
-          delay: retryableStatuses.includes(response.status)
-            ? retryAfter(response.headers.get("retry-after"), now) ?? -1
-            : undefined
+          delay
         }
       })
     ),
     Effect.catch(Effect.succeed)
   )
-}
-
-// `Retry-After` as milliseconds: seconds or an HTTP date, capped at 30 seconds; `undefined` when absent or unusable.
-const retryAfter = (header: string | null, now: number): number | undefined => {
-  if (header === null) return undefined
-
-  const seconds = Number(header)
-  const delay = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(header) - now
-
-  return Number.isFinite(delay) && delay >= 0 ? Math.min(delay, 30_000) : undefined
 }
 
 /**
@@ -157,6 +143,6 @@ export const get = Effect.fnUntraced(function*<A>(
       return yield* new IndexerError.IndexerError({ reason: result.reason })
     }
 
-    yield* Effect.sleep(result.delay >= 0 ? result.delay : 250 * 2 ** retry)
+    yield* backOff(result.delay, retry)
   }
 })

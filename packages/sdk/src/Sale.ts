@@ -566,11 +566,11 @@ export declare namespace list {
  *
  * ```ts
  * import { Write } from "@awakened-fun/sdk"
- * import * as OpenSea from "@awakened-fun/sdk/OpenSea"
+ * import { make } from "@awakened-fun/sdk/OpenSea"
  * import { list } from "@awakened-fun/sdk/Sale"
  * import { parseEther } from "viem"
  *
- * const orders = OpenSea.make({ apiKey })
+ * const orders = make({ apiKey })
  *
  * const { value } = await Write.send(awakened, list({ nft, orders, price: parseEther("6"), days: 7 }))
  * console.log(value.hash, value.fees)

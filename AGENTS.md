@@ -91,7 +91,7 @@ fix there ports here.
 - `src/<Module>.ts` is the Promise API and `src/effect/<Module>.ts` its Effect twin. Both call one implementation in
   `src/internal/`. Only `src/internal/run.ts` runs effects.
 - `Wagmi.ts` stays out of the barrels, so an app without wagmi never loads it, and so do the modules few
-  apps need: `Budget.ts`, `Claim.ts`, `Jobs.ts` and `JobError.ts`, `NftWalletAccess.ts`, `Risk.ts`, `Sale.ts`
+  apps need: `Budget.ts`, `Claim.ts`, `Jobs.ts` and `JobError.ts`, `NftWalletAccess.ts`, `OpenSea.ts`, `Risk.ts`, `Sale.ts`
   and `SaleError.ts`, and `Skills.ts` and `SkillError.ts`. A barrel leaves modules out with `// @barrel(*.ts, !Claim.ts, !Wagmi.ts)`.
 - A function's `ErrorType`, in its namespace, lists what it can fail with, and its implementation uses it. The Effect twin
   has the same `ErrorType` in a namespace of its own. Never return the whole `AwakenedError` union. Translate a failed

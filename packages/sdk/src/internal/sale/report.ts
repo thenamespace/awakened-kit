@@ -90,7 +90,7 @@ export const paidElsewhere = Effect.fnUntraced(function*(
 // The file and ENS are other people's servers. One that is down must not hide the rest.
 const readProfile = Effect.fnUntraced(function*(context: NftContext, agentId: bigint | undefined) {
   const { reader } = context
-  const none = { endpoints: {}, fileUrl: null, name: null, unread: [] as ReadonlyArray<string> }
+  const none = { endpoints: {}, fileUrl: null, ensName: null, unread: [] as ReadonlyArray<string> }
   const url = agentId === undefined ? "" : (yield* readFileUrl(context, agentId)).trim()
   if (agentId === undefined || url === "") return none
 
@@ -106,7 +106,7 @@ const readProfile = Effect.fnUntraced(function*(context: NftContext, agentId: bi
   const confirmed = yield* Effect.result(isConfirmed(context, agentId, claimed))
   if (Result.isFailure(confirmed)) return { ...profile, unread: ["the agent's name"] }
 
-  return { ...profile, name: confirmed.success ? claimed : null }
+  return { ...profile, ensName: confirmed.success ? claimed : null }
 })
 
 /** @internal */

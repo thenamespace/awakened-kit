@@ -31,8 +31,8 @@ export const warningsOf = (
       && `The agent is still paid at ${Arr.join(staysWithSeller.paymentAddresses, ", ")} after the sale.`,
     FILE_HOSTED_BY_SELLER: staysWithSeller.fileUrl !== null
       && "Whoever runs the server of the agent's file decides what the agent says it is.",
-    NAME_BELONGS_TO_ISSUER: staysWithSeller.name !== null
-      && `Whoever gave the agent the name ${staysWithSeller.name} decides whether it moves to the buyer.`,
+    NAME_BELONGS_TO_ISSUER: staysWithSeller.ensName !== null
+      && `Whoever gave the agent the name ${staysWithSeller.ensName} decides whether it moves to the buyer.`,
     SECOND_AGENT: agentIds.length > 1 && `The NFT has ${agentIds.length} agents, and all of them are sold.`,
     NOT_COMPLETE: unread.length > 0 && `This could not be read: ${Arr.join(unread, ", ")}.`
   }

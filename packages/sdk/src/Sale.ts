@@ -134,7 +134,7 @@ export interface Report {
     /** The servers its file names. */
     readonly endpoints: Endpoints.Endpoints
     /** Its confirmed ENS name, or `null`. */
-    readonly name: string | null
+    readonly ensName: string | null
   }
   readonly warnings: ReadonlyArray<Warning>
 }

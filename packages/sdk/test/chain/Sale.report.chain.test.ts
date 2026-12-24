@@ -128,7 +128,7 @@ DevnetTest.layer(Local, { isolate: true })("Sale.getReport", (it) => {
           paymentAddresses: [account.address],
           fileUrl,
           endpoints: { mcp },
-          name: ensName.name
+          ensName: ensName.name
         }
       })
       assert.deepStrictEqual(codesOf(report), [
@@ -163,7 +163,7 @@ DevnetTest.layer(Local, { isolate: true })("Sale.getReport", (it) => {
           paymentAddresses: [],
           fileUrl: null,
           endpoints: {},
-          name: null
+          ensName: null
         })
         assert.deepStrictEqual(codesOf(filled), ["WALLET_NOT_LOCKED"])
       }).pipe(Effect.provide(layer))

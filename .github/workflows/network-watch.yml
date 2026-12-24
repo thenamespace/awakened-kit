@@ -1,0 +1,32 @@
+# Once a week: are the contracts the SDK ships addresses of still there, and do they run the code it was checked against?
+# Their owners can replace some of them. A failure means: read the new code, then update
+# scripts/networkWatch/implementations.ts and capture the chain tests' state again.
+name: Network watch
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: network-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    if: github.repository == 'thenamespace/awakened-kit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache: pnpm
+          ignore-scripts: "true"
+      - run: pnpm network-watch

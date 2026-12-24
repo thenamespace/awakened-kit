@@ -9,6 +9,7 @@ import { codegenCommand } from "./commands/codegen.ts"
 import { devnetCapture } from "./commands/devnetCapture.ts"
 import { distTypes } from "./commands/distTypes.ts"
 import { lint } from "./commands/lint.ts"
+import { networkWatch } from "./commands/networkWatch.ts"
 import { packCheck } from "./commands/packCheck.ts"
 import { release } from "./commands/release.ts"
 
@@ -26,6 +27,7 @@ export const cli = Command.make("scripts").pipe(
     devnetCapture,
     lint,
     distTypes,
+    networkWatch,
     packCheck,
     release
   ])

@@ -39,7 +39,7 @@ Dependencies point inward: apps depend on packages, packages never depend on app
 | `pnpm format`         | Format with dprint (`format:check` only checks)                         |
 | `pnpm test`           | Run the unit and script tests once (`test:watch` for watch mode)        |
 | `pnpm test:chain`     | Run the chain tests: real contracts on local anvil chains (`devnet`)    |
-| `pnpm test:live`      | Read real agents on the three chains. Sends nothing; not part of CI     |
+| `pnpm test:live`      | Read real agents on the four chains. Sends nothing; not part of CI      |
 | `pnpm build`          | `tsc -b`, then each package's build                                     |
 | `pnpm circular`       | Fail on import cycles between modules                                   |
 | `pnpm test:types`     | Type tests (`packages/*/typetest/*.tst.ts`) with tstyche                |
@@ -52,6 +52,7 @@ Dependencies point inward: apps depend on packages, packages never depend on app
 | `pnpm devnet:capture` | Capture the contracts the chain tests use from Ethereum again           |
 | `pnpm check:dist`     | Type-check the built declarations like a consumer                       |
 | `pnpm pack:check`     | Pack each package and check it with publint and attw                    |
+| `pnpm network-watch`  | Check the SDK's contracts on the real chains. Weekly in CI              |
 | `pnpm changeset`      | Record a change to a published package                                  |
 
 `pnpm typecheck:tsc` runs the official `tsc` and is for CI. Agents use `pnpm typecheck`.

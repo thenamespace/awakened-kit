@@ -108,9 +108,9 @@ export declare namespace getScore {
  * **Example** (Warning before a payment)
  *
  * ```ts
- * import { getScore } from "@awakened-fun/sdk/Risk"
+ * import * as Risk from "@awakened-fun/sdk/Risk"
  *
- * const score = await getScore(awakened, { nft, provider })
+ * const score = await Risk.getScore(awakened, { nft, provider })
  * const isRisky = score?.tier === "high" || score?.tier === "critical"
  * ```
  *

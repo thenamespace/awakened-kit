@@ -1002,7 +1002,8 @@ export declare namespace wasUsed {
  *
  * **Gotchas**
  *
- * `false` can still become `true` until the payment expires.
+ * - `false` can still become `true` until the payment expires.
+ * - Pass `chainId` for a payment on another chain than the client's. A `PaymentError` has it.
  *
  * **Example** (After a lost connection)
  *

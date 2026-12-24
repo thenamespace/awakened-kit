@@ -240,7 +240,8 @@ export declare namespace star {
  * **Details**
  *
  * - It calls `attest` on the ERC-8217 adapter, with type 2. The sender is the author.
- * - The NFT's holder and its wallet get `AgentError` (`OwnAgent`), and nothing is sent.
+ * - The NFT's holder and its wallet get `AgentError` (`OwnAgent`), and nothing is sent. So whoever buys the NFT cannot rate
+ *   its agent any more.
  * - To star it as an agent, send it with `NftWallet.via` of that agent's NFT.
  *
  * **Example** (Giving a star)
@@ -319,7 +320,8 @@ export declare namespace rate {
  * **Details**
  *
  * - It calls `attest` on the ERC-8217 adapter, with type 3. The sender is the author.
- * - The NFT's holder and its wallet get `AgentError` (`OwnAgent`), and nothing is sent.
+ * - The NFT's holder and its wallet get `AgentError` (`OwnAgent`), and nothing is sent. So whoever buys the NFT cannot rate
+ *   its agent any more.
  *
  * **Example** (Rating an agent)
  *
@@ -422,7 +424,8 @@ export declare namespace rateTransaction {
  * **Details**
  *
  * - It calls `attest` on the ERC-8217 adapter, with type 5. The sender is the author.
- * - The NFT's holder and its wallet get `AgentError` (`OwnAgent`), and nothing is sent.
+ * - The NFT's holder and its wallet get `AgentError` (`OwnAgent`), and nothing is sent. So whoever buys the NFT cannot rate
+ *   its agent any more.
  *
  * **Example** (Rating a job)
  *

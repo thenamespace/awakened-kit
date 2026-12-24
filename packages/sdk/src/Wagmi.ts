@@ -51,9 +51,9 @@ export type Config = Parameters<typeof getPublicClient>[0]
  *
  * ```ts
  * import { Write } from "@awakened-fun/sdk"
- * import { fromConfig } from "@awakened-fun/sdk/Wagmi"
+ * import * as Wagmi from "@awakened-fun/sdk/Wagmi"
  *
- * const awakened = fromConfig(wagmiConfig)
+ * const awakened = Wagmi.fromConfig(wagmiConfig)
  * await Write.send(awakened, Write.fromCalls({ calls: [{ to, data }] }))
  * ```
  *

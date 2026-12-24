@@ -80,20 +80,20 @@ export interface Options {
  * **Example** (Reading the price on a server)
  *
  * ```ts
- * import { make } from "@awakened-fun/sdk/OpenSea"
- * import { getListing } from "@awakened-fun/sdk/Sale"
+ * import * as OpenSea from "@awakened-fun/sdk/OpenSea"
+ * import * as Sale from "@awakened-fun/sdk/Sale"
  *
- * const orders = make({ apiKey })
+ * const orders = OpenSea.make({ apiKey })
  *
- * const listing = await getListing(awakened, { nft, orders })
+ * const listing = await Sale.getListing(awakened, { nft, orders })
  * ```
  *
  * **Example** (Using a proxy that adds the key)
  *
  * ```ts
- * import { make } from "@awakened-fun/sdk/OpenSea"
+ * import * as OpenSea from "@awakened-fun/sdk/OpenSea"
  *
- * const orders = make({ url: "https://example.com/opensea" })
+ * const orders = OpenSea.make({ url: "https://example.com/opensea" })
  * ```
  *
  * @stability unstable

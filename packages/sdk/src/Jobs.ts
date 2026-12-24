@@ -197,12 +197,12 @@ export declare namespace create {
  *
  * ```ts
  * import { NftWallet, Write } from "@awakened-fun/sdk"
- * import { create } from "@awakened-fun/sdk/Jobs"
+ * import * as Jobs from "@awakened-fun/sdk/Jobs"
  *
  * const provider = await NftWallet.getAddress(awakened, { nft })
  * const { value: { jobId } } = await Write.send(
  *   awakened,
- *   create({
+ *   Jobs.create({
  *     contract,
  *     provider,
  *     evaluator,
@@ -260,9 +260,9 @@ export declare namespace setProvider {
  *
  * ```ts
  * import { Write } from "@awakened-fun/sdk"
- * import { setProvider } from "@awakened-fun/sdk/Jobs"
+ * import * as Jobs from "@awakened-fun/sdk/Jobs"
  *
- * await Write.send(awakened, setProvider({ contract, jobId, provider }))
+ * await Write.send(awakened, Jobs.setProvider({ contract, jobId, provider }))
  * ```
  *
  * @stability experimental
@@ -317,11 +317,11 @@ export declare namespace setPrice {
  *
  * ```ts
  * import { NftWallet, Write } from "@awakened-fun/sdk"
- * import { setPrice } from "@awakened-fun/sdk/Jobs"
+ * import * as Jobs from "@awakened-fun/sdk/Jobs"
  *
  * await Write.send(
  *   awakened,
- *   setPrice({ contract, jobId, price: { token: usdc, amount: 25_000_000n } }),
+ *   Jobs.setPrice({ contract, jobId, price: { token: usdc, amount: 25_000_000n } }),
  *   { via: NftWallet.via({ nft }) }
  * )
  * ```
@@ -380,10 +380,10 @@ export declare namespace fund {
  *
  * ```ts
  * import { Write } from "@awakened-fun/sdk"
- * import { fund, get } from "@awakened-fun/sdk/Jobs"
+ * import * as Jobs from "@awakened-fun/sdk/Jobs"
  *
- * const { price } = await get(awakened, { contract, jobId })
- * if (price !== null) await Write.send(awakened, fund({ contract, jobId, price }))
+ * const { price } = await Jobs.get(awakened, { contract, jobId })
+ * if (price !== null) await Write.send(awakened, Jobs.fund({ contract, jobId, price }))
  * ```
  *
  * @stability experimental
@@ -439,10 +439,10 @@ export declare namespace submit {
  *
  * ```ts
  * import { Write } from "@awakened-fun/sdk"
- * import { submit } from "@awakened-fun/sdk/Jobs"
+ * import * as Jobs from "@awakened-fun/sdk/Jobs"
  * import { keccak256 } from "viem"
  *
- * await Write.send(awakened, submit({ contract, jobId, deliverable: keccak256(file) }))
+ * await Write.send(awakened, Jobs.submit({ contract, jobId, deliverable: keccak256(file) }))
  * ```
  *
  * @stability experimental
@@ -497,9 +497,9 @@ export declare namespace complete {
  *
  * ```ts
  * import { Write } from "@awakened-fun/sdk"
- * import { complete } from "@awakened-fun/sdk/Jobs"
+ * import * as Jobs from "@awakened-fun/sdk/Jobs"
  *
- * await Write.send(awakened, complete({ contract, jobId }))
+ * await Write.send(awakened, Jobs.complete({ contract, jobId }))
  * ```
  *
  * @see reject
@@ -556,9 +556,9 @@ export declare namespace reject {
  *
  * ```ts
  * import { Write } from "@awakened-fun/sdk"
- * import { reject } from "@awakened-fun/sdk/Jobs"
+ * import * as Jobs from "@awakened-fun/sdk/Jobs"
  *
- * await Write.send(awakened, reject({ contract, jobId, reason }))
+ * await Write.send(awakened, Jobs.reject({ contract, jobId, reason }))
  * ```
  *
  * @see complete
@@ -606,9 +606,9 @@ export declare namespace refund {
  *
  * ```ts
  * import { Write } from "@awakened-fun/sdk"
- * import { refund } from "@awakened-fun/sdk/Jobs"
+ * import * as Jobs from "@awakened-fun/sdk/Jobs"
  *
- * await Write.send(awakened, refund({ contract, jobId }))
+ * await Write.send(awakened, Jobs.refund({ contract, jobId }))
  * ```
  *
  * @stability experimental
@@ -665,9 +665,9 @@ export declare namespace get {
  * **Example** (Waiting for the evaluator)
  *
  * ```ts
- * import { get } from "@awakened-fun/sdk/Jobs"
+ * import * as Jobs from "@awakened-fun/sdk/Jobs"
  *
- * const { status } = await get(awakened, { contract, jobId })
+ * const { status } = await Jobs.get(awakened, { contract, jobId })
  * const isPaid = status === "completed"
  * ```
  *

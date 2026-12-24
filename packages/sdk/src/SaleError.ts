@@ -177,9 +177,10 @@ export type Reason = ContentGone | MarketFailed | NotSeller | OrderMismatch | Or
  * **Example** (Saying what is gone)
  *
  * ```ts import.meta.vitest
- * import { ContentGone, SaleError } from "@awakened-fun/sdk/SaleError"
+ * import * as SaleError from "@awakened-fun/sdk/SaleError"
  *
- * const error = new SaleError({ reason: new ContentGone({ token: null, expected: 5n, available: 0n }) })
+ * const reason = new SaleError.ContentGone({ token: null, expected: 5n, available: 0n })
+ * const error = new SaleError.SaleError({ reason })
  *
  * error.shortMessage // => "The NFT's wallet has 0 units of the chain's money, not the expected 5"
  * ```

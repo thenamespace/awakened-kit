@@ -95,9 +95,9 @@ export declare namespace make {
  *
  * ```ts
  * import { Write } from "@awakened-fun/sdk"
- * import { make } from "@awakened-fun/sdk/Claim"
+ * import * as Claim from "@awakened-fun/sdk/Claim"
  *
- * const { value } = await Write.send(awakened, make({ nft, fileUrl }))
+ * const { value } = await Write.send(awakened, Claim.make({ nft, fileUrl }))
  * ```
  *
  * @stability experimental
@@ -160,9 +160,9 @@ export declare namespace get {
  * **Example** (Reading a claim)
  *
  * ```ts
- * import { get } from "@awakened-fun/sdk/Claim"
+ * import * as Claim from "@awakened-fun/sdk/Claim"
  *
- * const claim = await get(awakened, { nft })
+ * const claim = await Claim.get(awakened, { nft })
  * ```
  *
  * @stability experimental

@@ -112,9 +112,9 @@ export declare namespace isSupported {
  * **Example** (Showing the button)
  *
  * ```ts
- * import { isSupported } from "@awakened-fun/sdk/Budget"
+ * import * as Budget from "@awakened-fun/sdk/Budget"
  *
- * const canGiveBudget = await isSupported(awakened)
+ * const canGiveBudget = await Budget.isSupported(awakened)
  * ```
  *
  * @stability experimental
@@ -197,9 +197,9 @@ export declare namespace request {
  * **Example** (Ten USDC a day)
  *
  * ```ts
- * import { request } from "@awakened-fun/sdk/Budget"
+ * import * as Budget from "@awakened-fun/sdk/Budget"
  *
- * const grant = await request(awakened, {
+ * const grant = await Budget.request(awakened, {
  *   spender: agentKey,
  *   token: usdc,
  *   amount: 10_000_000n,
@@ -264,10 +264,10 @@ export declare namespace spend {
  *
  * ```ts
  * import { Awakened, Write } from "@awakened-fun/sdk"
- * import { spend } from "@awakened-fun/sdk/Budget"
+ * import * as Budget from "@awakened-fun/sdk/Budget"
  *
  * const agent = Awakened.make({ chain: base, account: agentAccount })
- * await Write.send(agent, spend({ grant, to: shop, amount: 2_000_000n }))
+ * await Write.send(agent, Budget.spend({ grant, to: shop, amount: 2_000_000n }))
  * ```
  *
  * @see request

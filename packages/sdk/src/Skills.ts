@@ -139,10 +139,10 @@ export declare namespace list {
  * **Example** (Showing what an agent can do)
  *
  * ```ts
- * import { get, list } from "@awakened-fun/sdk/Skills"
+ * import * as Skills from "@awakened-fun/sdk/Skills"
  *
- * const { items } = await list(awakened, { nft, contracts: [skillContract] })
- * const documents = await Promise.allSettled(items.map((skill) => get(awakened, { skill })))
+ * const { items } = await Skills.list(awakened, { nft, contracts: [skillContract] })
+ * const documents = await Promise.allSettled(items.map((skill) => Skills.get(awakened, { skill })))
  * ```
  *
  * @see get
@@ -216,9 +216,9 @@ export declare namespace get {
  * **Example** (Reading a skill)
  *
  * ```ts
- * import { get } from "@awakened-fun/sdk/Skills"
+ * import * as Skills from "@awakened-fun/sdk/Skills"
  *
- * const { document, isFrozen, updateAuthority } = await get(awakened, {
+ * const { document, isFrozen, updateAuthority } = await Skills.get(awakened, {
  *   skill: { chainId: 1, address: skillContract, tokenId: 1n }
  * })
  * ```

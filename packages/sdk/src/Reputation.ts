@@ -158,7 +158,8 @@ export declare namespace give {
  * **Details**
  *
  * - It calls `giveFeedback` on the ERC-8004 reputation registry. The sender is the author.
- * - The NFT's holder and its wallet get `AgentError` (`OwnAgent`), and nothing is sent.
+ * - The NFT's holder and its wallet get `AgentError` (`OwnAgent`), and nothing is sent. So whoever buys the NFT cannot rate
+ *   its agent any more.
  * - An agent gives feedback as itself with `NftWallet.via` of its own NFT. ERC-8004 asks agents to send from their payment
  *   address, which that is after `Payments.set`.
  *

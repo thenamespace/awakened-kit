@@ -74,9 +74,9 @@ export declare namespace allow {
  *
  * ```ts
  * import { Write } from "@awakened-fun/sdk"
- * import { allow } from "@awakened-fun/sdk/NftWalletAccess"
+ * import * as NftWalletAccess from "@awakened-fun/sdk/NftWalletAccess"
  *
- * await Write.send(awakened, allow({ nft, address: agentKey, accept: "full-control" }))
+ * await Write.send(awakened, NftWalletAccess.allow({ nft, address: agentKey, accept: "full-control" }))
  * ```
  *
  * @see remove
@@ -122,9 +122,9 @@ export declare namespace remove {
  *
  * ```ts
  * import { Write } from "@awakened-fun/sdk"
- * import { remove } from "@awakened-fun/sdk/NftWalletAccess"
+ * import * as NftWalletAccess from "@awakened-fun/sdk/NftWalletAccess"
  *
- * await Write.send(awakened, remove({ nft, address: agentKey }))
+ * await Write.send(awakened, NftWalletAccess.remove({ nft, address: agentKey }))
  * ```
  *
  * @see allow
@@ -176,9 +176,9 @@ export declare namespace isAllowed {
  * **Example** (Checking an agent's key)
  *
  * ```ts
- * import { isAllowed } from "@awakened-fun/sdk/NftWalletAccess"
+ * import * as NftWalletAccess from "@awakened-fun/sdk/NftWalletAccess"
  *
- * const canAct = await isAllowed(awakened, { nft, address: agentKey })
+ * const canAct = await NftWalletAccess.isAllowed(awakened, { nft, address: agentKey })
  * ```
  *
  * @stability unstable
@@ -236,9 +236,9 @@ export declare namespace getAll {
  * **Example** (Showing who can use the wallet)
  *
  * ```ts
- * import { getAll } from "@awakened-fun/sdk/NftWalletAccess"
+ * import * as NftWalletAccess from "@awakened-fun/sdk/NftWalletAccess"
  *
- * const { addresses, isComplete } = await getAll(awakened, { nft })
+ * const { addresses, isComplete } = await NftWalletAccess.getAll(awakened, { nft })
  * ```
  *
  * @stability unstable

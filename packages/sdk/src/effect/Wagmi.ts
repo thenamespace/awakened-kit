@@ -43,10 +43,10 @@ export const fromConfig = (
  *
  * ```ts
  * import { Write } from "@awakened-fun/sdk/effect"
- * import { layer } from "@awakened-fun/sdk/effect/Wagmi"
+ * import * as Wagmi from "@awakened-fun/sdk/effect/Wagmi"
  * import { Effect } from "effect"
  *
- * const sent = Write.send(Write.fromCalls({ calls: [{ to, data }] })).pipe(Effect.provide(layer(wagmiConfig)))
+ * const sent = Write.send(Write.fromCalls({ calls: [{ to, data }] })).pipe(Effect.provide(Wagmi.layer(wagmiConfig)))
  * ```
  *
  * @stability unstable

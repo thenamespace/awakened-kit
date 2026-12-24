@@ -168,11 +168,11 @@ export type Reason = JobNotFound | JobNotReady | NotJobRole | PriceChanged | Ref
  * **Example** (Saying when a client can have the money back)
  *
  * ```ts import.meta.vitest
- * import { JobError, RefundTooEarly } from "@awakened-fun/sdk/JobError"
+ * import * as JobError from "@awakened-fun/sdk/JobError"
  *
- * const reason = new RefundTooEarly({ jobId: 7n, date: new Date("2027-01-02") })
+ * const reason = new JobError.RefundTooEarly({ jobId: 7n, date: new Date("2027-01-02") })
  *
- * const error = new JobError({ reason })
+ * const error = new JobError.JobError({ reason })
  *
  * error.shortMessage // => "The money of job 7 can go back from 2027-01-02T00:00:00.000Z"
  * ```

@@ -217,13 +217,15 @@ export declare namespace getReport {
  * - **A report promises nothing.** Unless the NFT's wallet is locked, the seller can empty it a second later. `Sale.buy` with
  *   `expect` undoes the purchase when they did.
  * - The text in the agent's file and its name are the seller's words.
+ * - It reads the wallet's whole history for allowances. On a public RPC that can take half a minute: show the page first, and
+ *   use an RPC of your own in production.
  *
  * **Example** (Showing a buyer what they get)
  *
  * ```ts
- * import { getReport } from "@awakened-fun/sdk/Sale"
+ * import * as Sale from "@awakened-fun/sdk/Sale"
  *
- * const { comesWith, warnings } = await getReport(awakened, { nft, tokens: [usdc] })
+ * const { comesWith, warnings } = await Sale.getReport(awakened, { nft, tokens: [usdc] })
  * for (const { message } of warnings) console.warn(message)
  * ```
  *
@@ -297,9 +299,9 @@ export declare namespace reset {
  *
  * ```ts
  * import { Payments, Write } from "@awakened-fun/sdk"
- * import { reset } from "@awakened-fun/sdk/Sale"
+ * import * as Sale from "@awakened-fun/sdk/Sale"
  *
- * await Write.send(awakened, [reset({ nft, fileUrl }), Payments.set({ nft })])
+ * await Write.send(awakened, [Sale.reset({ nft, fileUrl }), Payments.set({ nft })])
  * ```
  *
  * @see getReport
@@ -463,10 +465,10 @@ export interface Signature {
  * **Example** (An order book on your own server)
  *
  * ```ts
- * import type { Orders } from "@awakened-fun/sdk/Sale"
+ * import type * as Sale from "@awakened-fun/sdk/Sale"
  * import { zeroHash } from "viem"
  *
- * const orders: Orders = {
+ * const orders: Sale.Orders = {
  *   getTerms: async () => ({ fees: [], conduitKey: zeroHash }),
  *   publish: async ({ listing, signature }) => api.save(listing, signature),
  *   find: async (nft) => api.cheapestOrder(nft),
@@ -566,13 +568,13 @@ export declare namespace list {
  *
  * ```ts
  * import { Write } from "@awakened-fun/sdk"
- * import { make } from "@awakened-fun/sdk/OpenSea"
- * import { list } from "@awakened-fun/sdk/Sale"
+ * import * as OpenSea from "@awakened-fun/sdk/OpenSea"
+ * import * as Sale from "@awakened-fun/sdk/Sale"
  * import { parseEther } from "viem"
  *
- * const orders = make({ apiKey })
+ * const orders = OpenSea.make({ apiKey })
  *
- * const { value } = await Write.send(awakened, list({ nft, orders, price: parseEther("6"), days: 7 }))
+ * const { value } = await Write.send(awakened, Sale.list({ nft, orders, price: parseEther("6"), days: 7 }))
  * console.log(value.hash, value.fees)
  * ```
  *
@@ -646,9 +648,9 @@ export declare namespace getListing {
  * **Example** (Showing the price)
  *
  * ```ts
- * import { getListing } from "@awakened-fun/sdk/Sale"
+ * import * as Sale from "@awakened-fun/sdk/Sale"
  *
- * const listing = await getListing(awakened, { nft, orders })
+ * const listing = await Sale.getListing(awakened, { nft, orders })
  * console.log(listing === null ? "not for sale" : listing.price)
  * ```
  *
@@ -705,9 +707,9 @@ export declare namespace cancel {
  *
  * ```ts
  * import { Write } from "@awakened-fun/sdk"
- * import { cancel } from "@awakened-fun/sdk/Sale"
+ * import * as Sale from "@awakened-fun/sdk/Sale"
  *
- * await Write.send(awakened, cancel({ listing }))
+ * await Write.send(awakened, Sale.cancel({ listing }))
  * ```
  *
  * @see list
@@ -803,12 +805,12 @@ export declare namespace buy {
  *
  * ```ts
  * import { Payments, Write } from "@awakened-fun/sdk"
- * import { buy, getListing, getReport } from "@awakened-fun/sdk/Sale"
+ * import * as Sale from "@awakened-fun/sdk/Sale"
  *
- * const listing = await getListing(awakened, { nft, orders })
- * const { comesWith } = await getReport(awakened, { nft, tokens: [usdc] })
+ * const listing = await Sale.getListing(awakened, { nft, orders })
+ * const { comesWith } = await Sale.getReport(awakened, { nft, tokens: [usdc] })
  * if (listing !== null) {
- *   await Write.send(awakened, buy({ listing, orders, expect: comesWith }))
+ *   await Write.send(awakened, Sale.buy({ listing, orders, expect: comesWith }))
  *   await Write.send(awakened, Payments.set({ nft }))
  * }
  * ```

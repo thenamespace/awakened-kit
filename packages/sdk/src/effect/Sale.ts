@@ -137,7 +137,7 @@ export type Listing = Root.Listing
 /**
  * Why nobody can buy a listing; see `Sale.InactiveStatus` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */

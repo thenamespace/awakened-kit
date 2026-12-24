@@ -7,7 +7,7 @@
  *   nobody can remove it.
  * - Whoever holds the NFT manages its agent. For ERC-1155 and ERC-6909, that is anybody who holds one of the token.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import type { Hex } from "viem"
@@ -28,7 +28,7 @@ import type * as Write from "./Write.ts"
 /**
  * The identity of an NFT's agent.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -46,7 +46,7 @@ export interface Identity {
 /**
  * What `Identity.register` returns.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -58,14 +58,14 @@ export interface Registered {
 /**
  * Types of `Identity.register`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace register {
   /**
    * Options for `Identity.register`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -84,7 +84,7 @@ export declare namespace register {
   /**
    * What planning `Identity.register` fails with. Sending it adds `Write.Write.SendError`.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -129,7 +129,7 @@ export declare namespace register {
  * value.agentId
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category writing
  * @since 0.1.0
  */
@@ -138,14 +138,14 @@ export const register: (options: register.Options) => Write.Write<Registered, re
 /**
  * Types of `Identity.setFileUrl`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace setFileUrl {
   /**
    * Options for `Identity.setFileUrl`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -164,7 +164,7 @@ export declare namespace setFileUrl {
   /**
    * What planning `Identity.setFileUrl` fails with. Sending it adds `Write.Write.SendError`.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -194,7 +194,7 @@ export declare namespace setFileUrl {
  * await Write.send(awakened, Identity.setFileUrl({ nft, fileUrl: "https://example.com/momo-2.json" }))
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category writing
  * @since 0.1.0
  */
@@ -203,14 +203,14 @@ export const setFileUrl: (options: setFileUrl.Options) => Write.Write<void, setF
 /**
  * Types of `Identity.get`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace get {
   /**
    * What `Identity.get` reads.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -221,7 +221,7 @@ export declare namespace get {
   /**
    * Options for `Identity.get`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -233,7 +233,7 @@ export declare namespace get {
   /**
    * What `Identity.get` fails with.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -267,7 +267,7 @@ export declare namespace get {
  * identity?.agentId // 57013n
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */

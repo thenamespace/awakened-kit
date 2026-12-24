@@ -377,7 +377,7 @@ export interface Listing {
  * Why nobody can buy a listing: the seller cancelled it, does not hold the NFT any more (`"moved"`), or took the market's
  * approval back (`"unapproved"`), it was bought, its time is over, or it has not started (`"early"`).
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */

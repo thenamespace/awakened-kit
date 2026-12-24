@@ -1,7 +1,7 @@
 /**
  * Failures in the values passed to a call: an NFT reference and other arguments.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Data from "effect/Data"
@@ -20,7 +20,7 @@ const TypeId = "~@awakened-fun/sdk/InputError" as const
  * Code `INVALID_NFT`. `field` names the first part that is wrong and `input` is the value it had. Retrying fails the
  * same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -42,7 +42,7 @@ export class InvalidNft extends Data.TaggedError("InvalidNft")<
  *
  * Code `INVALID_INTEROP_ADDRESS`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -67,7 +67,7 @@ export class InvalidInteropAddress
  *
  * Code `INVALID_ARGUMENT`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -85,7 +85,7 @@ export class InvalidArgument extends Data.TaggedError("InvalidArgument")<
 /**
  * The reason behind a `InputError`.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -113,7 +113,7 @@ export type Reason =
  * error.shortMessage // => "0 is not a valid NFT chainId"
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -169,7 +169,7 @@ export class InputError extends Data.TaggedError("InputError")<
 /**
  * Checks whether a value is a `InputError`, from any copy of the package.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */

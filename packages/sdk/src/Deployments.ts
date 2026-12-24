@@ -11,7 +11,7 @@
  * Deployments.get({ chainId: 4663 })?.name // => "robinhood"
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Arr from "effect/Array"
@@ -20,7 +20,7 @@ import { type Address, isAddress } from "viem"
 /**
  * The contracts agents use on one chain.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -41,7 +41,7 @@ export interface Deployment {
  * The addresses of a `Deployment`: what every agent needs, and what one feature each needs. A deployment without an
  * optional contract, such as a devnet's, serves everything but that feature.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -89,7 +89,7 @@ const shared = {
 /**
  * The contracts on Ethereum.
  *
- * @stability unstable
+ * @stability stable
  * @category constants
  * @since 0.1.0
  */
@@ -110,7 +110,7 @@ export const ethereum = {
 /**
  * The contracts on Base.
  *
- * @stability unstable
+ * @stability stable
  * @category constants
  * @since 0.1.0
  */
@@ -128,7 +128,7 @@ export const base = {
 /**
  * The contracts on Robinhood Chain.
  *
- * @stability unstable
+ * @stability stable
  * @category constants
  * @since 0.1.0
  */
@@ -157,7 +157,7 @@ const builtIn: ReadonlyArray<Deployment> = [ethereum, base, robinhood]
  * Deployments.get({ chainId: 31337 }) // => undefined
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category getters
  * @since 0.1.0
  */
@@ -175,7 +175,7 @@ export const get = (options: { readonly chainId: number }): Deployment | undefin
  * Deployments.list().map((deployment) => deployment.chainId) // => [1, 8453, 4663]
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category getters
  * @since 0.1.0
  */
@@ -211,7 +211,7 @@ const required = [
  * Deployments.issues(broken) // => ["contracts.adapter is not an address"]
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category validation
  * @since 0.1.0
  */

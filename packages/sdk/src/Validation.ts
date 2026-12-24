@@ -15,7 +15,7 @@
  *   here, and an agent has validations only in a registry with other rules.
  * - A score says what the validator thinks. Count only validators you trust.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 import type { Address, Hash, Hex } from "viem"
@@ -35,7 +35,7 @@ import type * as Write from "./Write.ts"
 /**
  * A request for a check, and the answer when there is one.
  *
- * @stability unstable
+ * @stability experimental
  * @category models
  * @since 0.1.0
  */
@@ -61,7 +61,7 @@ export interface Validation {
 /**
  * The answers about an agent, counted.
  *
- * @stability unstable
+ * @stability experimental
  * @category models
  * @since 0.1.0
  */
@@ -74,14 +74,14 @@ export interface Summary {
 /**
  * Types of `Validation.list`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace list {
   /**
    * What `Validation.list` reads.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -100,7 +100,7 @@ export declare namespace list {
   /**
    * Options for `Validation.list`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -112,7 +112,7 @@ export declare namespace list {
   /**
    * What `Validation.list` fails with.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -141,7 +141,7 @@ export declare namespace list {
  * ```
  *
  * @see getSummary
- * @stability unstable
+ * @stability experimental
  * @category reading
  * @since 0.1.0
  */
@@ -151,14 +151,14 @@ export const list = (awakened: Awakened.Awakened, options: list.Options): Promis
 /**
  * Types of `Validation.get`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace get {
   /**
    * What `Validation.get` reads.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -176,7 +176,7 @@ export declare namespace get {
   /**
    * Options for `Validation.get`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -188,7 +188,7 @@ export declare namespace get {
   /**
    * What `Validation.get` fails with.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -211,7 +211,7 @@ export declare namespace get {
  * const isAnswered = validation !== null && validation.score !== null
  * ```
  *
- * @stability unstable
+ * @stability experimental
  * @category reading
  * @since 0.1.0
  */
@@ -221,14 +221,14 @@ export const get = (awakened: Awakened.Awakened, options: get.Options): Promise<
 /**
  * Types of `Validation.getSummary`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace getSummary {
   /**
    * What `Validation.getSummary` reads.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -246,7 +246,7 @@ export declare namespace getSummary {
   /**
    * Options for `Validation.getSummary`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -258,7 +258,7 @@ export declare namespace getSummary {
   /**
    * What `Validation.getSummary` fails with.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -281,7 +281,7 @@ export declare namespace getSummary {
  * ```
  *
  * @see list
- * @stability unstable
+ * @stability experimental
  * @category reading
  * @since 0.1.0
  */
@@ -291,14 +291,14 @@ export const getSummary = (awakened: Awakened.Awakened, options: getSummary.Opti
 /**
  * Types of `Validation.respond`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace respond {
   /**
    * Options for `Validation.respond`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -324,7 +324,7 @@ export declare namespace respond {
   /**
    * What planning `Validation.respond` fails with. Sending it adds `Write.Write.SendError`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -347,7 +347,7 @@ export declare namespace respond {
  * await Write.send(awakened, Validation.respond({ registry, requestHash, score: 100, tag: "re-executed" }))
  * ```
  *
- * @stability unstable
+ * @stability experimental
  * @category writing
  * @since 0.1.0
  */

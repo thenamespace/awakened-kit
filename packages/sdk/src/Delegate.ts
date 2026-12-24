@@ -12,7 +12,7 @@
  *
  * A delegate can change the agent's file and payment address. Allow only an account you trust with both.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import type { Address } from "viem"
@@ -30,7 +30,7 @@ import type * as Write from "./Write.ts"
 /**
  * A delegate of an NFT's agent.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -43,7 +43,7 @@ export interface Selection {
 /**
  * What the functions of `Delegate` fail with. Sending a write adds `Write.Write.SendError`.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -71,7 +71,7 @@ export type ErrorType =
  * await Write.send(awakened, Delegate.allow({ nft, address: server }))
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category writing
  * @since 0.1.0
  */
@@ -97,7 +97,7 @@ export const allow: (options: Selection) => Write.Write<void, ErrorType> = inter
  * await Write.send(awakened, Delegate.remove({ nft, address: server }))
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category writing
  * @since 0.1.0
  */
@@ -106,14 +106,14 @@ export const remove: (options: Selection) => Write.Write<void, ErrorType> = inte
 /**
  * Types of `Delegate.isAllowed`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace isAllowed {
   /**
    * Options for `Delegate.isAllowed`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -138,7 +138,7 @@ export declare namespace isAllowed {
  * const canManage = await Delegate.isAllowed(awakened, { nft, address: server })
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */

@@ -1,7 +1,7 @@
 /**
  * Failures about a skill that an NFT carries (ERC-8338).
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Data from "effect/Data"
@@ -19,7 +19,7 @@ const TypeId = "~@awakened-fun/sdk/SkillError" as const
  *
  * Code `SKILL_NOT_FOUND`. Retrying fails the same way. A skill that somebody burned never comes back.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -41,7 +41,7 @@ export class SkillNotFound extends Data.TaggedError("SkillNotFound")<
  *
  * Code `SKILL_UNAVAILABLE`. Retrying can succeed. IPFS has a file only as long as somebody keeps it there.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -68,7 +68,7 @@ export class SkillUnavailable extends Data.TaggedError("SkillUnavailable")<
  * ERC-8338, and `"document"` when the main document does. Retrying can succeed when the server was wrong, or when the skill
  * changed at that moment.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -90,7 +90,7 @@ export class SkillNotVerified extends Data.TaggedError("SkillNotVerified")<
  *
  * Code `SKILL_ENCRYPTED`. Retrying fails the same way. The skill's publisher says who can read it, and how.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -106,7 +106,7 @@ export class SkillEncrypted extends Data.TaggedError("SkillEncrypted")<AwakenedE
 /**
  * Why a `SkillError` failed.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -132,7 +132,7 @@ export type Reason = SkillEncrypted | SkillNotFound | SkillNotVerified | SkillUn
  * error.isRetryable // => true
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -188,7 +188,7 @@ export class SkillError extends Data.TaggedError("SkillError")<
 /**
  * Checks whether a value is a `SkillError`, from any copy of the package.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */

@@ -2,7 +2,7 @@
  * The agent's onchain identity: an ERC-8004 agent, bound to the NFT by the ERC-8217 adapter, with the client read from
  * the `Awakened` service and failures in the error channel.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Effect from "effect/Effect"
@@ -15,7 +15,7 @@ import { Awakened } from "./Awakened.ts"
 /**
  * The identity of an NFT's agent; see `Identity.Identity` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -24,7 +24,7 @@ export type Identity = Root.Identity
 /**
  * What `Identity.register` returns; see `Identity.Registered` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -33,14 +33,14 @@ export type Registered = Root.Registered
 /**
  * Types of `Identity.register`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace register {
   /**
    * What `Identity.register` fails with; see `Identity.register.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -50,7 +50,7 @@ export declare namespace register {
 /**
  * Gives an NFT an agent; see `Identity.register` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category writing
  * @since 0.1.0
  */
@@ -61,14 +61,14 @@ export const register: (
 /**
  * Types of `Identity.setFileUrl`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace setFileUrl {
   /**
    * What `Identity.setFileUrl` fails with; see `Identity.setFileUrl.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -78,7 +78,7 @@ export declare namespace setFileUrl {
 /**
  * Points the agent at another file; see `Identity.setFileUrl` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category writing
  * @since 0.1.0
  */
@@ -89,14 +89,14 @@ export const setFileUrl: (
 /**
  * Types of `Identity.get`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace get {
   /**
    * What `Identity.get` fails with; see `Identity.get.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -106,7 +106,7 @@ export declare namespace get {
 /**
  * Reads the identity of an NFT's agent, or `null` when the NFT has none; see `Identity.get` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */

@@ -5,7 +5,7 @@
  * the values come from outside, such as a URL or a form: it checks each field and
  * returns the contract address with its checksum.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Result from "effect/Result"
@@ -16,7 +16,7 @@ import * as InputError from "./InputError.ts"
 /**
  * One NFT on one chain.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -29,7 +29,7 @@ export interface Nft {
 /**
  * The token standard of an NFT's contract. An ERC-721 token has one holder; the others can have many.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */

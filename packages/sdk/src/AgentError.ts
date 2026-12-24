@@ -1,7 +1,7 @@
 /**
  * Failures about an agent: its identity, the NFT it belongs to and its file.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Data from "effect/Data"
@@ -21,7 +21,7 @@ const TypeId = "~@awakened-fun/sdk/AgentError" as const
  *
  * Code `ALREADY_REGISTERED`. Retrying fails the same way. `agentId` is the NFT's agent, the newest when it has several.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -43,7 +43,7 @@ export class AlreadyRegistered
  *
  * Code `NOT_REGISTERED`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -71,7 +71,7 @@ export class NotRegistered extends Data.TaggedError("NotRegistered")<
  * agent's ID. In one atomic batch nothing landed, and the same send can be repeated. Without batches the agent may be
  * registered by now, so send the other writes alone.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -91,7 +91,7 @@ export class AgentIdTaken extends Data.TaggedError("AgentIdTaken")<AwakenedError
  *
  * Code `NOT_HOLDER`. Retrying fails the same way until the sender holds the NFT.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -123,7 +123,7 @@ export class NotHolder extends Data.TaggedError("NotHolder")<
  * Code `OWN_AGENT`. Retrying fails the same way until somebody else holds the NFT. The contracts would take the rating,
  * because they only know the adapter as the agent's owner.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -144,7 +144,7 @@ export class OwnAgent extends Data.TaggedError("OwnAgent")<AwakenedError.ReasonF
  *
  * Code `TOKEN_NOT_SUPPORTED`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -167,7 +167,7 @@ export class TokenNotSupported
  *
  * Code `TOKEN_NOT_FOUND`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -190,7 +190,7 @@ export class TokenNotFound
  *
  * Code `NO_SINGLE_OWNER`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -216,7 +216,7 @@ export class NoSingleOwner
  * Code `SIGNATURE_REQUIRED`. Retrying fails the same way. The sender signs for its own address, and the NFT's holder for
  * the NFT's wallet. Any other address needs `signer`. `address` is missing when the send sets several.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -242,7 +242,7 @@ export class SignatureRequired
  *
  * Code `SIGNATURE_EXPIRED`. Retrying can succeed: it asks for a new signature.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -263,7 +263,7 @@ export class SignatureExpired extends Data.TaggedError("SignatureExpired")<Awake
  *
  * Code `FILE_INVALID`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -285,7 +285,7 @@ export class FileInvalid extends Data.TaggedError("FileInvalid")<
  *
  * Code `FILE_UNAVAILABLE`. Retrying can succeed.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -305,7 +305,7 @@ export class FileUnavailable extends Data.TaggedError("FileUnavailable")<
 /**
  * The reason behind an `AgentError`.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -342,7 +342,7 @@ export type Reason =
  * error.shortMessage // => "The agent's file cannot be read: it is not JSON"
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -398,7 +398,7 @@ export class AgentError extends Data.TaggedError("AgentError")<
 /**
  * Checks whether a value is an `AgentError`, from any copy of the package.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */

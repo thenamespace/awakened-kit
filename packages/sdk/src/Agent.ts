@@ -2,7 +2,7 @@
  * An NFT's agent as a whole: everything about it in one call, whether its parts belong together, and the search for
  * others.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Arr from "effect/Array"
@@ -29,7 +29,7 @@ import type * as Verification from "./Verification.ts"
 /**
  * An NFT and its agent, as far as it has one.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -53,14 +53,14 @@ export interface Agent {
 /**
  * Types of `Agent.get`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace get {
   /**
    * What `Agent.get` reads.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -71,7 +71,7 @@ export declare namespace get {
   /**
    * Options for `Agent.get`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -83,7 +83,7 @@ export declare namespace get {
   /**
    * What `Agent.get` fails with.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -112,7 +112,7 @@ export declare namespace get {
  * const next = identity === null ? "register" : name === null ? "name" : wallet?.isCreated ? "done" : "wallet"
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */
@@ -122,14 +122,14 @@ export const get = (awakened: Awakened.Awakened, options: get.Options): Promise<
 /**
  * Types of `Agent.getMany`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace getMany {
   /**
    * What `Agent.getMany` reads.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -141,7 +141,7 @@ export declare namespace getMany {
   /**
    * Options for `Agent.getMany`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -153,7 +153,7 @@ export declare namespace getMany {
   /**
    * What `Agent.getMany` answers for one NFT: its agent, or why it could not be read. The other one is `null`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -180,7 +180,7 @@ export declare namespace getMany {
  * const asleep = answers.filter(({ agent }) => agent?.identity === null)
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */

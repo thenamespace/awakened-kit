@@ -96,6 +96,10 @@ fix there ports here.
 - A function's `ErrorType`, in its namespace, lists what it can fail with, and its implementation uses it. The Effect twin
   has the same `ErrorType` in a namespace of its own. Never return the whole `AwakenedError` union. Translate a failed
   read with `fromRead` and a failed call with `fromViem` (`src/internal/errors/fromViem.ts`).
+- `@stability`: `stable` when the contracts are live and we would not design it differently, `unstable` when it depends on a
+  service, a third-party type or a design that can still change, `experimental` when its standard is a draft without an
+  official contract. The README's "Stability" table lists the modules, so change both.
+  A `stable` export cannot expose a less stable type: `apiStabilityLeak` fails the type check.
 - Names: a module or function says the job in normal words (`Identity.setFileUrl`), a value keeps the standard's word when
   it is clear (`agentId`, `ubid`), and a name developers say already stays (`X402`). The docs of a function name its ERC
   and contract function, and the README lists them, so a search for `setAgentURI` finds it.

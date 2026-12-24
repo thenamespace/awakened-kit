@@ -15,7 +15,7 @@
  * - **0 is the safest and 100 the worst**, the other way round than a rating. Show `tier`, and nobody mixes them up.
  * - `null` means that there is no score. It does not mean that there is no risk.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 import type { Address } from "viem"
@@ -33,7 +33,7 @@ import type * as Nft from "./Nft.ts"
 /**
  * What a provider says about an agent.
  *
- * @stability unstable
+ * @stability experimental
  * @category models
  * @since 0.1.0
  */
@@ -47,14 +47,14 @@ export interface Score {
 /**
  * Types of `Risk.getScore`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace getScore {
   /**
    * What `Risk.getScore` reads.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -73,7 +73,7 @@ export declare namespace getScore {
   /**
    * Options for `Risk.getScore`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -85,7 +85,7 @@ export declare namespace getScore {
   /**
    * What `Risk.getScore` fails with.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -114,7 +114,7 @@ export declare namespace getScore {
  * const isRisky = score?.tier === "high" || score?.tier === "critical"
  * ```
  *
- * @stability unstable
+ * @stability experimental
  * @category reading
  * @since 0.1.0
  */

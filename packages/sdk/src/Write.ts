@@ -1,7 +1,7 @@
 /**
  * Writes: what the SDK sends, as values you prepare, simulate, estimate and send, alone or merged into one plan.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Effect from "effect/Effect"
@@ -40,7 +40,7 @@ const ViaTypeId = "~@awakened-fun/sdk/Write/Via" as const
  * Making a write sends nothing. `Write.send` plans it against current state, simulates it and sends it.
  * `Write.prepare` returns the plan without sending it.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -53,14 +53,14 @@ export interface Write<out A = void, out E = never> extends Pipeable.Pipeable, I
 /**
  * Types of `Write.Write`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace Write {
   /**
    * Any write.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -69,7 +69,7 @@ export declare namespace Write {
   /**
    * What sending `W` returns: a write's value, a tuple of values for a tuple of writes, nothing for a plan.
    *
-   * @stability unstable
+   * @stability stable
    * @category type-level
    * @since 0.1.0
    */
@@ -81,7 +81,7 @@ export declare namespace Write {
   /**
    * The failures `W`'s planner and known reverts have: the union for a tuple, none for a plan, which is made already.
    *
-   * @stability unstable
+   * @stability stable
    * @category type-level
    * @since 0.1.0
    */
@@ -94,7 +94,7 @@ export declare namespace Write {
    * The failures any send can have, whatever it sends. `AgentError` is among them because the agent contracts can refuse
    * a call when it lands, as when the NFT was sold in between.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -110,7 +110,7 @@ export declare namespace Write {
    * `awaiting-signatures` once a Safe proposed it and until its owners execute it, `submitted` once sent, `confirmed`
    * once its receipts arrived, and `failed` with the error that stopped the send.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -142,7 +142,7 @@ export declare namespace Write {
    * the first bundle. A holder who refuses the upgrade gets one transaction per call with `"auto"`, and an error with
    * `"batch"`. `"sequential"` never asks.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -151,7 +151,7 @@ export declare namespace Write {
   /**
    * An ERC-7677 paymaster service that pays for the bundles a send makes.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -168,7 +168,7 @@ export declare namespace Write {
    *
    * A route is never applied implicitly: a write goes through one only when `via` is passed.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -181,14 +181,14 @@ export declare namespace Write {
   /**
    * Types of `Write.Via`.
    *
-   * @stability unstable
+   * @stability stable
    * @since 0.1.0
    */
   export namespace Via {
     /**
      * What a route sees of the write it sends.
      *
-     * @stability unstable
+     * @stability stable
      * @category models
      * @since 0.1.0
      */
@@ -205,7 +205,7 @@ export declare namespace Write {
      * Where a step a route sent is: pending, landed with its transactions, or failed. A failure without
      * transactions can be sent again; one with them reverted.
      *
-     * @stability unstable
+     * @stability stable
      * @category models
      * @since 0.1.0
      */
@@ -217,7 +217,7 @@ export declare namespace Write {
     /**
      * The failures of route `V`.
      *
-     * @stability unstable
+     * @stability stable
      * @category type-level
      * @since 0.1.0
      */
@@ -227,7 +227,7 @@ export declare namespace Write {
   /**
    * What a sent write returns.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -254,7 +254,7 @@ export declare namespace Write {
 /**
  * Checks whether a value is a write.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */
@@ -286,7 +286,7 @@ export const isWrite: (u: unknown) => u is Write.Any = internal.isWrite
  * Write.key(a) // => `Write.fromCalls:{"calls":[{"data":"0x","to":"${to}","value":"1n"}],"chainId":1}`
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category getters
  * @since 0.1.0
  */
@@ -315,7 +315,7 @@ export const key: (write: Write.Any) => string = writeKey.keyOf
  * Write.isWrite(write) // => true
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category constructors
  * @since 0.1.0
  */
@@ -340,14 +340,14 @@ export const fromCalls = (options: fromCalls.Options): Write<void> => {
 /**
  * Types of `Write.fromCalls`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace fromCalls {
   /**
    * Options for `Write.fromCalls`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -389,7 +389,7 @@ export declare namespace fromCalls {
  * Write.isVia(route) // => true
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category routes
  * @since 0.1.0
  */
@@ -398,14 +398,14 @@ export const via = (options: via.Options): Write.Via<AwakenedError.AwakenedError
 /**
  * Types of `Write.via`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace via {
   /**
    * The members of a route made with `Write.via`, each returning a Promise. Every member is optional.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -421,7 +421,7 @@ export declare namespace via {
 /**
  * Checks whether a value is a route made with `Write.via`.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */
@@ -457,7 +457,7 @@ export const isVia: (u: unknown) => u is Write.Via<unknown> = route.isVia
  * const { hash } = await Write.send(awakened, Write.fromCalls({ calls: [{ to, data }] }))
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category sending
  * @since 0.1.0
  */
@@ -475,14 +475,14 @@ export function send<
 /**
  * Types of `Write.send`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace send {
   /**
    * Options for `Write.send`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -533,7 +533,7 @@ export declare namespace send {
   /**
    * What `Write.send` rejects with for `W`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -552,7 +552,7 @@ export declare namespace send {
  * `Payments.set` needs a signature in its plan, so planning it opens the wallet. Prepare it when the user presses the
  * button, not when the page opens, and send the plan so that the wallet asks once.
  *
- * @stability unstable
+ * @stability stable
  * @category sending
  * @since 0.1.0
  */
@@ -569,14 +569,14 @@ export function prepare<
 /**
  * Types of `Write.prepare`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace prepare {
   /**
    * Options for `Write.prepare`, `Write.simulate` and `Write.estimateGas`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -598,7 +598,7 @@ export declare namespace prepare {
  * Steps after a wait are simulated in later blocks, timed after the wait, when the node supports it; otherwise only
  * the steps before the first wait. A failing step's error is explained as a send's would be.
  *
- * @stability unstable
+ * @stability stable
  * @category sending
  * @since 0.1.0
  */
@@ -613,7 +613,7 @@ export function simulate(
 /**
  * The gas and value sending a write or a plan takes, with the headroom each call is sent with.
  *
- * @stability unstable
+ * @stability stable
  * @category sending
  * @since 0.1.0
  */
@@ -643,7 +643,7 @@ export function estimateGas(
  * - A plan a route sent resumes only with the same route: without `via` it fails with `PlanError`
  *   `PlanRouteRequired`.
  *
- * @stability unstable
+ * @stability stable
  * @category sending
  * @since 0.1.0
  */
@@ -662,7 +662,7 @@ export function resume(
  *
  * - Rejects with `PlanError` `PlanNotFound` when the client's storage has no plan with the id, or the storage fails.
  *
- * @stability unstable
+ * @stability stable
  * @category progress
  * @since 0.1.0
  */
@@ -673,14 +673,14 @@ export function getProgress(awakened: Awakened.Awakened, options: getProgress.Op
 /**
  * Types of `Write.getProgress`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace getProgress {
   /**
    * Options for `Write.getProgress`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -707,7 +707,7 @@ export declare namespace getProgress {
  * for (const progress of pending) await Write.resume(awakened, progress)
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category progress
  * @since 0.1.0
  */
@@ -721,14 +721,14 @@ export function listProgress(
 /**
  * Types of `Write.listProgress`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace listProgress {
   /**
    * Options for `Write.listProgress`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -751,7 +751,7 @@ export declare namespace listProgress {
  *   transaction that is neither from the plan's account nor to one of the step's contracts.
  * - Rejects with `PlanError` `PlanNotFound` when the client's storage has no plan with the id, or the storage fails.
  *
- * @stability unstable
+ * @stability stable
  * @category progress
  * @since 0.1.0
  */
@@ -762,14 +762,14 @@ export function reconcile(awakened: Awakened.Awakened, options: reconcile.Option
 /**
  * Types of `Write.reconcile`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace reconcile {
   /**
    * Options for `Write.reconcile`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -784,7 +784,7 @@ export declare namespace reconcile {
   /**
    * What `Write.reconcile` rejects with.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */

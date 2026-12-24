@@ -164,7 +164,7 @@ export interface SignedPayment {
 /**
  * An agent, by its ID in ERC-8004's registry on a chain.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -187,7 +187,7 @@ export interface Agent {
  * - `"no-identity"`: the server names no agent, or none in the registry the SDK knows.
  * - `"not-read"`: it is not known. `notRead` says what did not answer.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -205,7 +205,7 @@ export type PayeeOutcome =
 /**
  * The rules a delegation has to keep, in ERC-8478's order.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -224,7 +224,7 @@ export type DelegationRule =
 /**
  * What did not answer when the outcome is `"not-read"`.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -233,7 +233,7 @@ export type UnreadPart = "registry" | "registration-file" | "code" | "wallet-eve
 /**
  * What a check of the payee found (ERC-8478).
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -326,7 +326,7 @@ export interface Paid {
  * - `"payee"`: the money would go to the contract that holds the IDs of agents, and be lost.
  * - `"malformed"`: it is not written as x402 says.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -335,7 +335,7 @@ export type SkipReason = "scheme" | "method" | "network" | "token" | "over-limit
 /**
  * A way to pay that was left out.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -549,14 +549,14 @@ export const fetch = (awakened: Awakened.Awakened, options: fetch.Options): Prom
 /**
  * Types of `X402.verifyPayee`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace verifyPayee {
   /**
    * What `X402.verifyPayee` checks.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -576,7 +576,7 @@ export declare namespace verifyPayee {
   /**
    * Options for `X402.verifyPayee`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -588,7 +588,7 @@ export declare namespace verifyPayee {
   /**
    * What `X402.verifyPayee` fails with. A failed read is no failure: it is the outcome `"not-read"`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -617,7 +617,7 @@ export declare namespace verifyPayee {
  * ```
  *
  * @see fetch
- * @stability unstable
+ * @stability experimental
  * @category payments
  * @since 0.1.0
  */
@@ -768,14 +768,14 @@ export const requirePayment = (awakened: Awakened.Awakened, options: requirePaym
 /**
  * Types of `X402.delegatePayee`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace delegatePayee {
   /**
    * What `X402.delegatePayee` signs.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -813,7 +813,7 @@ export declare namespace delegatePayee {
   /**
    * Options for `X402.delegatePayee`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -825,7 +825,7 @@ export declare namespace delegatePayee {
   /**
    * What `X402.delegatePayee` fails with.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -870,7 +870,7 @@ export declare namespace delegatePayee {
  * ```
  *
  * @see requirePayment
- * @stability unstable
+ * @stability experimental
  * @category selling
  * @since 0.1.0
  */

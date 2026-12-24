@@ -26,7 +26,7 @@ export type Kind = Root.Kind
 /**
  * An agent's endpoints; see `Endpoints.Endpoints` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */

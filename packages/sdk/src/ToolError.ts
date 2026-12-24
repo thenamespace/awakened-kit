@@ -1,7 +1,7 @@
 /**
  * Failures about a tool for agents: its entry in the ERC-8257 registry, and its manifest.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Data from "effect/Data"
@@ -21,7 +21,7 @@ const TypeId = "~@awakened-fun/sdk/ToolError" as const
  *
  * Code `TOOL_NOT_FOUND`. Retrying fails the same way. A removed tool never comes back under its ID.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -47,7 +47,7 @@ export class ToolNotFound extends Data.TaggedError("ToolNotFound")<
  * Code `NOT_TOOL_CREATOR`. Retrying fails the same way. A tool an NFT's wallet published changes with
  * `via: NftWallet.via({ nft })`.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -72,7 +72,7 @@ export class NotToolCreator extends Data.TaggedError("NotToolCreator")<
  *
  * Code `MANIFEST_UNAVAILABLE`. Retrying can succeed. A redirect counts as no answer, as ERC-8257 asks.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -98,7 +98,7 @@ export class ManifestUnavailable extends Data.TaggedError("ManifestUnavailable")
  * Code `MANIFEST_NOT_VERIFIED`. Retrying fails the same way until the creator repairs the tool. The hash can also differ for a
  * moment, when the creator changes the file and the registry one after the other.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -123,7 +123,7 @@ const failedChecks: Readonly<Record<Tools.Check, string>> = {
 /**
  * Why a `ToolError` failed.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -149,7 +149,7 @@ export type Reason = ManifestNotVerified | ManifestUnavailable | NotToolCreator 
  * error.isRetryable // => false
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -205,7 +205,7 @@ export class ToolError extends Data.TaggedError("ToolError")<
 /**
  * Checks whether a value is a `ToolError`, from any copy of the package.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */

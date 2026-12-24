@@ -15,7 +15,7 @@
  * - Unless `isFrozen` is `true`, `updateAuthority` can change the skill at any time, also after a sale. Keep the `packageHash` you
  *   agreed to, and ask again when it is another one.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 import type { Address, Hash } from "viem"
@@ -33,7 +33,7 @@ import type { SkillError } from "./SkillError.ts"
 /**
  * A skill, as its contract describes it. It is an `Nft` too, so it goes into `get` as it is.
  *
- * @stability unstable
+ * @stability experimental
  * @category models
  * @since 0.1.0
  */
@@ -56,7 +56,7 @@ export interface Skill extends Nft.Nft {
 /**
  * A skill with its main document.
  *
- * @stability unstable
+ * @stability experimental
  * @category models
  * @since 0.1.0
  */
@@ -68,7 +68,7 @@ export interface Loaded extends Skill {
 /**
  * The skills an agent has.
  *
- * @stability unstable
+ * @stability experimental
  * @category models
  * @since 0.1.0
  */
@@ -82,14 +82,14 @@ export interface List {
 /**
  * Types of `Skills.list`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace list {
   /**
    * What `Skills.list` reads.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -109,7 +109,7 @@ export declare namespace list {
   /**
    * Options for `Skills.list`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -121,7 +121,7 @@ export declare namespace list {
   /**
    * What `Skills.list` fails with.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -146,7 +146,7 @@ export declare namespace list {
  * ```
  *
  * @see get
- * @stability unstable
+ * @stability experimental
  * @category reading
  * @since 0.1.0
  */
@@ -156,14 +156,14 @@ export const list = (awakened: Awakened.Awakened, options: list.Options): Promis
 /**
  * Types of `Skills.get`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace get {
   /**
    * What `Skills.get` reads.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -175,7 +175,7 @@ export declare namespace get {
   /**
    * Options for `Skills.get`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -187,7 +187,7 @@ export declare namespace get {
   /**
    * What `Skills.get` fails with.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -223,7 +223,7 @@ export declare namespace get {
  * })
  * ```
  *
- * @stability unstable
+ * @stability experimental
  * @category reading
  * @since 0.1.0
  */

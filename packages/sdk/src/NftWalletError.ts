@@ -2,7 +2,7 @@
  * Failures of an NFT's own wallet: it is locked, it lacks a feature, a bundler refuses it, or a transfer would lose an NFT
  * for good.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Data from "effect/Data"
@@ -22,7 +22,7 @@ const TypeId = "~@awakened-fun/sdk/NftWalletError" as const
  *
  * Code `NFT_WALLET_LOCKED`. Retrying works once `until` has passed. Nobody can end a lock early.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -45,7 +45,7 @@ export class NftWalletLocked extends Data.TaggedError("NftWalletLocked")<
  *
  * Code `OWNERSHIP_CYCLE`. Retrying fails the same way. `nft` is the NFT that would be stuck, and `to` where it was going.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -70,7 +70,7 @@ export class OwnershipCycle extends Data.TaggedError("OwnershipCycle")<
  *
  * Code `NFT_WALLET_NOT_CREATED`. Retrying works once somebody created it.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -92,7 +92,7 @@ export class NftWalletNotCreated extends Data.TaggedError("NftWalletNotCreated")
  *
  * Code `NOT_SUPPORTED_BY_WALLET`. Retrying fails the same way. `feature` is the SDK's function.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -121,7 +121,7 @@ export class NotSupportedByWallet extends Data.TaggedError("NotSupportedByWallet
  * Some bundlers refuse the wallet of every NFT. Tokenbound's wallet works with version 0.6 of the EntryPoint only. It also
  * reads who holds the NFT while it is checked, which the shared rules of bundlers (ERC-7562) forbid.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -138,7 +138,7 @@ export class BundlerRefused extends Data.TaggedError("BundlerRefused")<AwakenedE
 /**
  * Every reason an `NftWalletError` has.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -167,7 +167,7 @@ export type Reason = BundlerRefused | NftWalletLocked | NftWalletNotCreated | No
  * error.code // => "NFT_WALLET_LOCKED"
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -223,7 +223,7 @@ export class NftWalletError extends Data.TaggedError("NftWalletError")<
 /**
  * Checks whether a value is an `NftWalletError`, from any copy of the package.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */

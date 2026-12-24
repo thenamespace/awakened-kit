@@ -9,7 +9,7 @@
  * - Only an indexer sees it, because contracts cannot read events.
  * - ERC-8217 does not define claims. They are the adapter's own.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 import type { Hex } from "viem"
@@ -30,7 +30,7 @@ import type * as Write from "./Write.ts"
 /**
  * A claimed identity.
  *
- * @stability unstable
+ * @stability experimental
  * @category models
  * @since 0.1.0
  */
@@ -39,7 +39,7 @@ export type Claim = Indexer.IndexedClaim
 /**
  * What `Claim.make` returns.
  *
- * @stability unstable
+ * @stability experimental
  * @category models
  * @since 0.1.0
  */
@@ -51,14 +51,14 @@ export interface Claimed {
 /**
  * Types of `Claim.make`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace make {
   /**
    * Options for `Claim.make`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -71,7 +71,7 @@ export declare namespace make {
   /**
    * What planning `Claim.make` fails with. Sending it adds `Write.Write.SendError`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -100,7 +100,7 @@ export declare namespace make {
  * const { value } = await Write.send(awakened, make({ nft, fileUrl }))
  * ```
  *
- * @stability unstable
+ * @stability experimental
  * @category writing
  * @since 0.1.0
  */
@@ -109,14 +109,14 @@ export const make: (options: make.Options) => Write.Write<Claimed, make.ErrorTyp
 /**
  * Types of `Claim.get`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace get {
   /**
    * What `Claim.get` reads.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -127,7 +127,7 @@ export declare namespace get {
   /**
    * Options for `Claim.get`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -139,7 +139,7 @@ export declare namespace get {
   /**
    * What `Claim.get` fails with.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -165,7 +165,7 @@ export declare namespace get {
  * const claim = await get(awakened, { nft })
  * ```
  *
- * @stability unstable
+ * @stability experimental
  * @category reading
  * @since 0.1.0
  */

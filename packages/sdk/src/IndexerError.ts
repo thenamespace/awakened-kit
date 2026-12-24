@@ -2,7 +2,7 @@
  * Failures in indexer reads: an indexer that cannot serve the query, cannot be reached, is behind, or answers with
  * something the SDK cannot read.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Data from "effect/Data"
@@ -16,7 +16,7 @@ const TypeId = "~@awakened-fun/sdk/IndexerError" as const
 /**
  * Where an indexer failure happened: the indexer, the route and the HTTP status, as far as they are known.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -43,7 +43,7 @@ const withStatus = (summary: string, origin: Origin): string =>
  *
  * Code `INDEXER_UNSUPPORTED`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -63,7 +63,7 @@ export class IndexerUnsupported extends Data.TaggedError("IndexerUnsupported")<A
  *
  * Code `INDEXER_UNAVAILABLE`. Retrying can succeed.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -83,7 +83,7 @@ export class IndexerUnavailable extends Data.TaggedError("IndexerUnavailable")<A
  *
  * Code `INDEXER_RATE_LIMITED`. Retrying can succeed.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -103,7 +103,7 @@ export class IndexerRateLimited extends Data.TaggedError("IndexerRateLimited")<A
  *
  * Code `INDEXER_BEHIND`. Retrying can succeed.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -123,7 +123,7 @@ export class IndexerBehind extends Data.TaggedError("IndexerBehind")<AwakenedErr
  *
  * Code `INDEXER_REQUEST_REJECTED`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -145,7 +145,7 @@ export class IndexerRequestRejected
  *
  * Code `INDEXER_RESPONSE_INVALID`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -163,7 +163,7 @@ export class IndexerResponseInvalid
 /**
  * The reason behind an `IndexerError`.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -196,7 +196,7 @@ export type Reason =
  * error.isRetryable // => true
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -252,7 +252,7 @@ export class IndexerError extends Data.TaggedError("IndexerError")<
 /**
  * Checks whether a value is an `IndexerError`, from any copy of the package.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */

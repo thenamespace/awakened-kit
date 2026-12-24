@@ -1,7 +1,7 @@
 /**
  * Failures in how the Awakened client is set up: the chain, the deployments, the transports and the options.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Data from "effect/Data"
@@ -20,7 +20,7 @@ const TypeId = "~@awakened-fun/sdk/ConfigError" as const
  *
  * Code `UNKNOWN_CHAIN`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -42,7 +42,7 @@ export class UnknownChain
  *
  * Code `INVALID_DEPLOYMENT`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -64,7 +64,7 @@ export class InvalidDeployment
  *
  * Code `CHAIN_NOT_CONFIGURED`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -87,7 +87,7 @@ export class ChainNotConfigured
  *
  * Code `CONTRACT_NOT_DEPLOYED`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -110,7 +110,7 @@ export class ContractNotDeployed extends Data.TaggedError("ContractNotDeployed")
  *
  * Code `UNSUPPORTED_ON_DEPLOYMENT`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -133,7 +133,7 @@ export class UnsupportedOnDeployment
  *
  * Code `INVALID_OPTION`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -158,7 +158,7 @@ export class InvalidOption extends Data.TaggedError("InvalidOption")<
  *
  * Code `INDEXER_NOT_CONFIGURED`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -174,7 +174,7 @@ export class IndexerNotConfigured extends Data.TaggedError("IndexerNotConfigured
 /**
  * The reason behind a `ConfigError`.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -206,7 +206,7 @@ export type Reason =
  * error.reason.chainId // => 10
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -262,7 +262,7 @@ export class ConfigError extends Data.TaggedError("ConfigError")<
 /**
  * Checks whether a value is a `ConfigError`, from any copy of the package.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */

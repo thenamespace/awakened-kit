@@ -2,7 +2,7 @@
  * Failures about selling and buying an NFT with its agent. Kept out of the barrel with `Sale`: import
  * `@awakened-fun/sdk/SaleError`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Data from "effect/Data"
@@ -23,7 +23,7 @@ const TypeId = "~@awakened-fun/sdk/SaleError" as const
  *
  * Code `ORDER_MISMATCH`. Retrying fails the same way. `detail` says what is wrong.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -44,7 +44,7 @@ export class OrderMismatch extends Data.TaggedError("OrderMismatch")<AwakenedErr
  *
  * Code `ORDER_NOT_ACTIVE`. Retrying fails the same way, unless `status` is `"early"`.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -76,7 +76,7 @@ export class OrderNotActive extends Data.TaggedError("OrderNotActive")<
  * Code `CONTENT_GONE`. Retrying fails the same way until the seller puts it back. `token` is what is missing: an ERC-20 token, a
  * collection when `tokenId` is set, or `null` for the chain's own money.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -110,7 +110,7 @@ export class ContentGone extends Data.TaggedError("ContentGone")<
  *
  * Code `NOT_SELLER`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -134,7 +134,7 @@ export class NotSeller extends Data.TaggedError("NotSeller")<
  * when it answered. When it fails to `publish`, the NFT is not listed, and what the write sent before stays, such as the
  * approval.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -160,7 +160,7 @@ export class MarketFailed extends Data.TaggedError("MarketFailed")<
 /**
  * Why a `SaleError` failed.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -184,7 +184,7 @@ export type Reason = ContentGone | MarketFailed | NotSeller | OrderMismatch | Or
  * error.shortMessage // => "The NFT's wallet has 0 units of the chain's money, not the expected 5"
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -240,7 +240,7 @@ export class SaleError extends Data.TaggedError("SaleError")<
 /**
  * Checks whether a value is a `SaleError`, from any copy of the package.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */

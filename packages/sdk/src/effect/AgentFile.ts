@@ -1,7 +1,7 @@
 /**
  * The agent's file (ERC-8004): what the agent is called, what it looks like and where it can be reached.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Effect from "effect/Effect"
@@ -15,7 +15,7 @@ import { Awakened } from "./Awakened.ts"
 /**
  * An agent's file, as its JSON is; see `AgentFile.AgentFile` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -24,7 +24,7 @@ export type AgentFile = Root.AgentFile
 /**
  * One way to reach the agent.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -33,7 +33,7 @@ export type Service = Root.Service
 /**
  * An onchain identity a file names.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -42,7 +42,7 @@ export type Registration = Root.Registration
 /**
  * Makes an agent's file; see `AgentFile.make` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category constructors
  * @since 0.1.0
  */
@@ -51,14 +51,14 @@ export const make: (options: Root.make.Options) => Root.AgentFile = Root.make
 /**
  * Types of `AgentFile.get`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace get {
   /**
    * What `AgentFile.get` fails with; see `AgentFile.get.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -68,7 +68,7 @@ export declare namespace get {
 /**
  * Loads the file an NFT's agent publishes now, or `null`; see `AgentFile.get` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */
@@ -98,7 +98,7 @@ export const parseUnsafe: (input: unknown) => Root.AgentFile = Root.parseUnsafe
 /**
  * The file as a `data:` URL, to keep it fully onchain; see `AgentFile.toDataUrl` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category encoding
  * @since 0.1.0
  */

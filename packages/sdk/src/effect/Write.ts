@@ -2,7 +2,7 @@
  * Writes: what the SDK sends, as values you prepare, simulate, estimate and send, with the client read from the
  * `Awakened` service and failures in the error channel.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Effect from "effect/Effect"
@@ -19,7 +19,7 @@ import { Awakened } from "./Awakened.ts"
 /**
  * A write the SDK can send; see `Write.Write` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -28,14 +28,14 @@ export type Write<A = void, E = never> = Root.Write<A, E>
 /**
  * Types of `Write.Write`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace Write {
   /**
    * The failures any send can have, whatever it sends; see `Write.Write.SendError` in the Promise API.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -45,7 +45,7 @@ export declare namespace Write {
 /**
  * Checks whether a value is a write.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */
@@ -54,7 +54,7 @@ export const isWrite: (u: unknown) => u is Root.Write.Any = Root.isWrite
 /**
  * A key that names a write by its operation and options; see `Write.key` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category getters
  * @since 0.1.0
  */
@@ -63,7 +63,7 @@ export const key: (write: Root.Write.Any) => string = Root.key
 /**
  * Makes a write from contract calls, sent in order as one step; see `Write.fromCalls` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category constructors
  * @since 0.1.0
  */
@@ -73,7 +73,7 @@ export const fromCalls: (options: Root.fromCalls.Options) => Root.Write<void> = 
  * The members of a route made with the Effect `Write.via`: Effects that fail with `E` and read the client from the
  * `Awakened` service.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -105,7 +105,7 @@ export interface ViaOptions<E> {
  * route.id // => "relayer"
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category routes
  * @since 0.1.0
  */
@@ -126,7 +126,7 @@ export const via = <E = never>(options: ViaOptions<E>): Root.Write.Via<E> => {
 /**
  * Checks whether a value is a route made with `Write.via`.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */
@@ -135,7 +135,7 @@ export const isVia: (u: unknown) => u is Root.Write.Via<unknown> = Root.isVia
 /**
  * Options of the Effect `Write.prepare`, `Write.simulate` and `Write.estimateGas`, with route `V`.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -144,7 +144,7 @@ export type PrepareOptions<V> = Omit<Root.prepare.Options, "signal" | "via"> & {
 /**
  * Options of the Effect `Write.send`, with route `V`.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -153,14 +153,14 @@ export type SendOptions<V> = Omit<Root.send.Options, "signal" | "via"> & { reado
 /**
  * Types of `Write.send`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace send {
   /**
    * What `Write.send` fails with for `W`, besides the errors of its route (`via`).
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -170,7 +170,7 @@ export declare namespace send {
 /**
  * Plans, simulates and sends a write, writes merged into one plan, or a plan; see `Write.send` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category sending
  * @since 0.1.0
  */
@@ -199,7 +199,7 @@ export const send = <
 /**
  * Plans a write, or writes merged in order, without sending it; see `Write.prepare` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category sending
  * @since 0.1.0
  */
@@ -222,7 +222,7 @@ export const prepare = <
 /**
  * Simulates every step of a write or a plan in order; see `Write.simulate` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category sending
  * @since 0.1.0
  */
@@ -246,7 +246,7 @@ export const simulate = <
 /**
  * The gas and value sending a write or a plan takes; see `Write.estimateGas` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category sending
  * @since 0.1.0
  */
@@ -270,7 +270,7 @@ export const estimateGas = <
 /**
  * Continues a send that was interrupted; see `Write.resume` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category sending
  * @since 0.1.0
  */
@@ -287,7 +287,7 @@ export const resume = <V extends Root.Write.Via<any> = never>(
 /**
  * The saved progress of a plan sent before; see `Write.getProgress` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category progress
  * @since 0.1.0
  */
@@ -299,7 +299,7 @@ export const getProgress = (
 /**
  * The saved progress of every plan in the client's storage; see `Write.listProgress` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category progress
  * @since 0.1.0
  */
@@ -311,14 +311,14 @@ export const listProgress = (
 /**
  * Types of `Write.reconcile`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace reconcile {
   /**
    * What `Write.reconcile` fails with; see `Write.reconcile.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -328,7 +328,7 @@ export declare namespace reconcile {
 /**
  * Records a transaction sent outside the SDK for a step; see `Write.reconcile` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category progress
  * @since 0.1.0
  */

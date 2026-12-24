@@ -74,7 +74,7 @@ export type SignedPayment = Root.SignedPayment
 /**
  * An agent, by its ID in ERC-8004's registry on a chain; see `X402.Agent` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -83,7 +83,7 @@ export type Agent = Root.Agent
 /**
  * Who a payment goes to, in the words of ERC-8478; see `X402.PayeeOutcome` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -92,7 +92,7 @@ export type PayeeOutcome = Root.PayeeOutcome
 /**
  * The rules a delegation has to keep, in ERC-8478's order; see `X402.DelegationRule` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -101,7 +101,7 @@ export type DelegationRule = Root.DelegationRule
 /**
  * What did not answer when the outcome is `"not-read"`; see `X402.UnreadPart` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -110,7 +110,7 @@ export type UnreadPart = Root.UnreadPart
 /**
  * What a check of the payee found (ERC-8478); see `X402.PayeeCheck` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -146,7 +146,7 @@ export type Paid = Root.Paid
 /**
  * Why a way to pay was left out; see `X402.SkipReason` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -155,7 +155,7 @@ export type SkipReason = Root.SkipReason
 /**
  * A way to pay that was left out; see `X402.SkippedOption` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -222,14 +222,14 @@ export const fetch = (
 /**
  * Types of `X402.verifyPayee`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace verifyPayee {
   /**
    * What `X402.verifyPayee` fails with; see `X402.verifyPayee.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -239,7 +239,7 @@ export declare namespace verifyPayee {
 /**
  * Checks whether the money would go to the agent a server names, before you pay (ERC-8478); see `X402.verifyPayee` in the Promise API.
  *
- * @stability unstable
+ * @stability experimental
  * @category payments
  * @since 0.1.0
  */
@@ -298,14 +298,14 @@ export const requirePayment = (
 /**
  * Types of `X402.delegatePayee`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace delegatePayee {
   /**
    * What `X402.delegatePayee` fails with; see `X402.delegatePayee.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -315,7 +315,7 @@ export declare namespace delegatePayee {
 /**
  * Lets an agent be paid at another address, such as a treasury or on another chain (ERC-8478); see `X402.delegatePayee` in the Promise API.
  *
- * @stability unstable
+ * @stability experimental
  * @category selling
  * @since 0.1.0
  */

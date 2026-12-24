@@ -6,7 +6,7 @@
  * - A new agent has no payment address.
  * - The address has to agree with a signature, so nobody can name somebody else's.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import type { Address, Hex } from "viem"
@@ -27,7 +27,7 @@ import type * as Write from "./Write.ts"
 /**
  * What a payment address signs: EIP-712 typed data for the ERC-8004 identity registry.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -53,7 +53,7 @@ export interface TypedData {
 /**
  * Signs for a payment address. A viem local account is one, and so is a wallet client with an account.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -64,7 +64,7 @@ export interface Signer {
 /**
  * What `Payments.set` returns: the address that receives the agent's payments.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -75,14 +75,14 @@ export interface Receiver {
 /**
  * Types of `Payments.set`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace set {
   /**
    * Options for `Payments.set`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -111,7 +111,7 @@ export declare namespace set {
   /**
    * What planning `Payments.set` fails with. Sending it adds `Write.Write.SendError`.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -154,7 +154,7 @@ export declare namespace set {
  * ])
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category writing
  * @since 0.1.0
  */
@@ -163,14 +163,14 @@ export const set: (options: set.Options) => Write.Write<Receiver, set.ErrorType>
 /**
  * Types of `Payments.clear`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace clear {
   /**
    * Options for `Payments.clear`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -187,7 +187,7 @@ export declare namespace clear {
   /**
    * What planning `Payments.clear` fails with. Sending it adds `Write.Write.SendError`.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -214,7 +214,7 @@ export declare namespace clear {
  * await Write.send(awakened, Payments.clear({ nft }))
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category writing
  * @since 0.1.0
  */
@@ -223,14 +223,14 @@ export const clear: (options: clear.Options) => Write.Write<void, clear.ErrorTyp
 /**
  * Types of `Payments.get`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace get {
   /**
    * What `Payments.get` reads.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -247,7 +247,7 @@ export declare namespace get {
   /**
    * Options for `Payments.get`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -259,7 +259,7 @@ export declare namespace get {
   /**
    * What `Payments.get` fails with.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -291,7 +291,7 @@ export declare namespace get {
  * const address = await Payments.get(awakened, { nft })
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */

@@ -10,7 +10,7 @@
  * - It belongs to the holder, so it does **not** end when the NFT is sold.
  * - MetaMask 13.23 and later can do it, for its smart accounts, on Ethereum, Base and Robinhood among others.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 import type { Address, Hex } from "viem"
@@ -29,7 +29,7 @@ import type * as Write from "./Write.ts"
 /**
  * A budget a holder gave. It is plain JSON, so you can store it. It has no key in it: only `spender` can use it.
  *
- * @stability unstable
+ * @stability experimental
  * @category models
  * @since 0.1.0
  */
@@ -55,14 +55,14 @@ export interface Grant {
 /**
  * Types of `Budget.isSupported`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace isSupported {
   /**
    * What `Budget.isSupported` asks.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -78,7 +78,7 @@ export declare namespace isSupported {
   /**
    * Options for `Budget.isSupported`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -90,7 +90,7 @@ export declare namespace isSupported {
   /**
    * What `Budget.isSupported` fails with.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -117,7 +117,7 @@ export declare namespace isSupported {
  * const canGiveBudget = await isSupported(awakened)
  * ```
  *
- * @stability unstable
+ * @stability experimental
  * @category reading
  * @since 0.1.0
  */
@@ -127,14 +127,14 @@ export const isSupported = (awakened: Awakened.Awakened, options: isSupported.Op
 /**
  * Types of `Budget.request`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace request {
   /**
    * What `Budget.request` asks for.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -160,7 +160,7 @@ export declare namespace request {
   /**
    * Options for `Budget.request`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -172,7 +172,7 @@ export declare namespace request {
   /**
    * What `Budget.request` fails with.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -210,7 +210,7 @@ export declare namespace request {
  * ```
  *
  * @see spend
- * @stability unstable
+ * @stability experimental
  * @category writing
  * @since 0.1.0
  */
@@ -220,14 +220,14 @@ export const request = (awakened: Awakened.Awakened, options: request.Options): 
 /**
  * Types of `Budget.spend`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace spend {
   /**
    * Options for `Budget.spend`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -241,7 +241,7 @@ export declare namespace spend {
   /**
    * What planning `Budget.spend` fails with. Sending it adds `Write.Write.SendError`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -271,7 +271,7 @@ export declare namespace spend {
  * ```
  *
  * @see request
- * @stability unstable
+ * @stability experimental
  * @category writing
  * @since 0.1.0
  */

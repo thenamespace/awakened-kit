@@ -1,7 +1,7 @@
 /**
  * Failures about an agent's ENS name: how it is written, and what the app's issuer says about it.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Data from "effect/Data"
@@ -20,7 +20,7 @@ const TypeId = "~@awakened-fun/sdk/NameError" as const
  *
  * Code `INVALID_NAME`. Retrying fails the same way. `Momo` has the suggestion `momo`. A label is one part of a name, without dots.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -47,7 +47,7 @@ export class InvalidName extends Data.TaggedError("InvalidName")<
  *
  * Code `LABEL_TAKEN`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -69,7 +69,7 @@ export class LabelTaken
  *
  * Code `ISSUER_FAILED`. Retrying can succeed. The agent keeps its identity.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -93,7 +93,7 @@ export class IssuerFailed
  *
  * Code `REQUEST_INVALID`. Retrying the same request fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -114,7 +114,7 @@ export class RequestInvalid extends Data.TaggedError("RequestInvalid")<AwakenedE
  *
  * Code `NAME_NOT_WRITABLE`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -132,7 +132,7 @@ export class NameNotWritable
 /**
  * The reason behind a `NameError`.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -157,7 +157,7 @@ export type Reason = InvalidName | LabelTaken | IssuerFailed | RequestInvalid | 
  * error.shortMessage // => "The name momo is taken"
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -213,7 +213,7 @@ export class NameError extends Data.TaggedError("NameError")<
 /**
  * Checks whether a value is an `NameError`, from any copy of the package.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */

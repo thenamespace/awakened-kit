@@ -164,7 +164,7 @@ export type Permission = "no" | "unknown" | "yes"
  * The checks of ERC-8257: the manifest is on the tool's own domain, it is a manifest at all, it has the hash the registry
  * stores, and it names the account that published it.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */

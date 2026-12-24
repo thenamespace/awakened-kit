@@ -8,7 +8,7 @@
  * instances. This module holds the union, the fields every family shares with viem's `BaseError`, the context
  * fields, and a guard that recognises every family.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import type { Address } from "viem"
@@ -37,7 +37,7 @@ import type { WalletError } from "./WalletError.ts"
  * The marker is a string rather than a symbol, so errors from a duplicate copy of `@awakened-fun/sdk` (two versions in
  * one dependency tree) are still recognised.
  *
- * @stability unstable
+ * @stability stable
  * @category type IDs
  * @since 0.1.0
  */
@@ -51,7 +51,7 @@ export const TypeId: "~@awakened-fun/sdk/AwakenedError" = internal.TypeId
  * Narrow it on the family's `_tag` and the reason's `_tag`, with the family guards (`ChainError.isChainError`), or
  * with `Effect.catchTag` and `Effect.catchReason` in the Effect API. Tags and codes only change in a breaking release.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -74,7 +74,7 @@ export type AwakenedError =
 /**
  * The stable code of every reason, such as `"USER_REJECTED"`: what logs, analytics and documentation key on.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -84,7 +84,7 @@ export type Code = AwakenedError["code"]
  * The fields every Awakened error shares with viem's `BaseError`, so code written for viem errors reads Awakened
  * errors the same way, plus what to do about it.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -112,7 +112,7 @@ export interface Fields {
 /**
  * Where an error happened, as far as the call knows. Every family accepts these fields.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -136,7 +136,7 @@ export interface Context {
 /**
  * The fields every reason accepts besides its own: a detail appended to its message, and the failure behind it.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -165,7 +165,7 @@ export interface ReasonFields {
  * AwakenedError.isAwakenedError(new Error("boom")) // => false
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */

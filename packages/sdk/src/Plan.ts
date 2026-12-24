@@ -2,7 +2,7 @@
  * Write plans: the transactions a write sends, step by step, as plain data you can inspect, merge, store and send
  * later.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Result from "effect/Result"
@@ -22,7 +22,7 @@ import type * as PlanError from "./PlanError.ts"
  * A plan is plain data. `Plan.toJson` and `Plan.fromJson` move it between processes, such as a server that prepares
  * and a browser that signs.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -45,7 +45,7 @@ export interface Plan {
 /**
  * One contract call.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -59,7 +59,7 @@ export interface Call {
 /**
  * Calls sent together: in one transaction each, or in one batch when the wallet supports it.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -96,7 +96,7 @@ export interface Step {
  * Sending runs the read right before the step and fails with `PlanError` (`PlanStale`) when it returns something
  * else, such as another holder after the plan was prepared. A step submitted before a resume is not checked again.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -112,7 +112,7 @@ export interface Precondition {
 /**
  * What the sender needs before the plan can succeed: a balance, or a token approval.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -130,7 +130,7 @@ export type Requirement =
 /**
  * Something the sender should know before sending.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -143,7 +143,7 @@ export interface Warning {
 /**
  * How far a sent plan got: the steps submitted, with their transaction hashes, and how it ended.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -172,7 +172,7 @@ export interface Progress {
 /**
  * The outcome of simulating every step of a plan, without sending it.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -191,7 +191,7 @@ export interface Simulation {
 /**
  * The gas and value sending a plan takes.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -211,7 +211,7 @@ export interface Estimate {
  * A Promise interface, so any store fits: `localStorage`, a `fetch` API, a database client. Sending saves progress
  * best effort: a store that fails never fails the write.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -225,7 +225,7 @@ export interface Storage {
 /**
  * Checks whether a value has the shape of a plan.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */
@@ -329,7 +329,7 @@ export const mergeUnsafe = (plans: readonly [Plan, ...ReadonlyArray<Plan>]): Pla
  * Plan.fromJsonUnsafe(Plan.toJson(plan)).requirements // => [{ kind: "balance", amount: 10n }]
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category encoding
  * @since 0.1.0
  */
@@ -423,7 +423,7 @@ export const progressFromJsonUnsafe = (text: string): Progress => Result.getOrTh
 /**
  * Keeps progress in memory, for one process: the default storage.
  *
- * @stability unstable
+ * @stability stable
  * @category constructors
  * @since 0.1.0
  */
@@ -436,7 +436,7 @@ export const memoryStorage: () => Storage = storage.memoryStorage
  *
  * Every method rejects where `localStorage` is unavailable, such as Node without a storage file.
  *
- * @stability unstable
+ * @stability stable
  * @category constructors
  * @since 0.1.0
  */

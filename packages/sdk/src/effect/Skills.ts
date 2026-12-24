@@ -2,7 +2,7 @@
  * Skills that an NFT carries (ERC-8338), with the client read from the `Awakened` service and failures in the error channel.
  * Kept out of the barrel: import `@awakened-fun/sdk/effect/Skills`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 import * as Effect from "effect/Effect"
@@ -14,7 +14,7 @@ import { Awakened } from "./Awakened.ts"
 /**
  * A skill, as its contract describes it; see `Skills.Skill` in the Promise API.
  *
- * @stability unstable
+ * @stability experimental
  * @category models
  * @since 0.1.0
  */
@@ -23,7 +23,7 @@ export type Skill = Root.Skill
 /**
  * A skill with its main document; see `Skills.Loaded` in the Promise API.
  *
- * @stability unstable
+ * @stability experimental
  * @category models
  * @since 0.1.0
  */
@@ -32,7 +32,7 @@ export type Loaded = Root.Loaded
 /**
  * The skills an agent has; see `Skills.List` in the Promise API.
  *
- * @stability unstable
+ * @stability experimental
  * @category models
  * @since 0.1.0
  */
@@ -41,14 +41,14 @@ export type List = Root.List
 /**
  * Types of `Skills.list`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace list {
   /**
    * What `Skills.list` fails with; see `Skills.list.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -59,7 +59,7 @@ export declare namespace list {
  * Lists the skills in the NFT's wallet and in its holder's, from the contracts you name; see `Skills.list` in the
  * Promise API.
  *
- * @stability unstable
+ * @stability experimental
  * @category reading
  * @since 0.1.0
  */
@@ -69,14 +69,14 @@ export const list = (options: Root.list.Parameters): Effect.Effect<List, list.Er
 /**
  * Types of `Skills.get`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace get {
   /**
    * What `Skills.get` fails with; see `Skills.get.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -87,7 +87,7 @@ export declare namespace get {
  * Reads a skill and its main document, once the document is proven; see `Skills.get` in the
  * Promise API.
  *
- * @stability unstable
+ * @stability experimental
  * @category reading
  * @since 0.1.0
  */

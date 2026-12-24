@@ -8,7 +8,7 @@
  * - A name counts only when it confirms the agent with a record of its own (ENSIP-25). Anybody can write any name into an
  *   agent's file.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import type { Account, Address, Hex } from "viem"
@@ -36,7 +36,7 @@ import type * as Write from "./Write.ts"
 /**
  * An agent's name.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -49,7 +49,7 @@ export interface Name {
 /**
  * Whether a label can be issued: nobody has it, somebody has it, or the issuer does not give it out.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -58,7 +58,7 @@ export type Availability = "free" | "taken" | "refused"
 /**
  * The ENS records that belong on an agent's name.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -74,7 +74,7 @@ export interface Records {
 /**
  * What an app can add to a name's records (ENSIP-26).
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -92,7 +92,7 @@ export interface Additions {
  * What an issuer gets when it should issue a name. It is plain JSON, so `JSON.stringify` sends it to a server, where
  * `Name.checkRequest` checks it.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -118,7 +118,7 @@ export interface Request {
 /**
  * A request `Name.checkRequest` found good.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -148,7 +148,7 @@ export interface CheckedRequest {
  *
  * An API that issues a name has to check itself that the holder of the NFT asks. `Name.checkRequest` does it.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -161,14 +161,14 @@ export interface Issuer {
 /**
  * Types of `Name.get`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace get {
   /**
    * What `Name.get` reads.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -185,7 +185,7 @@ export declare namespace get {
   /**
    * Options for `Name.get`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -203,7 +203,7 @@ export declare namespace get {
   /**
    * What `Name.get` fails with.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -236,7 +236,7 @@ export declare namespace get {
  * const name = found?.isConfirmed ? found.name : undefined
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */
@@ -253,14 +253,14 @@ export const get = (awakened: Awakened.Awakened, options: get.Options): Promise<
 /**
  * Types of `Name.check`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace check {
   /**
    * Options for `Name.check`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -274,7 +274,7 @@ export declare namespace check {
   /**
    * What `Name.check` fails with.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -297,7 +297,7 @@ export declare namespace check {
  * const availability = await Name.check(awakened, { issuer, label: "momo" })
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */
@@ -313,14 +313,14 @@ export const check = (awakened: Awakened.Awakened, options: check.Options): Prom
 /**
  * Types of `Name.issue`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace issue {
   /**
    * What `Name.issue` asks for.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -352,7 +352,7 @@ export declare namespace issue {
   /**
    * Options for `Name.issue`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -365,7 +365,7 @@ export declare namespace issue {
   /**
    * What `Name.issue` fails with.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -403,7 +403,7 @@ export declare namespace issue {
  * const { name } = await Name.issue(awakened, { nft, issuer, label: "momo" })
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category writing
  * @since 0.1.0
  */
@@ -419,14 +419,14 @@ export const issue = (awakened: Awakened.Awakened, options: issue.Options): Prom
 /**
  * Types of `Name.set`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace set {
   /**
    * Options for `Name.set`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -451,7 +451,7 @@ export declare namespace set {
   /**
    * What planning `Name.set` fails with. Sending it adds `Write.Write.SendError`.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -491,7 +491,7 @@ export declare namespace set {
  * await Write.send(awakened, Name.set({ nft, name: "momo.eth" }))
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category writing
  * @since 0.1.0
  */
@@ -500,14 +500,14 @@ export const set: (options: set.Options) => Write.Write<void, set.ErrorType> = s
 /**
  * Types of `Name.getRecords`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace getRecords {
   /**
    * What `Name.getRecords` reads.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -524,7 +524,7 @@ export declare namespace getRecords {
   /**
    * Options for `Name.getRecords`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -536,7 +536,7 @@ export declare namespace getRecords {
   /**
    * What `Name.getRecords` fails with.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -559,7 +559,7 @@ export declare namespace getRecords {
  * const { addresses, texts } = await Name.getRecords(awakened, { nft })
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */
@@ -569,14 +569,14 @@ export const getRecords = (awakened: Awakened.Awakened, options: getRecords.Opti
 /**
  * Types of `Name.checkRequest`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace checkRequest {
   /**
    * What `Name.checkRequest` checks.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -590,7 +590,7 @@ export declare namespace checkRequest {
   /**
    * Options for `Name.checkRequest`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -602,7 +602,7 @@ export declare namespace checkRequest {
   /**
    * What `Name.checkRequest` fails with.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -644,7 +644,7 @@ export declare namespace checkRequest {
  * }
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */

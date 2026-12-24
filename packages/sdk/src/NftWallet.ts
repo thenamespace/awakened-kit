@@ -8,7 +8,7 @@
  * - The wallet moves with the NFT. When the NFT is sold, the buyer controls everything in it.
  * - Tokens with many holders (ERC-1155 and ERC-6909) have no wallet.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import type { Account, Address, Hex, SignableMessage, TypedData, TypedDataDefinition } from "viem"
@@ -38,7 +38,7 @@ import type * as Write from "./Write.ts"
 /**
  * Which wallet of which NFT. An NFT has one wallet per implementation and salt, and apps use the default.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -61,7 +61,7 @@ export interface Selection {
 /**
  * What reading or creating a wallet fails with. Sending a write adds `Write.Write.SendError`.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -74,7 +74,7 @@ export type ErrorType =
 /**
  * What `NftWallet.create` returns.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -85,14 +85,14 @@ export interface Created {
 /**
  * Types of `NftWallet.getAddress`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace getAddress {
   /**
    * Options for `NftWallet.getAddress`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -118,7 +118,7 @@ export declare namespace getAddress {
  * const address = await NftWallet.getAddress(awakened, { nft })
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */
@@ -128,14 +128,14 @@ export const getAddress = (awakened: Awakened.Awakened, options: getAddress.Opti
 /**
  * Types of `NftWallet.isCreated`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace isCreated {
   /**
    * Options for `NftWallet.isCreated`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -160,7 +160,7 @@ export declare namespace isCreated {
  * const isReady = await NftWallet.isCreated(awakened, { nft })
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */
@@ -187,7 +187,7 @@ export const isCreated = (awakened: Awakened.Awakened, options: isCreated.Option
  * ])
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category writing
  * @since 0.1.0
  */
@@ -196,7 +196,7 @@ export const create: (options: Selection) => Write.Write<Created, ErrorType> = c
 /**
  * What an NFT's wallet has.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -212,14 +212,14 @@ export interface Balances {
 /**
  * Types of `NftWallet.getBalances`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace getBalances {
   /**
    * What `NftWallet.getBalances` reads.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -231,7 +231,7 @@ export declare namespace getBalances {
   /**
    * Options for `NftWallet.getBalances`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -256,7 +256,7 @@ export declare namespace getBalances {
  * const { native, tokens } = await NftWallet.getBalances(awakened, { nft, tokens: [usdc] })
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */
@@ -266,14 +266,14 @@ export const getBalances = (awakened: Awakened.Awakened, options: getBalances.Op
 /**
  * Types of `NftWallet.send`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace send {
   /**
    * One thing the wallet sends: money, a contract call, or both.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -287,7 +287,7 @@ export declare namespace send {
   /**
    * Options for `NftWallet.send`: one call, or several that succeed or fail together.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -306,7 +306,7 @@ export declare namespace send {
   /**
    * What the writes that send from the wallet fail with. Sending them adds `Write.Write.SendError`.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -347,7 +347,7 @@ export declare namespace send {
  * ```
  *
  * @see via
- * @stability unstable
+ * @stability stable
  * @category writing
  * @since 0.1.0
  */
@@ -356,14 +356,14 @@ export const send: (options: send.Options) => Write.Write<void, send.ErrorType> 
 /**
  * Types of `NftWallet.transferToken`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace transferToken {
   /**
    * Options for `NftWallet.transferToken`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -391,7 +391,7 @@ export declare namespace transferToken {
  * await Write.send(awakened, NftWallet.transferToken({ nft, token: usdc, to: friend, amount: 5_000_000n }))
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category writing
  * @since 0.1.0
  */
@@ -401,14 +401,14 @@ export const transferToken: (options: transferToken.Options) => Write.Write<void
 /**
  * Types of `NftWallet.transferNft`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace transferNft {
   /**
    * Options for `NftWallet.transferNft`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -441,7 +441,7 @@ export declare namespace transferNft {
  * await Write.send(awakened, NftWallet.transferNft({ nft, item: { address: hats, tokenId: 7n }, to: friend }))
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category writing
  * @since 0.1.0
  */
@@ -450,14 +450,14 @@ export const transferNft: (options: transferNft.Options) => Write.Write<void, se
 /**
  * Types of `NftWallet.via`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace via {
   /**
    * What `NftWallet.via` adds to the errors of a write.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -490,7 +490,7 @@ export declare namespace via {
  *
  * @see send
  * @see sponsoredVia
- * @stability unstable
+ * @stability stable
  * @category routes
  * @since 0.1.0
  */
@@ -630,14 +630,14 @@ export const sponsoredVia: (options: sponsoredVia.Options) => Write.Write.Via<sp
 /**
  * Types of `NftWallet.signMessage`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace signMessage {
   /**
    * What `NftWallet.signMessage` signs.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -655,7 +655,7 @@ export declare namespace signMessage {
   /**
    * Options for `NftWallet.signMessage`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -667,7 +667,7 @@ export declare namespace signMessage {
   /**
    * What signing for the NFT's wallet fails with.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -703,7 +703,7 @@ export declare namespace signMessage {
  * ```
  *
  * @see isValidSignature
- * @stability unstable
+ * @stability stable
  * @category signing
  * @since 0.1.0
  */
@@ -713,14 +713,14 @@ export const signMessage = (awakened: Awakened.Awakened, options: signMessage.Op
 /**
  * Types of `NftWallet.signTypedData`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace signTypedData {
   /**
    * What `NftWallet.signTypedData` signs.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -741,7 +741,7 @@ export declare namespace signTypedData {
   /**
    * Options for `NftWallet.signTypedData`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -778,7 +778,7 @@ export declare namespace signTypedData {
  * ```
  *
  * @see isValidSignature
- * @stability unstable
+ * @stability stable
  * @category signing
  * @since 0.1.0
  */
@@ -791,14 +791,14 @@ export const signTypedData = <
 /**
  * Types of `NftWallet.isValidSignature`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace isValidSignature {
   /**
    * What `NftWallet.isValidSignature` checks.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -811,7 +811,7 @@ export declare namespace isValidSignature {
   /**
    * Options for `NftWallet.isValidSignature`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -839,7 +839,7 @@ export declare namespace isValidSignature {
  * ```
  *
  * @see signMessage
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */
@@ -849,7 +849,7 @@ export const isValidSignature = (awakened: Awakened.Awakened, options: isValidSi
 /**
  * What `NftWallet.lock` returns.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -861,14 +861,14 @@ export interface Locked {
 /**
  * Types of `NftWallet.lock`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace lock {
   /**
    * Options for `NftWallet.lock`: how long, or until when. **Nobody can end a lock early.**
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -926,7 +926,7 @@ export declare namespace lock {
  * ```
  *
  * @see getLock
- * @stability unstable
+ * @stability stable
  * @category writing
  * @since 0.1.0
  */
@@ -935,14 +935,14 @@ export const lock: (options: lock.Options) => Write.Write<Locked, send.ErrorType
 /**
  * Types of `NftWallet.getLock`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace getLock {
   /**
    * Options for `NftWallet.getLock`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -968,7 +968,7 @@ export declare namespace getLock {
  * ```
  *
  * @see lock
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */

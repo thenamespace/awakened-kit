@@ -2,7 +2,7 @@
  * An amount of a token that an agent may spend each day, with the client read from the `Awakened` service and failures in
  * the error channel. Import `@awakened-fun/sdk/effect/Budget`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 import * as Effect from "effect/Effect"
@@ -15,7 +15,7 @@ import { Awakened } from "./Awakened.ts"
 /**
  * A budget a holder gave; see `Budget.Grant` in the Promise API.
  *
- * @stability unstable
+ * @stability experimental
  * @category models
  * @since 0.1.0
  */
@@ -24,14 +24,14 @@ export type Grant = Root.Grant
 /**
  * Types of `Budget.isSupported`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace isSupported {
   /**
    * What `Budget.isSupported` fails with; see `Budget.isSupported.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -41,7 +41,7 @@ export declare namespace isSupported {
 /**
  * Checks whether the client's wallet can give a budget on a chain; see `Budget.isSupported` in the Promise API.
  *
- * @stability unstable
+ * @stability experimental
  * @category reading
  * @since 0.1.0
  */
@@ -53,14 +53,14 @@ export const isSupported = (
 /**
  * Types of `Budget.request`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace request {
   /**
    * What `Budget.request` fails with; see `Budget.request.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -70,7 +70,7 @@ export declare namespace request {
 /**
  * Asks the holder to let an agent spend an amount of a token each period; see `Budget.request` in the Promise API.
  *
- * @stability unstable
+ * @stability experimental
  * @category writing
  * @since 0.1.0
  */
@@ -80,14 +80,14 @@ export const request = (options: Root.request.Parameters): Effect.Effect<Root.Gr
 /**
  * Types of `Budget.spend`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace spend {
   /**
    * What planning `Budget.spend` fails with; see `Budget.spend.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -97,7 +97,7 @@ export declare namespace spend {
 /**
  * Sends tokens from a budget; see `Budget.spend` in the Promise API.
  *
- * @stability unstable
+ * @stability experimental
  * @category writing
  * @since 0.1.0
  */

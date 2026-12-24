@@ -19,7 +19,7 @@
  * - **The evaluator alone decides who gets the money.**
  * - The text of a job is a stranger's. Never let a model take it for instructions to you.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 import type { Address, Hash, Hex } from "viem"
@@ -37,7 +37,7 @@ import type * as Write from "./Write.ts"
 /**
  * Where a job is. A job whose time is over stays as it was until somebody calls `refund`, which makes it `"expired"`.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -46,7 +46,7 @@ export type Status = "completed" | "expired" | "funded" | "open" | "rejected" | 
 /**
  * The people of a job: who pays, who works, and who decides whether the work is good.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -55,7 +55,7 @@ export type Role = "client" | "evaluator" | "provider"
 /**
  * What a job costs, for all of it.
  *
- * @stability unstable
+ * @stability experimental
  * @category models
  * @since 0.1.0
  */
@@ -68,7 +68,7 @@ export interface Price {
 /**
  * A job, as the contract has it.
  *
- * @stability unstable
+ * @stability experimental
  * @category models
  * @since 0.1.0
  */
@@ -98,7 +98,7 @@ export interface Job {
 /**
  * A job that was just created.
  *
- * @stability unstable
+ * @stability experimental
  * @category models
  * @since 0.1.0
  */
@@ -110,7 +110,7 @@ export interface Created {
 /**
  * The job a write is about.
  *
- * @stability unstable
+ * @stability experimental
  * @category models
  * @since 0.1.0
  */
@@ -129,14 +129,14 @@ export interface Action {
 /**
  * Types of `Jobs.create`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace create {
   /**
    * Options for `Jobs.create`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -174,7 +174,7 @@ export declare namespace create {
   /**
    * What planning `Jobs.create` fails with. Sending it adds `Write.Write.SendError`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -212,7 +212,7 @@ export declare namespace create {
  * )
  * ```
  *
- * @stability unstable
+ * @stability experimental
  * @category writing
  * @since 0.1.0
  */
@@ -221,14 +221,14 @@ export const create: (options: create.Options) => Write.Write<Created, create.Er
 /**
  * Types of `Jobs.setProvider`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace setProvider {
   /**
    * Options for `Jobs.setProvider`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -242,7 +242,7 @@ export declare namespace setProvider {
   /**
    * What planning `Jobs.setProvider` fails with. Sending it adds `Write.Write.SendError`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -265,7 +265,7 @@ export declare namespace setProvider {
  * await Write.send(awakened, setProvider({ contract, jobId, provider }))
  * ```
  *
- * @stability unstable
+ * @stability experimental
  * @category writing
  * @since 0.1.0
  */
@@ -274,14 +274,14 @@ export const setProvider: (options: setProvider.Options) => Write.Write<void, se
 /**
  * Types of `Jobs.setPrice`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace setPrice {
   /**
    * Options for `Jobs.setPrice`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -298,7 +298,7 @@ export declare namespace setPrice {
   /**
    * What planning `Jobs.setPrice` fails with. Sending it adds `Write.Write.SendError`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -326,7 +326,7 @@ export declare namespace setPrice {
  * )
  * ```
  *
- * @stability unstable
+ * @stability experimental
  * @category writing
  * @since 0.1.0
  */
@@ -335,14 +335,14 @@ export const setPrice: (options: setPrice.Options) => Write.Write<void, setPrice
 /**
  * Types of `Jobs.fund`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace fund {
   /**
    * Options for `Jobs.fund`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -360,7 +360,7 @@ export declare namespace fund {
   /**
    * What planning `Jobs.fund` fails with. Sending it adds `Write.Write.SendError`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -386,7 +386,7 @@ export declare namespace fund {
  * if (price !== null) await Write.send(awakened, fund({ contract, jobId, price }))
  * ```
  *
- * @stability unstable
+ * @stability experimental
  * @category writing
  * @since 0.1.0
  */
@@ -395,14 +395,14 @@ export const fund: (options: fund.Options) => Write.Write<void, fund.ErrorType> 
 /**
  * Types of `Jobs.submit`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace submit {
   /**
    * Options for `Jobs.submit`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -420,7 +420,7 @@ export declare namespace submit {
   /**
    * What planning `Jobs.submit` fails with. Sending it adds `Write.Write.SendError`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -445,7 +445,7 @@ export declare namespace submit {
  * await Write.send(awakened, submit({ contract, jobId, deliverable: keccak256(file) }))
  * ```
  *
- * @stability unstable
+ * @stability experimental
  * @category writing
  * @since 0.1.0
  */
@@ -454,14 +454,14 @@ export const submit: (options: submit.Options) => Write.Write<void, submit.Error
 /**
  * Types of `Jobs.complete`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace complete {
   /**
    * Options for `Jobs.complete`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -479,7 +479,7 @@ export declare namespace complete {
   /**
    * What planning `Jobs.complete` fails with. Sending it adds `Write.Write.SendError`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -503,7 +503,7 @@ export declare namespace complete {
  * ```
  *
  * @see reject
- * @stability unstable
+ * @stability experimental
  * @category writing
  * @since 0.1.0
  */
@@ -512,14 +512,14 @@ export const complete: (options: complete.Options) => Write.Write<void, complete
 /**
  * Types of `Jobs.reject`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace reject {
   /**
    * Options for `Jobs.reject`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -537,7 +537,7 @@ export declare namespace reject {
   /**
    * What planning `Jobs.reject` fails with. Sending it adds `Write.Write.SendError`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -562,7 +562,7 @@ export declare namespace reject {
  * ```
  *
  * @see complete
- * @stability unstable
+ * @stability experimental
  * @category writing
  * @since 0.1.0
  */
@@ -571,14 +571,14 @@ export const reject: (options: reject.Options) => Write.Write<void, reject.Error
 /**
  * Types of `Jobs.refund`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace refund {
   /**
    * Options for `Jobs.refund`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -587,7 +587,7 @@ export declare namespace refund {
   /**
    * What planning `Jobs.refund` fails with. Sending it adds `Write.Write.SendError`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -611,7 +611,7 @@ export declare namespace refund {
  * await Write.send(awakened, refund({ contract, jobId }))
  * ```
  *
- * @stability unstable
+ * @stability experimental
  * @category writing
  * @since 0.1.0
  */
@@ -620,14 +620,14 @@ export const refund: (options: refund.Options) => Write.Write<void, refund.Error
 /**
  * Types of `Jobs.get`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace get {
   /**
    * What `Jobs.get` reads.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -636,7 +636,7 @@ export declare namespace get {
   /**
    * Options for `Jobs.get`.
    *
-   * @stability unstable
+   * @stability experimental
    * @category models
    * @since 0.1.0
    */
@@ -648,7 +648,7 @@ export declare namespace get {
   /**
    * What `Jobs.get` fails with.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -671,7 +671,7 @@ export declare namespace get {
  * const isPaid = status === "completed"
  * ```
  *
- * @stability unstable
+ * @stability experimental
  * @category reading
  * @since 0.1.0
  */

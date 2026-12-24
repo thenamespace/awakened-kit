@@ -2,7 +2,7 @@
  * An identity that is only claimed, with the client read from the `Awakened` service and failures in the error channel.
  * Import `@awakened-fun/sdk/effect/Claim`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 import * as Effect from "effect/Effect"
@@ -15,7 +15,7 @@ import { Awakened } from "./Awakened.ts"
 /**
  * A claimed identity; see `Claim.Claim` in the Promise API.
  *
- * @stability unstable
+ * @stability experimental
  * @category models
  * @since 0.1.0
  */
@@ -24,7 +24,7 @@ export type Claim = Root.Claim
 /**
  * What `Claim.make` returns; see `Claim.Claimed` in the Promise API.
  *
- * @stability unstable
+ * @stability experimental
  * @category models
  * @since 0.1.0
  */
@@ -33,14 +33,14 @@ export type Claimed = Root.Claimed
 /**
  * Types of `Claim.make`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace make {
   /**
    * What `Claim.make` fails with; see `Claim.make.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -50,7 +50,7 @@ export declare namespace make {
 /**
  * Claims an identity for the NFT; see `Claim.make` in the Promise API.
  *
- * @stability unstable
+ * @stability experimental
  * @category writing
  * @since 0.1.0
  */
@@ -59,14 +59,14 @@ export const make: (options: Root.make.Options) => Write.Write<Root.Claimed, mak
 /**
  * Types of `Claim.get`.
  *
- * @stability unstable
+ * @stability experimental
  * @since 0.1.0
  */
 export declare namespace get {
   /**
    * What `Claim.get` fails with; see `Claim.get.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability experimental
    * @category errors
    * @since 0.1.0
    */
@@ -76,7 +76,7 @@ export declare namespace get {
 /**
  * Asks the client's indexer for the NFT's claim; see `Claim.get` in the Promise API.
  *
- * @stability unstable
+ * @stability experimental
  * @category reading
  * @since 0.1.0
  */

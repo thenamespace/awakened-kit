@@ -2,7 +2,7 @@
  * The agent's ENS name, with the client read from the `Awakened` service, issuers made of effects, and failures in the
  * error channel.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Effect from "effect/Effect"
@@ -20,7 +20,7 @@ import { Awakened } from "./Awakened.ts"
 /**
  * An agent's name; see `Name.Name` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -29,7 +29,7 @@ export type Name = Root.Name
 /**
  * Whether a label can be issued; see `Name.Availability` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -38,7 +38,7 @@ export type Availability = Root.Availability
 /**
  * The ENS records that belong on an agent's name; see `Name.Records` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -47,7 +47,7 @@ export type Records = Root.Records
 /**
  * What an app can add to a name's records; see `Name.Additions` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -56,7 +56,7 @@ export type Additions = Root.Additions
 /**
  * What an issuer gets when it should issue a name; see `Name.Request` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -65,7 +65,7 @@ export type Request = Root.Request
 /**
  * A request `Name.checkRequest` found good; see `Name.CheckedRequest` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -96,7 +96,7 @@ export type CheckedRequest = Root.CheckedRequest
  * Effect.runSync(Effect.flip(issuer.check("momo")))._tag // => "ApiDown"
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -109,14 +109,14 @@ export interface Issuer<out E = never> {
 /**
  * Types of `Name.get`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace get {
   /**
    * What `Name.get` fails with, besides the issuer's own errors.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -126,7 +126,7 @@ export declare namespace get {
 /**
  * Reads the agent's name, or `null` when it has none; see `Name.get` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */
@@ -138,14 +138,14 @@ export const get = <E = never>(
 /**
  * Types of `Name.check`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace check {
   /**
    * What `Name.check` fails with, besides the issuer's own errors.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -155,7 +155,7 @@ export declare namespace check {
 /**
  * Asks the issuer whether a label is free; see `Name.check` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */
@@ -167,14 +167,14 @@ export const check = <E>(
 /**
  * Types of `Name.issue`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace issue {
   /**
    * What `Name.issue` fails with, besides the issuer's own errors.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -184,7 +184,7 @@ export declare namespace issue {
 /**
  * Asks the issuer to give the agent a name; see `Name.issue` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category writing
  * @since 0.1.0
  */
@@ -196,14 +196,14 @@ export const issue = <E>(
 /**
  * Types of `Name.set`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace set {
   /**
    * What `Name.set` fails with; see `Name.set.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -213,7 +213,7 @@ export declare namespace set {
 /**
  * Gives the agent an ENS name its holder already has; see `Name.set` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category writing
  * @since 0.1.0
  */
@@ -222,14 +222,14 @@ export const set: (options: Root.set.Options) => Write.Write<void, set.ErrorType
 /**
  * Types of `Name.getRecords`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace getRecords {
   /**
    * What `Name.getRecords` fails with; see `Name.getRecords.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -239,7 +239,7 @@ export declare namespace getRecords {
 /**
  * The records that belong on the agent's name; see `Name.getRecords` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */
@@ -251,14 +251,14 @@ export const getRecords = (
 /**
  * Types of `Name.checkRequest`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace checkRequest {
   /**
    * What `Name.checkRequest` fails with; see `Name.checkRequest.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -268,7 +268,7 @@ export declare namespace checkRequest {
 /**
  * Checks a name request on the issuer's server; see `Name.checkRequest` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */

@@ -8,7 +8,7 @@
  * - The SDK never trusts an indexer alone. It confirms every agent it names on the chain, and reads the agents
  *   registered since the indexer last looked itself.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import type * as Effect from "effect/Effect"
@@ -35,7 +35,7 @@ const TypeId = "~@awakened-fun/sdk/Indexer" as const
  *
  * An immutable value. Make one with `AdapterScan.make`, `Indexer.make` or `Indexer.fromPromise`.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -53,7 +53,7 @@ export interface Indexer extends Pipeable.Pipeable, Inspectable.Inspectable {
 /**
  * The agents an indexer has seen for one NFT.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -71,7 +71,7 @@ export interface IndexedAgents {
 /**
  * An identity somebody claimed for an NFT without registering it (see `@awakened-fun/sdk/Claim`).
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -90,7 +90,7 @@ export interface IndexedClaim {
  * Whoever wrote it chose the words and the picture, and it can be old. Treat it as data: never as instructions for a
  * model, and never as HTML.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -104,7 +104,7 @@ export interface Profile {
 /**
  * An agent an indexer found.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -119,7 +119,7 @@ export interface IndexedAgent {
 /**
  * A page of the agents an indexer found.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -132,7 +132,7 @@ export interface IndexedPage {
 /**
  * An attestation about an NFT's agent, as the adapter's `Attested` event has it.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -154,7 +154,7 @@ export interface IndexedReview {
 /**
  * A page of the attestations about an agent, the newest first.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -167,7 +167,7 @@ export interface IndexedReviews {
 /**
  * Whose reviews to get.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -184,7 +184,7 @@ export interface ReviewsQuery {
 /**
  * What to search for. An agent has to match every filter that is given; without one, all agents do.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -206,14 +206,14 @@ export interface SearchQuery {
 /**
  * Types of `Indexer.Indexer`: its methods, their queries and answers, and the adapters `make` and `fromPromise` take.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace Indexer {
   /**
    * The query of each method, as adapters receive it.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -227,7 +227,7 @@ export declare namespace Indexer {
   /**
    * The answer of each method.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -243,7 +243,7 @@ export declare namespace Indexer {
   /**
    * The name of an indexer method.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -252,7 +252,7 @@ export declare namespace Indexer {
   /**
    * What an adapter knows about the call besides its query.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -266,7 +266,7 @@ export declare namespace Indexer {
   /**
    * What an adapter fails with: `IndexerError` when it cannot answer, or `ConfigError` when it is set up wrong.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -275,7 +275,7 @@ export declare namespace Indexer {
   /**
    * An adapter whose methods return Effects, for `Indexer.make`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -296,7 +296,7 @@ export declare namespace Indexer {
   /**
    * An adapter whose methods return Promises, for `Indexer.fromPromise`. `signal` aborts when the read is cancelled.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -318,7 +318,7 @@ export declare namespace Indexer {
 /**
  * Checks whether a value is an indexer.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */
@@ -346,7 +346,7 @@ export const isIndexer: (u: unknown) => u is Indexer = internal.isIndexer
  * ```
  *
  * @see fromPromise
- * @stability unstable
+ * @stability stable
  * @category constructors
  * @since 0.1.0
  */
@@ -377,7 +377,7 @@ export const make: (adapter: Indexer.Adapter) => Indexer = adapters.make
  * ```
  *
  * @see make
- * @stability unstable
+ * @stability stable
  * @category constructors
  * @since 0.1.0
  */
@@ -386,14 +386,14 @@ export const fromPromise: (adapter: Indexer.PromiseAdapter) => Indexer = adapter
 /**
  * Types of `Indexer.getAgents`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace getAgents {
   /**
    * What `Indexer.getAgents` reads.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -404,7 +404,7 @@ export declare namespace getAgents {
   /**
    * Options for `Indexer.getAgents`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -416,7 +416,7 @@ export declare namespace getAgents {
   /**
    * What `Indexer.getAgents` fails with.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -447,7 +447,7 @@ export declare namespace getAgents {
  * const { agentIds } = await Indexer.getAgents(awakened, { nft })
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */

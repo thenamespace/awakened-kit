@@ -1,7 +1,7 @@
 /**
  * Failures from the wallet or account that signs: none configured, the user's refusal, the wrong chain, or too little balance.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Data from "effect/Data"
@@ -20,7 +20,7 @@ const TypeId = "~@awakened-fun/sdk/WalletError" as const
  *
  * Code `WALLET_NOT_CONFIGURED`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -40,7 +40,7 @@ export class WalletNotConfigured extends Data.TaggedError("WalletNotConfigured")
  *
  * Code `USER_REJECTED`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -60,7 +60,7 @@ export class UserRejected extends Data.TaggedError("UserRejected")<AwakenedError
  *
  * Code `CHAIN_MISMATCH`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -88,7 +88,7 @@ export class ChainMismatch extends Data.TaggedError("ChainMismatch")<
  *
  * Code `ACCOUNT_NOT_FOUND`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -108,7 +108,7 @@ export class AccountNotFound extends Data.TaggedError("AccountNotFound")<Awakene
  *
  * Code `INSUFFICIENT_ETH`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -130,7 +130,7 @@ export class InsufficientEth extends Data.TaggedError("InsufficientEth")<
  *
  * Code `INSUFFICIENT_TOKEN_BALANCE`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -156,7 +156,7 @@ export class InsufficientTokenBalance extends Data.TaggedError("InsufficientToke
  *
  * Code `INSUFFICIENT_ALLOWANCE`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -182,7 +182,7 @@ export class InsufficientAllowance extends Data.TaggedError("InsufficientAllowan
  *
  * Code `WALLET_BATCH_UNSUPPORTED`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -203,7 +203,7 @@ export class WalletBatchUnsupported extends Data.TaggedError("WalletBatchUnsuppo
  *
  * Code `PERMISSIONS_NOT_SUPPORTED`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -219,7 +219,7 @@ export class PermissionsNotSupported extends Data.TaggedError("PermissionsNotSup
 /**
  * The reason behind a `WalletError`.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -252,7 +252,7 @@ export type Reason =
  * error.code // => "USER_REJECTED"
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -308,7 +308,7 @@ export class WalletError extends Data.TaggedError("WalletError")<
 /**
  * Checks whether a value is a `WalletError`, from any copy of the package.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */

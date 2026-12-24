@@ -2,7 +2,7 @@
  * The Awakened client: how each chain is reached, the contracts on it, and the wallet that signs. Every function takes
  * one.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import type * as Inspectable from "effect/Inspectable"
@@ -27,7 +27,7 @@ const TypeId = "~@awakened-fun/sdk/Awakened" as const
  * An immutable value. Its per-chain viem clients are built on first use and shared by every function called with it,
  * so concurrent reads on one chain share a multicall.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -46,14 +46,14 @@ export interface Awakened extends Pipeable.Pipeable, Inspectable.Inspectable {
 /**
  * Types of `Awakened.Awakened`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace Awakened {
   /**
    * Options for `Awakened.make`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -170,7 +170,7 @@ export declare namespace Awakened {
   /**
    * HTTP gateways for agent files in decentralized storage. Each is an origin, such as `https://ipfs.filebase.io`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -184,7 +184,7 @@ export declare namespace Awakened {
   /**
    * The settings a client was made with, defaults filled in.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -202,7 +202,7 @@ export declare namespace Awakened {
   /**
    * The block a read runs at: a number, or a tag. Without either, the client's `blockTag`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -215,7 +215,7 @@ export declare namespace Awakened {
  * A viem client the SDK reads with. viem's base client type keeps type checking fast; any `PublicClient` or
  * `WalletClient` fits.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -229,7 +229,7 @@ export type ViemClient = ViemBaseClient<Transport, Chain | undefined>
  * It leaves out viem's generic `extend` and typed `request`, so app code that creates a client inline does not make
  * the type checker infer viem's generics against them (about 120k type instantiations).
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -253,7 +253,7 @@ export type ViemClientLike =
 /**
  * Checks whether a value is an Awakened client.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */
@@ -315,7 +315,7 @@ export const isAwakened: (u: unknown) => u is Awakened = internal.isAwakened
  * })
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category constructors
  * @since 0.1.0
  */
@@ -326,14 +326,14 @@ export function make(options: Awakened.Options): Awakened {
 /**
  * Types of `Awakened.make`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace make {
   /**
    * What `Awakened.make` throws.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -365,7 +365,7 @@ export declare namespace make {
  * awakened.chain.id // => 1
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category constructors
  * @since 0.1.0
  */
@@ -376,14 +376,14 @@ export function fromViem(client: ViemClientLike, options?: fromViem.Options): Aw
 /**
  * Types of `Awakened.fromViem`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace fromViem {
   /**
    * Options for `Awakened.fromViem`: those of `Awakened.make`, but the chain and wallet come from the client.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -392,7 +392,7 @@ export declare namespace fromViem {
   /**
    * What `Awakened.fromViem` throws.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -418,7 +418,7 @@ export declare namespace fromViem {
  * client.chain?.id // => 1
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category getters
  * @since 0.1.0
  */
@@ -429,14 +429,14 @@ export function viemClient(awakened: Awakened, options?: viemClient.Options): Vi
 /**
  * Types of `Awakened.viemClient`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace viemClient {
   /**
    * Options for `Awakened.viemClient`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -448,7 +448,7 @@ export declare namespace viemClient {
   /**
    * What `Awakened.viemClient` throws.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -483,7 +483,7 @@ export declare namespace viemClient {
  * Awakened.cacheKey(Awakened.make({ chain: mainnet, account })) // => "1:0x225f137127d9067788314bc7fcc1f36746a3c3b5:"
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category getters
  * @since 0.1.0
  */
@@ -500,7 +500,7 @@ export const cacheKey: (awakened: Awakened) => string = internal.cacheKey
  * typeof Awakened.version // => "string"
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category constants
  * @since 0.1.0
  */

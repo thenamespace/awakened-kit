@@ -5,7 +5,7 @@
  *
  * `PaymentRefused` and `PaymentUnclear` come after the signature. The others mean that nothing was paid.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Data from "effect/Data"
@@ -25,7 +25,7 @@ const TypeId = "~@awakened-fun/sdk/PaymentError" as const
  *
  * Code `NO_PAYMENT_OPTION`. Nothing was signed. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -49,7 +49,7 @@ export class NoPaymentOption extends Data.TaggedError("NoPaymentOption")<
  *
  * Code `OVER_LIMIT`. Nothing was signed. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -78,7 +78,7 @@ export class OverLimit extends Data.TaggedError("OverLimit")<
  *
  * Code `TOKEN_MISMATCH`. Nothing was signed. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -102,7 +102,7 @@ export class TokenMismatch extends Data.TaggedError("TokenMismatch")<
  *
  * Code `TOKEN_NOT_PAYABLE`. Nothing was signed. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -124,7 +124,7 @@ export class TokenNotPayable extends Data.TaggedError("TokenNotPayable")<
  *
  * Code `NO_PAYMENT_ADDRESS`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -144,7 +144,7 @@ export class NoPaymentAddress extends Data.TaggedError("NoPaymentAddress")<Awake
  *
  * Code `PAYEE_NOT_VERIFIED`. Nothing was signed. `check.outcome` says why. Retrying can help for `"not-read"` alone.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -169,7 +169,7 @@ export class PayeeNotVerified extends Data.TaggedError("PayeeNotVerified")<
  *
  * Code `REQUEST_FAILED`. Nothing was signed. Retrying can succeed.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -193,7 +193,7 @@ export class RequestFailed extends Data.TaggedError("RequestFailed")<
  *
  * Code `PAYMENT_REFUSED`. The server can still take it until `expires`. After that, `X402.wasUsed` says for good whether it did.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -229,7 +229,7 @@ export class PaymentRefused extends Data.TaggedError("PaymentRefused")<
  *
  * Code `PAYMENT_UNCLEAR`. Do not retry: a second request is a second payment.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -256,7 +256,7 @@ export class PaymentUnclear extends Data.TaggedError("PaymentUnclear")<
 /**
  * The reason behind a `PaymentError`.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -296,7 +296,7 @@ export type Reason =
  * error.shortMessage // => "The server asks for 200000, more than the limit of 100000"
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -352,7 +352,7 @@ export class PaymentError extends Data.TaggedError("PaymentError")<
 /**
  * Checks whether a value is a `PaymentError`, from any copy of the package.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */

@@ -78,7 +78,7 @@ export type Permission = Root.Permission
 /**
  * The checks of ERC-8257; see `Tools.Check` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */

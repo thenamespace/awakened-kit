@@ -1,7 +1,7 @@
 /**
  * Failures talking to a chain: the transport, the node's answer, a reverted call or transaction, and receipts.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Data from "effect/Data"
@@ -20,7 +20,7 @@ const TypeId = "~@awakened-fun/sdk/ChainError" as const
  *
  * Code `RPC_REQUEST_FAILED`. Retrying can succeed.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -46,7 +46,7 @@ export class RpcRequestFailed extends Data.TaggedError("RpcRequestFailed")<
  *
  * Code `RPC_TIMEOUT`. Retrying can succeed.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -68,7 +68,7 @@ export class RpcTimeout extends Data.TaggedError("RpcTimeout")<
  *
  * Code `RATE_LIMITED`. Retrying can succeed.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -90,7 +90,7 @@ export class RateLimited
  *
  * Code `LOG_RANGE_TOO_LARGE`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -110,7 +110,7 @@ export class LogRangeTooLarge extends Data.TaggedError("LogRangeTooLarge")<Awake
  *
  * Code `CONTRACT_REVERTED`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -139,7 +139,7 @@ export class ContractReverted extends Data.TaggedError("ContractReverted")<
  *
  * Code `TRANSACTION_REVERTED`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -164,7 +164,7 @@ export class TransactionReverted
  * and `replacedBy` says how they differ. A replacement that only changed the fees (a speed-up) is no failure: the
  * write goes on with it. Retrying sends the calls again.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -196,7 +196,7 @@ export class TransactionReplaced extends Data.TaggedError("TransactionReplaced")
  * Code `BUNDLE_PARTIALLY_LANDED`. `hashes` are the transactions that landed, in order. Retrying fails the same way:
  * `Write.resume` never sends a landed call again, so send the calls that did not land as a new write.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -221,7 +221,7 @@ export class BundlePartiallyLanded extends Data.TaggedError("BundlePartiallyLand
  * that executed it. The Safe used its nonce, so the calls never run. Retrying the same calls likely fails the same
  * way: simulate them from the Safe first.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -244,7 +244,7 @@ export class SafeExecutionFailed extends Data.TaggedError("SafeExecutionFailed")
  *
  * Code `RECEIPT_TIMEOUT`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -271,7 +271,7 @@ export class ReceiptTimeout extends Data.TaggedError("ReceiptTimeout")<
  *
  * Code `NONCE_CONFLICT`. Retrying can succeed.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -291,7 +291,7 @@ export class NonceConflict extends Data.TaggedError("NonceConflict")<AwakenedErr
  *
  * Code `SIMULATION_UNSUPPORTED`. Retrying the same node fails again.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -308,7 +308,7 @@ export class SimulationUnsupported extends Data.TaggedError("SimulationUnsupport
 /**
  * The reason behind a `ChainError`.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -345,7 +345,7 @@ export type Reason =
  * error.code // => "RPC_TIMEOUT"
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -401,7 +401,7 @@ export class ChainError extends Data.TaggedError("ChainError")<
 /**
  * Checks whether a value is a `ChainError`, from any copy of the package.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */

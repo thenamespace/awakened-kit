@@ -1,7 +1,7 @@
 /**
  * Values stored on the agent itself, with the client read from the `Awakened` service and failures in the error channel.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Effect from "effect/Effect"
@@ -14,14 +14,14 @@ import { Awakened } from "./Awakened.ts"
 /**
  * Types of `Metadata.set`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace set {
   /**
    * What `Metadata.set` fails with; see `Metadata.set.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -31,7 +31,7 @@ export declare namespace set {
 /**
  * Stores values on the agent; see `Metadata.set` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category writing
  * @since 0.1.0
  */
@@ -40,14 +40,14 @@ export const set: (options: Root.set.Options) => Write.Write<void, set.ErrorType
 /**
  * Types of `Metadata.get`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace get {
   /**
    * What `Metadata.get` fails with; see `Metadata.get.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -57,7 +57,7 @@ export declare namespace get {
 /**
  * Reads a value stored on the agent, or `null`; see `Metadata.get` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */

@@ -2,7 +2,7 @@
  * An NFT's agent as a whole, its checks, and the search for others, with the client read from the `Awakened` service and failures in the
  * error channel.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Effect from "effect/Effect"
@@ -19,7 +19,7 @@ import { Awakened } from "./Awakened.ts"
 /**
  * An NFT and its agent; see `Agent.Agent` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -28,14 +28,14 @@ export type Agent = Root.Agent
 /**
  * Types of `Agent.get`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace get {
   /**
    * What `Agent.get` fails with; see `Agent.get.ErrorType` in the Promise API.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -45,7 +45,7 @@ export declare namespace get {
 /**
  * Reads an NFT and its agent; see `Agent.get` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */
@@ -74,7 +74,7 @@ export const get = (
  * })
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */

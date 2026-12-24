@@ -2,7 +2,7 @@
  * Values stored on the agent itself, onchain (ERC-8004). Contracts can read them, and every byte costs gas: what only
  * people and apps read belongs in the agent's file.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import type * as AgentError from "./AgentError.ts"
@@ -20,14 +20,14 @@ import type * as Write from "./Write.ts"
 /**
  * Types of `Metadata.set`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace set {
   /**
    * Options for `Metadata.set`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -46,7 +46,7 @@ export declare namespace set {
   /**
    * What planning `Metadata.set` fails with. Sending it adds `Write.Write.SendError`.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -76,7 +76,7 @@ export declare namespace set {
  * await Write.send(awakened, Metadata.set({ nft, entries: { mood: "bored" } }))
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category writing
  * @since 0.1.0
  */
@@ -85,14 +85,14 @@ export const set: (options: set.Options) => Write.Write<void, set.ErrorType> = s
 /**
  * Types of `Metadata.get`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace get {
   /**
    * What `Metadata.get` reads.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -110,7 +110,7 @@ export declare namespace get {
   /**
    * Options for `Metadata.get`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -122,7 +122,7 @@ export declare namespace get {
   /**
    * What `Metadata.get` fails with.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -150,7 +150,7 @@ export declare namespace get {
  * const text = mood === null ? undefined : new TextDecoder().decode(mood)
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */

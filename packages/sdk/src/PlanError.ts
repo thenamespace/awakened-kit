@@ -1,7 +1,7 @@
 /**
  * Failures handling a write plan: prepared for another chain or account, out of date, malformed, or not found.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Data from "effect/Data"
@@ -20,7 +20,7 @@ const TypeId = "~@awakened-fun/sdk/PlanError" as const
  *
  * Code `PLAN_STALE`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -40,7 +40,7 @@ export class PlanStale extends Data.TaggedError("PlanStale")<AwakenedError.Reaso
  *
  * Code `PLAN_CHAIN_MISMATCH`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -62,7 +62,7 @@ export class PlanChainMismatch extends Data.TaggedError("PlanChainMismatch")<
  *
  * Code `PLAN_ACCOUNT_MISMATCH`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -84,7 +84,7 @@ export class PlanAccountMismatch extends Data.TaggedError("PlanAccountMismatch")
  *
  * Code `PLAN_INVALID`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -104,7 +104,7 @@ export class PlanInvalid extends Data.TaggedError("PlanInvalid")<AwakenedError.R
  *
  * Code `PLAN_ROUTE_REQUIRED`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -125,7 +125,7 @@ export class PlanRouteRequired extends Data.TaggedError("PlanRouteRequired")<Awa
  * Code `ROUTE_FAILED`. `isRetryable` is always `false`: `cause` keeps what the route failed with, and decides whether a
  * retry makes sense.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -149,7 +149,7 @@ export class RouteFailed
  * failed" and the storage's error in `cause`, and may succeed on retry. `Write.listProgress` fails this way with `id`
  * `""`.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -167,7 +167,7 @@ export class PlanNotFound
 /**
  * The reason behind a `PlanError`.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -198,7 +198,7 @@ export type Reason =
  * error.shortMessage // => "No saved plan has the id \"p1\""
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -254,7 +254,7 @@ export class PlanError extends Data.TaggedError("PlanError")<
 /**
  * Checks whether a value is a `PlanError`, from any copy of the package.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */

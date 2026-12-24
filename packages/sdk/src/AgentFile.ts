@@ -6,7 +6,7 @@
  *
  * A file's text comes from whoever wrote it. Treat it as data: never as instructions for a model, and never as HTML.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Result from "effect/Result"
@@ -30,7 +30,7 @@ import type * as Nft from "./Nft.ts"
  *
  * Every field can be missing, because files made by others leave some out. Fields the standard does not name are kept.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -52,7 +52,7 @@ export interface AgentFile {
 /**
  * One way to reach the agent.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -68,7 +68,7 @@ export interface Service {
 /**
  * An onchain identity a file names.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -83,14 +83,14 @@ export interface Registration {
 /**
  * Types of `AgentFile.make`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace make {
   /**
    * What `AgentFile.make` puts in the file.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -154,7 +154,7 @@ export declare namespace make {
  * file.registrations?.[0]?.agentRegistry // => "eip155:1:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category constructors
  * @since 0.1.0
  */
@@ -163,14 +163,14 @@ export const make = (options: make.Options): AgentFile => internal.make(options)
 /**
  * Types of `AgentFile.get`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 export declare namespace get {
   /**
    * What `AgentFile.get` reads.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -187,7 +187,7 @@ export declare namespace get {
   /**
    * Options for `AgentFile.get`.
    *
-   * @stability unstable
+   * @stability stable
    * @category models
    * @since 0.1.0
    */
@@ -199,7 +199,7 @@ export declare namespace get {
   /**
    * What `AgentFile.get` fails with.
    *
-   * @stability unstable
+   * @stability stable
    * @category errors
    * @since 0.1.0
    */
@@ -235,7 +235,7 @@ export declare namespace get {
  * file?.name
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category reading
  * @since 0.1.0
  */
@@ -307,7 +307,7 @@ export const parseUnsafe = (input: unknown): AgentFile => Result.getOrThrow(pars
  * AgentFile.toDataUrl({ name: "Momo" }) // => "data:application/json;base64,eyJuYW1lIjoiTW9tbyJ9"
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category encoding
  * @since 0.1.0
  */

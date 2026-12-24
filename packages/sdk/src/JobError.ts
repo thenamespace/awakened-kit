@@ -2,7 +2,7 @@
  * Failures about a job whose money is in escrow (ERC-8183). Kept out of the barrel with `Jobs`: import
  * `@awakened-fun/sdk/JobError`.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Data from "effect/Data"
@@ -22,7 +22,7 @@ const TypeId = "~@awakened-fun/sdk/JobError" as const
  *
  * Code `JOB_NOT_FOUND`. Retrying fails the same way.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -47,7 +47,7 @@ export class JobNotFound extends Data.TaggedError("JobNotFound")<
  *
  * Code `JOB_NOT_READY`. Retrying fails the same way. `status` is where the job is, and `isLate` says that its time is over.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -73,7 +73,7 @@ export class JobNotReady extends Data.TaggedError("JobNotReady")<
  *
  * Code `NOT_JOB_ROLE`. Retrying fails the same way. `role` is who can do it, and `address` is their account.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -103,7 +103,7 @@ export class NotJobRole extends Data.TaggedError("NotJobRole")<
  *
  * Code `PRICE_CHANGED`. Retrying fails the same way. `token` and `amount` are the price now, and `token` is `null` when the provider named none.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -130,7 +130,7 @@ export class PriceChanged extends Data.TaggedError("PriceChanged")<
  *
  * Code `REFUND_TOO_EARLY`. The same call works from `date` on.
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -151,7 +151,7 @@ export class RefundTooEarly extends Data.TaggedError("RefundTooEarly")<
 /**
  * Why a `JobError` failed.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -177,7 +177,7 @@ export type Reason = JobNotFound | JobNotReady | NotJobRole | PriceChanged | Ref
  * error.shortMessage // => "The money of job 7 can go back from 2027-01-02T00:00:00.000Z"
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category errors
  * @since 0.1.0
  */
@@ -233,7 +233,7 @@ export class JobError extends Data.TaggedError("JobError")<
 /**
  * Checks whether a value is a `JobError`, from any copy of the package.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */

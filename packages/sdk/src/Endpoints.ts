@@ -40,7 +40,7 @@ export type Kind = "mcp" | "a2a" | "web"
 /**
  * An agent's endpoints, each an `https:` URL.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */

@@ -1,7 +1,7 @@
 /**
  * The Awakened client as an Effect service: the same client as the Promise API, provided once to every function.
  *
- * @stability unstable
+ * @stability stable
  * @since 0.1.0
  */
 import * as Context from "effect/Context"
@@ -15,7 +15,7 @@ import * as internal from "../internal/awakened/awakened.ts"
 /**
  * A viem client the SDK reads with; see `ViemClient` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -24,7 +24,7 @@ export type ViemClient = Root.ViemClient
 /**
  * A viem client as the SDK's options take it; see `ViemClientLike` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category models
  * @since 0.1.0
  */
@@ -33,7 +33,7 @@ export type ViemClientLike = Root.ViemClientLike
 /**
  * Checks whether a value is an Awakened client.
  *
- * @stability unstable
+ * @stability stable
  * @category guards
  * @since 0.1.0
  */
@@ -43,7 +43,7 @@ export const isAwakened: (u: unknown) => u is Root.Awakened = Root.isAwakened
  * A key that changes when the client's chain or signer account does; see `Awakened.cacheKey` in the Promise
  * API.
  *
- * @stability unstable
+ * @stability stable
  * @category getters
  * @since 0.1.0
  */
@@ -52,7 +52,7 @@ export const cacheKey: (awakened: Root.Awakened) => string = Root.cacheKey
 /**
  * The version of `@awakened-fun/sdk` that is running.
  *
- * @stability unstable
+ * @stability stable
  * @category constants
  * @since 0.1.0
  */
@@ -82,7 +82,7 @@ export const version: string = Root.version
  * Effect.runSync(program.pipe(Effect.provide(Awakened.layer({ chain: mainnet })))) // => 1
  * ```
  *
- * @stability unstable
+ * @stability stable
  * @category services
  * @since 0.1.0
  */
@@ -91,7 +91,7 @@ export class Awakened extends Context.Service<Awakened, Root.Awakened>()("@awake
 /**
  * Makes an Awakened client; see `Awakened.make` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category constructors
  * @since 0.1.0
  */
@@ -102,7 +102,7 @@ export const make = (options: Root.Awakened.Options): Effect.Effect<Root.Awakene
  * Makes an Awakened client that reads, and signs when it has an account, through an existing viem client; see
  * `Awakened.fromViem` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category constructors
  * @since 0.1.0
  */
@@ -115,7 +115,7 @@ export const fromViem = (
 /**
  * A layer that makes the client with `make`.
  *
- * @stability unstable
+ * @stability stable
  * @category layers
  * @since 0.1.0
  */
@@ -125,7 +125,7 @@ export const layer = (options: Root.Awakened.Options): Layer.Layer<Awakened, Con
 /**
  * A layer that makes the client with `fromViem`.
  *
- * @stability unstable
+ * @stability stable
  * @category layers
  * @since 0.1.0
  */
@@ -138,7 +138,7 @@ export const layerViem = (
  * The viem client the provided client reads a chain with, the main chain's by default; see
  * `Awakened.viemClient` in the Promise API.
  *
- * @stability unstable
+ * @stability stable
  * @category getters
  * @since 0.1.0
  */

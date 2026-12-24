@@ -116,6 +116,24 @@ export const launcherStyles = css`
       translate: 0 -6px;
     }
   }
+  /* Most of the time it opens before this begins. */
+  .launcher[data-opening] .tilt {
+    animation: hop 620ms 160ms ease-in-out infinite;
+  }
+  @keyframes hop {
+    0%,
+    100% {
+      rotate: -6deg;
+    }
+    30% {
+      rotate: 5deg;
+      translate: 0 -9px;
+    }
+    60% {
+      rotate: -9deg;
+      translate: 0 -2px;
+    }
+  }
   .small-pack,
   .small-card {
     position: absolute;
@@ -178,6 +196,9 @@ export const launcherStyles = css`
   @media (prefers-reduced-motion: reduce) {
     .tilt {
       transition: none;
+    }
+    .launcher[data-opening] .tilt {
+      animation: none;
     }
   }
 `

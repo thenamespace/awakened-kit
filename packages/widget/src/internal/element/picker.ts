@@ -8,12 +8,10 @@ import type { Words } from "../../Words.ts"
 import { idOf, titleOf } from "../look/look.ts"
 import type { Awakening } from "./awakening.ts"
 import { icons } from "./icons.ts"
-import { type Looks, standIn } from "./looks.ts"
+import { fan, type Looks } from "./looks.ts"
 
 /** From this many on, there is a search field. */
 const manyFrom = 13
-
-const fan = [standIn(6), standIn(21), standIn(7)] as const
 
 /** @internal */
 export const renderConnect = (awakening: Awakening, looks: Looks, words: Words): TemplateResult => {
@@ -127,7 +125,7 @@ export const renderPicker = (
           onPick(nft, event.currentTarget as HTMLElement)}
               >
                 <awakened-pack aria-hidden="true" .looks=${looks} .nft=${nft}></awakened-pack>
-                ${image === null ? nothing : html`<img class="face" src=${image} alt="" loading="lazy">`}
+                ${image === null ? nothing : html`<img class="face" src=${image} alt="" decoding="async">`}
                 <span class="caption">
                   ${woken?.name || titleOf(nft)}
                   ${sub === null ? nothing : html`<small>${sub}</small>`}

@@ -74,6 +74,7 @@ export class Scene {
   private hintTime = 0
   /** The fingertip that shows the move. */
   mark: HTMLElement | null = null
+  private isGone = false
   protected charge = 0
   /** 1: the light is drawn into the card. 0: it streams out. -1: it is let go. */
   protected gather = 0
@@ -112,6 +113,20 @@ export class Scene {
     this.card.group.visible = false
   }
 
+  /**
+   * Has the graphics card get everything ready, seen or not: the shaders, the textures and one picture. It takes a moment the first time,
+   * so it is done before anybody looks.
+   */
+  async warm(): Promise<void> {
+    await this.renderer.compileAsync(this.scene, this.camera)
+    if (this.isGone) return
+    const groups = [this.pack.group, this.card.group]
+    const seen = groups.map(({ visible }) => visible)
+    for (const group of groups) group.visible = true
+    this.renderer.render(this.scene, this.camera)
+    for (const [i, group] of groups.entries()) group.visible = seen[i] ?? false
+  }
+
   /** Draws from now on. */
   start(): void {
     if (this.isRunning) return
@@ -128,6 +143,7 @@ export class Scene {
 
   /** Frees everything it holds on the graphics card. It cannot be used after this. */
   destroy(): void {
+    this.isGone = true
     this.pause()
     this.wakeUp?.stop()
     this.environment?.dispose()
@@ -159,6 +175,7 @@ export class Scene {
 
   /** Dresses everything in another look. What is happening goes on. */
   setLook(look: Look): void {
+    if (look === this.look) return
     const { palette } = look
     if (this.look?.palette.light !== palette.light || this.look.palette.ground !== palette.ground) {
       this.environment?.dispose()

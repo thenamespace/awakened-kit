@@ -11,6 +11,7 @@ import { placesIn } from "../stage/layout.ts"
 import type { Spot, Stage } from "../stage/stage.ts"
 import { wait } from "../stage/timeline.ts"
 import { beats } from "../stage/wakeScore.ts"
+import { Backstage } from "./backstage.ts"
 import { labelOf, shorten } from "./label.ts"
 import type { Looks } from "./looks.ts"
 
@@ -34,7 +35,6 @@ export interface Host {
   readonly settings: () => Resolved
   /** The live part of the page, once it is there. */
   readonly root: () => HTMLElement | null
-  readonly canvas: () => HTMLCanvasElement | null
   readonly mark: () => HTMLElement | null
   /** Where the button is, in the root's pixels, so things can come out of it and go back in. */
   readonly home: () => Spot
@@ -64,15 +64,13 @@ export interface Speech {
 
 const sample: Woken = { name: "", agent: "#22791", wallet: "0x1f0a4c3b2d5e6f708192a3b4c5d6e7f8091a2b3c" }
 
-const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
-
 /** @internal */
 export class Awakening {
   readonly player: Player
+  readonly backstage: Backstage
   step: Step = "connect"
   nft: OwnedNft | null = null
   look: Look | null = null
-  stage: Stage | null = null
   places: Places | null = null
   isReady = false
   isTorn = false
@@ -98,6 +96,11 @@ export class Awakening {
   constructor(host: Host) {
     this.host = host
     this.player = new Player(host.settings().sound)
+    this.backstage = new Backstage({ ...host, player: this.player, first: () => this.first() })
+  }
+
+  get stage(): Stage | null {
+    return this.backstage.stage
   }
 
   /** Starts at the first step that this visitor needs. */
@@ -120,6 +123,7 @@ export class Awakening {
     this.request = "idle"
     if (nft === null) this.move(step)
     else await this.put(nft, null)
+    if (nft === null && step === "choose") void this.backstage.prime()
   }
 
   /** Shows a step at once, for a preview. */
@@ -353,8 +357,7 @@ export class Awakening {
   end(): void {
     this.run += 1
     this.reset()
-    this.stage?.destroy()
-    this.stage = null
+    this.backstage.clear()
     this.nft = null
     this.isLeaving = false
   }
@@ -449,30 +452,28 @@ export class Awakening {
   /** Sets the stage. `null` when something else was wanted before it was ready, or the browser cannot draw it. */
   private async show(nft: OwnedNft, act: Act): Promise<Stage | null> {
     const { run } = this
-    // three.js is large, so it loads only when somebody opens the widget.
-    const [look, { Stage: StageOf }] = await Promise.all([this.host.looks().of(nft), import("../stage/stage.ts")])
+    const look = await this.host.looks().of(nft)
     if (run !== this.run) return null
     this.nft = nft
     this.look = look
     this.step = act
     this.isBroken = false
     await this.host.update()
-    const canvas = this.host.canvas()
-    if (canvas === null || run !== this.run) return null
+    if (this.host.root() === null || run !== this.run) return null
     this.player.configure(look.appearance.sound)
-    try {
-      this.stage ??= new StageOf(canvas, isCalm())
-    } catch (error) {
+    const stage = await this.backstage.take()
+    if (run !== this.run) return null
+    if (stage === null) {
       this.isBroken = true
-      this.host.tell("failed", { error })
       await this.refresh()
       return null
     }
-    const { stage } = this
     this.measure()
     stage.mark = this.host.mark()
     stage.setLook(look)
     stage.show(act, this.face)
+    await stage.warm()
+    if (run !== this.run) return null
     stage.start()
     this.isReady = true
     this.host.tell("step", { step: act, nft })

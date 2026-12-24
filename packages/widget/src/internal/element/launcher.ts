@@ -17,13 +17,16 @@ export interface Launcher {
   readonly isOut: boolean
   /** The awakening covers the page. */
   readonly isAway: boolean
+  /** It was pressed, and what it opens is not quite there. */
+  readonly isOpening: boolean
   readonly onOpen: () => void
   readonly onNear: () => void
+  readonly onPress: () => void
 }
 
 /** @internal */
 export const renderLauncher = (
-  { isAway, isOut, look, name, onNear, onOpen, settings: { button, words }, small, title }: Launcher
+  { isAway, isOpening, isOut, look, name, onNear, onOpen, onPress, settings: { button, words }, small, title }: Launcher
 ): TemplateResult => {
   const main = title === null ? words.open : name === null ? words.openNft : name === "" ? words.openUnnamed : name
   const label = title === null ? main : `${main}, ${title}`
@@ -37,10 +40,13 @@ export const renderLauncher = (
       data-theme=${button.theme}
       data-position=${button.position}
       ?data-away=${isAway}
+      ?data-opening=${isOpening}
+      aria-busy=${isOpening}
       aria-haspopup="dialog"
       aria-label=${label}
       @click=${onOpen}
       @pointerenter=${onNear}
+      @pointerdown=${onPress}
       @focus=${onNear}
     >
       <span class="thing" ?data-out=${isOut} aria-hidden="true">

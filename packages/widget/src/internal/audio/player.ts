@@ -1,4 +1,4 @@
-/** Recorded sounds, played by hand. Nothing loads or makes a noise before the first touch, and nothing plays that a hand or the scene did not cause. */
+/** Recorded sounds, played by hand. They load before they are needed, and nothing plays that a hand or the scene did not cause. */
 import type { Cue } from "../../Sound.ts"
 import type { Resolved } from "../look/resolve.ts"
 import { type Recording, recordings } from "./recordings.ts"
@@ -27,15 +27,17 @@ const takes: Readonly<Record<Cue, ReadonlyArray<readonly [recording: Recording, 
 const crestAt = 1.33
 
 const buffers = new Map<string, Promise<AudioBuffer | null>>()
+let decoder: OfflineAudioContext | null = null
 
 /** A sound that does not load is silence: it is no reason to stop. */
 const load = (url: string): Promise<AudioBuffer | null> => {
   const known = buffers.get(url)
   if (known !== undefined) return known
-  const decoder = new OfflineAudioContext(1, 1, 44_100)
+  decoder ??= new OfflineAudioContext(1, 1, 44_100)
+  const shared = decoder
   const loading = fetch(url)
     .then((response) => response.ok ? response.arrayBuffer() : Promise.reject(new Error(`${response.status} ${url}`)))
-    .then((bytes) => decoder.decodeAudioData(bytes))
+    .then((bytes) => shared.decodeAudioData(bytes))
     .catch(() => null)
   buffers.set(url, loading)
 
@@ -61,10 +63,14 @@ interface Desk {
   readonly bed: GainNode
 }
 
+/** A sound that comes later than this, in milliseconds, belongs to something that is over. */
+const late = 160
+
 /** @internal */
 export class Player {
   private desk: Desk | null = null
   private readonly ready = new Map<string, AudioBuffer>()
+  private isPrepared = false
   private sound: Resolved["sound"]
   isMuted = false
   private tearSpeed = 0
@@ -80,25 +86,29 @@ export class Player {
     const isNew = sound !== this.sound
     this.sound = sound
     this.level()
-    // Before the first touch nothing loads, and after it a new sound has to.
-    if (isNew && this.ready.size > 0) this.prepare()
+    if (isNew && this.isPrepared) void this.prepare()
   }
 
   /** Loads everything, so the first sound can be heard at once. */
-  prepare(): void {
+  async prepare(): Promise<void> {
     if (!this.sound.isOn) return
+    this.isPrepared = true
     const own = Object.values(this.sound.cues).filter((url) => typeof url === "string")
-    for (const url of [...Object.values(recordings).map((at) => at()), ...own]) {
-      void load(url).then((buffer) => {
-        if (buffer !== null) this.ready.set(url, buffer)
-      })
-    }
+    await Promise.all([...Object.values(recordings).map((at) => at()), ...own].map(async (url) => {
+      const buffer = await load(url)
+      if (buffer !== null) this.ready.set(url, buffer)
+    }))
+  }
+
+  /** Answers when what is played can be heard: starting the sound of a computer can take a moment. */
+  async running(): Promise<void> {
+    if (this.sound.isOn && this.desk?.context.state === "suspended") await this.desk.context.resume()
   }
 
   /** Has to be called while a tap or a key press is handled: browsers start sound only then. */
   unlock(): void {
     if (!this.sound.isOn) return
-    this.prepare()
+    void this.prepare()
     if (this.desk !== null) {
       if (this.desk.context.state !== "running") void this.desk.context.resume()
       return
@@ -200,6 +210,17 @@ export class Player {
     const buffer = this.ready.get(url)
     if (this.desk === null || buffer === undefined || !this.sound.isOn) return () => undefined
     const { bed, context, master } = this.desk
+    if (context.state !== "running") {
+      // Its clock stands still, so everything played now would be heard at once when it starts.
+      const asked = performance.now()
+      let stop = () => undefined as void
+      void context.resume().then(() => {
+        if (performance.now() - asked < late) {
+          stop = this.start(url, { delay, offset, rate, trim, ...(length === undefined ? {} : { length }) }, cue)
+        }
+      })
+      return () => stop()
+    }
     const source = context.createBufferSource()
     source.buffer = buffer
     source.playbackRate.value = rate

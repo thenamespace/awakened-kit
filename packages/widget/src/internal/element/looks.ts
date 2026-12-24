@@ -3,6 +3,11 @@ import type { OwnedNft } from "../../OwnedNft.ts"
 import { idOf, loadLook, type Look } from "../look/look.ts"
 import { loadFonts } from "../print/type.ts"
 
+/** Pictures of packs are drawn in steps of this many pixels, so one that was drawn ahead fits. */
+const step = 120
+/** How many pictures are kept. */
+const kept = 24
+
 /** @internal */
 export type AppearanceOf = Appearance | ((nft: OwnedNft) => Appearance)
 
@@ -10,6 +15,7 @@ export type AppearanceOf = Appearance | ((nft: OwnedNft) => Appearance)
 export class Looks {
   private readonly appearance: AppearanceOf
   private readonly known = new Map<string, Promise<Look>>()
+  private readonly pictures = new Map<string, Promise<HTMLCanvasElement>>()
 
   constructor(appearance: AppearanceOf) {
     this.appearance = appearance
@@ -26,6 +32,23 @@ export class Looks {
     this.known.set(id, look)
 
     return look
+  }
+
+  /** A picture of its sealed pack, at least `width` pixels wide. */
+  picture(nft: OwnedNft, width: number): Promise<HTMLCanvasElement> {
+    const wide = Math.min(960, Math.ceil(width / step) * step)
+    const id = `${idOf(nft)} ${wide}`
+    const known = this.pictures.get(id)
+    if (known !== undefined) return known
+    // three.js is large, so it is a file of its own.
+    const picture = Promise.all([this.of(nft), import("../stage/snapshot.ts")]).then(([look, { drawPack }]) =>
+      drawPack(look, wide)
+    )
+    this.pictures.set(id, picture)
+    const [oldest] = this.pictures.keys()
+    if (this.pictures.size > kept && oldest !== undefined) this.pictures.delete(oldest)
+
+    return picture
   }
 
   /** The appearance where there is no NFT yet. */
@@ -49,3 +72,6 @@ export const standIn = (index: number): OwnedNft => ({
   tokenUri: null,
   isSpam: null
 })
+
+/** The packs on the first step, before anybody is connected. @internal */
+export const fan = [6, 21, 7].map((index) => standIn(index))

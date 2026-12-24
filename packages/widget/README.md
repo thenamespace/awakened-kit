@@ -27,6 +27,9 @@ button.actions = {
 document.body.append(button)
 ```
 
+What opening needs (three.js, the pictures and the sounds) loads when the page is idle, so the first click shows everything
+at once. `preload="near"` waits until the pointer is on the button.
+
 The widget shows every step, and your `actions` do the work. They do not call the SDK yet: that is the next part. Set `nft`
 instead of `nfts` on the page of one NFT, and `display="inline"` to have it in the page without a button.
 

@@ -64,6 +64,11 @@ export const overlayStyles = css`
     height: 100%;
     pointer-events: none;
   }
+  .scene canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
   .scene[data-off] {
     opacity: 0;
   }

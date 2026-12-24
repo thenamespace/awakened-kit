@@ -6,7 +6,7 @@
  * - It shows every step: connecting, choosing, tearing the pack, waking and naming. What needs a wallet or a server is done by the site's
  *   `actions`.
  * - Importing the module registers nothing. Call `define` once.
- * - three.js loads when somebody opens it, and the sounds when they are about to.
+ * - What opening needs, such as three.js, the pictures and the sounds, loads when the page is idle. `preload` can put it off.
  *
  * **Example** (Finding the element)
  *
@@ -35,7 +35,7 @@ import { Looks, standIn } from "./internal/element/looks.ts"
 import { NameField } from "./internal/element/nameField.ts"
 import { renderStage } from "./internal/element/overlay.ts"
 import { overlayStyles } from "./internal/element/overlayStyles.ts"
-import { lockScroll } from "./internal/element/page.ts"
+import { lockScroll, savesData, whenIdle } from "./internal/element/page.ts"
 import { renderConnect, renderPicker } from "./internal/element/picker.ts"
 import { pickerStyles } from "./internal/element/pickerStyles.ts"
 import { makeCanvas } from "./internal/look/canvas.ts"
@@ -43,6 +43,7 @@ import { idOf, type Look, titleOf } from "./internal/look/look.ts"
 import { resolve, type Resolved } from "./internal/look/resolve.ts"
 import { printSmallPack } from "./internal/print/pack.ts"
 import type { Spot } from "./internal/stage/stage.ts"
+import { wait } from "./internal/stage/timeline.ts"
 import type { OwnedNft } from "./OwnedNft.ts"
 
 /**
@@ -62,6 +63,9 @@ export const tagName = "awakened-button"
  * @since 0.1.0
  */
 export const steps = ["connect", "choose", "sealed", "asleep", "waking", "naming", "awake"] as const
+
+/** After this many seconds it opens with what there is. */
+const patience = 6
 
 /**
  * A step of the awakening.
@@ -109,7 +113,8 @@ export class AwakenButton extends LitElement {
     },
     actions: { attribute: false },
     display: { type: String, reflect: true },
-    parent: { type: String }
+    parent: { type: String },
+    preload: { type: String }
   }
 
   /** @internal */
@@ -129,18 +134,25 @@ export class AwakenButton extends LitElement {
   declare display: "button" | "inline"
   /** What names end in. */
   declare parent: string
+  /**
+   * When to load what opening needs: `idle` once the page has nothing better to do, and `near` when the pointer or the keyboard is on the
+   * button. It opens at once if that has finished, and otherwise as soon as it has.
+   */
+  declare preload: "idle" | "near"
 
   private looks: Looks = new Looks({})
   private settings: Resolved = resolve({})
   private readonly awakening: Awakening
   private readonly field: NameField
   private readonly root = createRef<HTMLElement>()
-  private readonly canvas = createRef<HTMLCanvasElement>()
   private readonly mark = createRef<HTMLElement>()
   private readonly dialog = createRef<HTMLDialogElement>()
   private readonly tear
   private readonly turn
   private isOpen = false
+  /** It was pressed, and waits until everything is there. */
+  private isOpening = false
+  private rest: () => void = () => undefined
   private isAside = false
   /** Goes up each time something else is asked of it, so the last one wins. */
   private asked = 0
@@ -161,12 +173,12 @@ export class AwakenButton extends LitElement {
     this.actions = {}
     this.display = "button"
     this.parent = "isawake.eth"
+    this.preload = "idle"
     this.awakening = new Awakening({
       site: () => this,
       looks: () => this.looks,
       settings: () => this.settings,
       root: () => this.root.value ?? null,
-      canvas: () => this.canvas.value ?? null,
       mark: () => this.mark.value ?? null,
       home: () => this.home(),
       update: () => {
@@ -185,16 +197,22 @@ export class AwakenButton extends LitElement {
 
   /** Opens the awakening. Call it from a click or a key press, or the browser keeps it silent. */
   open(): void {
-    if (this.isOpen) return
-    this.isOpen = true
+    if (this.isOpen || this.isOpening) return
     this.search = ""
     this.awakening.player.unlock()
-    void this.start(this.home())
+    void this.openWhenReady()
   }
 
   /** Closes it, after everything went back into the button. In the page it starts again instead. */
   close(): Promise<void> {
-    return this.isInline ? this.start(null) : this.awakening.leave()
+    if (this.isInline) return this.start(null)
+    if (this.isOpen) return this.awakening.leave()
+    // Whatever was about to open does not.
+    this.asked += 1
+    this.isOpening = false
+    this.requestUpdate()
+
+    return Promise.resolve()
   }
 
   /**
@@ -206,6 +224,7 @@ export class AwakenButton extends LitElement {
     options: { readonly nft?: OwnedNft | undefined; readonly name?: string | undefined } = {}
   ): Promise<void> {
     this.isOpen = true
+    this.isOpening = false
     this.asked += 1
     const { asked } = this
     await this.mount()
@@ -229,6 +248,9 @@ export class AwakenButton extends LitElement {
     window.visualViewport?.removeEventListener("resize", this.fit)
     this.sizes?.disconnect()
     this.sizes = null
+    this.asked += 1
+    this.isOpening = false
+    this.rest()
     this.unlock()
     this.field.stop()
     this.awakening.end()
@@ -251,12 +273,13 @@ export class AwakenButton extends LitElement {
 
   /** @internal */
   protected override updated(changed: PropertyValues<this>): void {
-    if (changed.has("appearance") || changed.has("nft") || changed.has("nfts")) void this.dress()
+    if (changed.has("appearance") || changed.has("nft") || changed.has("nfts")) {
+      void this.dress()
+      this.loadAhead()
+    }
     if (changed.has("appearance")) void this.awakening.restyle()
     if (this.isOpen && (changed.has("account") || changed.has("nft") || changed.has("nfts"))) {
-      {
-        void this.updateComplete.then(() => this.awakening.follow())
-      }
+      void this.updateComplete.then(() => this.awakening.follow())
     }
     this.field.follow(
       this.awakening.step === "naming" && this.awakening.isAsking && this.awakening.request !== "asking"
@@ -286,8 +309,11 @@ export class AwakenButton extends LitElement {
         small: this.small,
         isOut: this.isOpen && this.awakening.nft !== null,
         isAway: this.isOpen && !this.awakening.isLeaving,
+        isOpening: this.isOpening,
         onOpen: () => this.open(),
-        onNear: () => this.awakening.player.prepare()
+        onNear: () => void this.awakening.backstage.ready(),
+        // The sound of a computer takes a moment to start, and a click is a moment longer than a press.
+        onPress: () => this.awakening.player.unlock()
       })
     }
       <dialog
@@ -325,7 +351,7 @@ export class AwakenButton extends LitElement {
         @pointerleave=${() => awakening.stage?.setPointer(null)}
       >
         ${renderPage(page, isStage)}
-        <canvas ${ref(this.canvas)} class="scene" aria-hidden="true" ?data-off=${!isReady || !isStage}></canvas>
+        <div class="scene" aria-hidden="true" ?data-off=${!isReady || !isStage}>${awakening.backstage.canvas}</div>
         <span ${ref(this.mark)} class="fingertip" aria-hidden="true" ?hidden=${step !== "sealed" || !isReady}></span>
         ${step === "connect" ? renderConnect(awakening, this.looks, settings.words) : nothing}
         ${
@@ -382,6 +408,25 @@ export class AwakenButton extends LitElement {
   /** The one NFT the button is about, when there is only one it can be. */
   private get shown(): OwnedNft | null {
     return this.nft ?? (this.nfts?.length === 1 ? this.nfts[0] ?? null : null)
+  }
+
+  /** Loads what opening needs while nobody waits for it. */
+  private loadAhead(): void {
+    this.rest()
+    if (this.isInline || this.preload !== "idle" || savesData()) return
+    this.rest = whenIdle(() => void this.awakening.backstage.load())
+  }
+
+  private async openWhenReady(): Promise<void> {
+    this.isOpening = true
+    this.asked += 1
+    const { asked } = this
+    this.requestUpdate()
+    await Promise.race([this.awakening.backstage.ready(), wait(patience)])
+    if (asked !== this.asked) return
+    this.isOpening = false
+    this.isOpen = true
+    await this.start(this.home())
   }
 
   private show(): void {

@@ -24,6 +24,7 @@
 import { css, html, LitElement, type PropertyValues, type TemplateResult } from "lit"
 import type { Appearance } from "./Appearance.ts"
 import { Looks } from "./internal/element/looks.ts"
+import { makeCanvas } from "./internal/look/canvas.ts"
 import type { OwnedNft } from "./OwnedNft.ts"
 
 /**
@@ -61,6 +62,13 @@ export class AwakenPack extends LitElement {
       width: 100%;
       height: 100%;
       object-fit: contain;
+    }
+    /* The shape of a pack, until there is one. */
+    .waiting {
+      height: 84%;
+      margin: 9% 11% 0 15%;
+      border-radius: 3px;
+      background: rgb(128 128 140 / 0.18);
     }
     @media (prefers-reduced-motion: no-preference) {
       canvas {
@@ -117,23 +125,25 @@ export class AwakenPack extends LitElement {
 
   /** @internal */
   protected override render(): TemplateResult {
-    return html`${this.picture}`
+    return html`${this.picture ?? html`<div class="waiting"></div>`}`
   }
 
   private async draw(): Promise<void> {
     const { nft } = this
     if (!this.isSeen || nft === null || this.clientWidth === 0) return
-    const width = Math.min(900, Math.round(this.clientWidth * Math.min(2, window.devicePixelRatio)))
+    const width = Math.round(this.clientWidth * Math.min(2, window.devicePixelRatio))
     const looks = this.looks ?? new Looks(this.appearance)
     const wanted = `${width} ${nft.chainId} ${nft.address} ${nft.tokenId}`
     if (this.drawn === wanted) return
     this.drawn = wanted
     const { appearance, looks: given } = this
-    const [look, { drawPack }] = await Promise.all([looks.of(nft), import("./internal/stage/snapshot.ts")])
-    const picture = await drawPack(look, width)
+    const picture = await looks.picture(nft, width)
     // Something else may be wanted by now.
     if (this.nft !== nft || this.appearance !== appearance || this.looks !== given) return
-    this.picture = picture
+    // The picture may be shown elsewhere too, and a canvas can only be in one place.
+    const { canvas, context } = makeCanvas(picture.width, picture.height)
+    context.drawImage(picture, 0, 0)
+    this.picture = canvas
     this.requestUpdate()
   }
 }

@@ -7,6 +7,7 @@ import {
   type EncodeFunctionDataParameters,
   type Hex,
   keccak256,
+  parseAbi,
   toBytes,
   toHex,
   zeroHash
@@ -40,6 +41,12 @@ import {
 import { delegationAbi, delegationContracts } from "./delegation.ts"
 
 const { contracts } = Deployments.ethereum
+const collectionAbi = parseAbi([
+  "function name() view returns (string)",
+  "function symbol() view returns (string)",
+  "function tokenURI(uint256 tokenId) view returns (string)",
+  "function uri(uint256 id) view returns (string)"
+])
 // Where the captured transfers send the NFTs. Any account with none gives the same slots.
 const receiver: Address = "0x00000000000000000000000000000000000000aa"
 
@@ -171,6 +178,20 @@ export class CaptureSource extends Devnet.make("awakened-capture-source").add({
           ),
           sample(address, { abi, functionName: "ownerOf", args: [tokenId] })
         ]),
+        // What a list of somebody's NFTs reads.
+        ...[nft, kitty].map(({ address }) =>
+          sample(address, { abi, functionName: "supportsInterface", args: ["0x780e9d63"] })
+        ),
+        ...(["name", "symbol"] as const).map((functionName) => ({
+          label: `apes ${functionName}`,
+          to: nft.address,
+          data: encodeFunctionData({ abi: collectionAbi, functionName })
+        })),
+        ...([[nft, "tokenURI"], [wrappedName, "uri"]] as const).map(([{ address, tokenId }, functionName]) => ({
+          label: `metadata ${functionName}`,
+          to: address,
+          data: encodeFunctionData({ abi: collectionAbi, functionName, args: [tokenId] })
+        })),
         sample(kitty.address, { abi, functionName: "transfer", args: [receiver, kitty.tokenId] }, kittyHolder),
         sample(
           contracts.adapter,

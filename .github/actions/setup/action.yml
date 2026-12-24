@@ -3,7 +3,7 @@ description: Install Node (from .node-version unless overridden), pnpm from pack
 
 inputs:
   node-version:
-    description: Node version to use instead of .node-version (for a minimum-version test)
+    description: Node version to use instead of .node-version (for a minimum-version test, which leaves out the demo app)
     default: ""
   cache:
     description: Dependency cache to enable (pnpm or empty)
@@ -44,8 +44,13 @@ runs:
       shell: bash
       env:
         SETUP_IGNORE_SCRIPTS: ${{ inputs.ignore-scripts }}
+        SETUP_NODE_VERSION: ${{ inputs.node-version }}
       run: |
         install_args=(--frozen-lockfile)
+        # The oldest Node is a promise of the packages. The demo app's server needs a newer one.
+        if [ -n "$SETUP_NODE_VERSION" ]; then
+          install_args+=(--filter '!@awakened-fun/demo')
+        fi
         if [ "$SETUP_IGNORE_SCRIPTS" = true ]; then
           install_args+=(--ignore-scripts)
         fi

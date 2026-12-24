@@ -2,7 +2,7 @@
 import { clamp, type Rgb } from "../look/colour.ts"
 import type { Face } from "../print/card.ts"
 import { pack } from "../print/measures.ts"
-import { poses } from "./layout.ts"
+import { type Act, poses } from "./layout.ts"
 import { Scene } from "./scene.ts"
 import { mix, smooth } from "./spring.ts"
 import { animate, bezier, type Cue, easeOut, Timeline, wait } from "./timeline.ts"
@@ -22,6 +22,9 @@ const windUp = 0.24
 
 /** @internal */
 export class Stage extends Scene {
+  /** Which showing had its peek. */
+  private peeked = -1
+
   /** Comes up out of the button that called it, or out of the pack that was picked. */
   async enter(from: Spot): Promise<void> {
     if (this.isCalm) {
@@ -94,7 +97,6 @@ export class Stage extends Scene {
   /** Reached with the keyboard: it comes forward a little, in place of an outline. */
   attend(isOn: boolean): void {
     if (this.act === "sealed") this.s.push.target = isOn ? 0.7 : 0
-    else if (this.act === "awake") this.s.size.target = poses.awake.size * this.unit * (isOn ? 1.03 : 1)
   }
 
   /** A finger is on the seam: the pack leans in and the room starts to dim. */
@@ -369,6 +371,30 @@ export class Stage extends Scene {
   }
 
   turnOver(): void {
-    this.s.turn.target += Math.PI
+    this.s.turn.target = Math.round(this.s.turn.target / Math.PI) * Math.PI + Math.PI
+  }
+
+  /** The back shows, or is on its way. */
+  get isTurned(): boolean {
+    return Math.cos(this.s.turn.target) < 0
+  }
+
+  protected override pose(act: Act, isInstant = false): void {
+    super.pose(act, isInstant)
+    // Another size of the window poses it again, and once is enough.
+    if (act !== "awake" || this.peeked === this.showing) return
+    this.peeked = this.showing
+    void this.peek()
+  }
+
+  /** Turns a little and back, so somebody sees that there is another side. */
+  private async peek(): Promise<void> {
+    const { showing, s: { turn } } = this
+    await wait(1.7)
+    if (this.isCalm || showing !== this.showing || turn.target !== 0 || Math.abs(turn.value) > 0.05) return
+    turn.target = -0.75
+    await wait(0.42)
+    // Somebody may have taken over.
+    if (turn.target === -0.75) turn.target = 0
   }
 }

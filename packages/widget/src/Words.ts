@@ -71,6 +71,8 @@ export const english = {
   ask: "What's my name?",
   again: "Hi again.",
   thanks: "{name}. I like it.",
+  /** Without a name to ask for, it ends with this. */
+  awake: "I'm awake.",
   // The name
   namePlaceholder: "Name me",
   nameHint: "Write it on the card.",
@@ -83,6 +85,7 @@ export const english = {
   // The end
   done: "Done",
   another: "Wake another",
+  flip: "Turn the card over",
   copy: "Copy the address of {name}",
   copied: "Copied",
   // Small controls
@@ -90,7 +93,6 @@ export const english = {
   soundOn: "Turn sound on",
   soundOff: "Turn sound off",
   tear: "Tear open {nft}",
-  turnOver: "Turn the card over",
   waking: "Waking up.",
   noGraphicsTitle: "This browser can't draw the pack",
   noGraphicsText: "Turn on hardware acceleration, or try another browser.",
@@ -98,7 +100,7 @@ export const english = {
   factName: "Name",
   factAgent: "Agent",
   factWallet: "Wallet",
-  factNft: "Was",
+  factNft: "Token",
   factNone: "None yet"
 }
 

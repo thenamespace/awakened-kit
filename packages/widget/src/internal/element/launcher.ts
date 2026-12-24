@@ -12,6 +12,8 @@ export interface Launcher {
   readonly title: string | null
   /** Set once it has been woken: empty without a name. */
   readonly name: string | null
+  /** The site gives names. */
+  readonly canName: boolean
   readonly small: HTMLCanvasElement | null
   /** What sticks out of the button is on the stage. */
   readonly isOut: boolean
@@ -26,10 +28,21 @@ export interface Launcher {
 
 /** @internal */
 export const renderLauncher = (
-  { isAway, isOpening, isOut, look, name, onNear, onOpen, onPress, settings: { button, words }, small, title }: Launcher
+  { canName, isAway, isOpening, isOut, look, name, onNear, onOpen, onPress, settings: { button, words }, small, title }:
+    Launcher
 ): TemplateResult => {
-  const main = title === null ? words.open : name === null ? words.openNft : name === "" ? words.openUnnamed : name
-  const label = title === null ? main : `${main}, ${title}`
+  const isOwnName = name === "" && !canName
+  const main = title === null
+    ? words.open
+    : name === null
+    ? words.openNft
+    : isOwnName
+    ? title
+    : name === ""
+    ? words.openUnnamed
+    : name
+  const sub = isOwnName ? words.awakeMark : title
+  const label = title === null ? main : `${main}, ${sub}`
 
   return html`
     <button
@@ -60,7 +73,7 @@ export const renderLauncher = (
     button.style === "icon" ? nothing : html`
         <span class="label">
           <span class="main">${main}</span>
-          ${title === null || button.style === "pill" ? nothing : html`<span class="sub">${title}</span>`}
+          ${title === null || button.style === "pill" ? nothing : html`<span class="sub">${sub}</span>`}
         </span>`
   }
     </button>

@@ -145,7 +145,7 @@ export class Backstage {
     const root = this.needs.root()
     stage.layout({ w: root?.clientWidth ?? window.innerWidth, h: root?.clientHeight ?? window.innerHeight })
     stage.setLook(look)
-    stage.show("sealed", { name: "", address: null, agent: null, wallet: null })
+    stage.show("sealed", { name: "", line: "", facts: [] })
     await stage.warm()
   }
 }

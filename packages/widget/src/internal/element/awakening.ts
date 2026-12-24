@@ -14,7 +14,8 @@ import type { Spot, Stage } from "../stage/stage.ts"
 import { wait } from "../stage/timeline.ts"
 import { beats } from "../stage/wakeScore.ts"
 import { Backstage } from "./backstage.ts"
-import { labelOf, shorten } from "./label.ts"
+import { factsOf } from "./facts.ts"
+import { labelOf } from "./label.ts"
 import type { Looks } from "./looks.ts"
 
 /** @internal */
@@ -57,7 +58,7 @@ export interface Host {
 /** What a woken NFT has, for as long as the page is open. @internal */
 export interface Woken {
   readonly name: string
-  readonly agent: string | null
+  readonly agentId: string | null
   readonly wallet: string | null
   /** The full name, when it is known. */
   readonly address: string | null
@@ -84,7 +85,7 @@ const pulse = 1.5
 
 const sample: Woken = {
   name: "",
-  agent: "#22791",
+  agentId: "22791",
   wallet: "0x1f0a4c3b2d5e6f708192a3b4c5d6e7f8091a2b3c",
   address: null
 }
@@ -199,7 +200,7 @@ export class Awakening {
       return
     }
     if (step === "waking" || step === "naming" || step === "awake") this.sample = sample
-    this.name = step === "awake" ? name : ""
+    this.name = step === "awake" && this.canName ? name : ""
     this.isAsking = step === "naming"
     this.isTorn = step !== "sealed"
     const stage = await this.show(nft, step === "waking" ? "asleep" : step)
@@ -356,7 +357,7 @@ export class Awakening {
   learn(nft: OwnedNft, { agentId = null, name = null, wallet = null }: Awakened): void {
     if (this.woken.has(idOf(nft))) return
     const [label = ""] = name?.split(".") ?? []
-    this.woken.set(idOf(nft), { name: label, agent: agentId === null ? null : `#${agentId}`, wallet, address: name })
+    this.woken.set(idOf(nft), { name: label, agentId, wallet, address: name })
   }
 
   /** The one long move from the burst of light to the first question. */
@@ -380,11 +381,10 @@ export class Awakening {
     if (run !== this.run) return
     this.isBusy = false
     // It can have had a name from before.
-    if (this.host.site().actions.name === undefined || this.name !== "") {
+    if (!this.canName || this.name !== "") {
       stage.settle()
       this.move("awake")
-      if (this.name !== "") await this.say(this.settings.words.again)
-      return
+      return this.say(this.name === "" ? this.settings.words.awake : this.settings.words.again)
     }
     this.isAsking = true
     this.move("naming")
@@ -438,7 +438,7 @@ export class Awakening {
     this.request = "idle"
     this.isAsking = false
     this.name = name
-    this.woken.set(idOf(nft), { agent: null, wallet: null, ...woken, name, address })
+    this.woken.set(idOf(nft), { agentId: null, wallet: null, ...woken, name, address })
     void this.refresh()
     const { run } = this
     stage.print(this.face)
@@ -494,6 +494,11 @@ export class Awakening {
     await this.refresh()
   }
 
+  /** The other side of the card shows, or is about to. */
+  turned(): void {
+    void this.refresh()
+  }
+
   measure(): void {
     const root = this.host.root()
     if (root === null) return
@@ -522,19 +527,29 @@ export class Awakening {
   /** What is on the card now. */
   get face(): Face {
     const { known: woken, nft } = this
-    // A site that gives no names has the NFT's own on the card.
-    const canName = this.host.site().actions.name !== undefined
+    if (nft === null) return { name: "", line: "", facts: [] }
+    const { address, canName, settings } = this
+    const { agentId = null, wallet = null } = woken ?? {}
+    const title = titleOf(nft)
+    // A site that gives no names has the NFT's own on the card, and does not say it twice.
+    const isOwnName = !canName && this.name === ""
 
     return {
-      name: canName || this.name !== "" || nft === null ? this.name.trimEnd() : titleOf(nft),
-      address: this.address,
-      agent: woken?.agent ?? null,
-      wallet: woken?.wallet === undefined || woken.wallet === null ? null : shorten(woken.wallet)
+      name: isOwnName ? title : this.name.trimEnd(),
+      line: address ?? (!isOwnName ? title : agentId === null
+        ? nft.collection.name ?? ""
+        : `${settings.words.factAgent} #${agentId}`),
+      facts: factsOf(nft, { name: address, agentId, wallet }, settings, canName)
     }
   }
 
   get settings(): Resolved {
     return this.look?.appearance ?? this.host.settings()
+  }
+
+  /** The site gives names. */
+  get canName(): boolean {
+    return this.host.site().actions.name !== undefined
   }
 
   /** There is more than one to choose from. */
@@ -557,10 +572,9 @@ export class Awakening {
     this.run += 1
     this.reset()
     const woken = this.woken.get(idOf(nft))
-    const canName = this.host.site().actions.name !== undefined
     this.isBusy = true
     this.name = woken?.name ?? ""
-    const act = woken === undefined ? "sealed" : woken.name === "" && canName ? "naming" : "awake"
+    const act = woken === undefined ? "sealed" : woken.name === "" && this.canName ? "naming" : "awake"
     this.isTorn = act !== "sealed"
     const stage = await this.show(nft, act)
     if (stage === null) return
@@ -572,7 +586,7 @@ export class Awakening {
     if (act === "naming") {
       this.isAsking = true
       await this.say(this.settings.words.ask)
-    } else if (act === "awake" && this.name !== "") await this.say(this.settings.words.again)
+    } else if (act === "awake") await this.say(this.settings.words.again)
   }
 
   /** Sets the stage. `null` when something else was wanted before it was ready, or the browser cannot draw it. */

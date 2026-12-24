@@ -17,8 +17,11 @@ export interface DragPoint {
 export interface DragHandlers {
   readonly onStart?: () => void
   readonly onMove: (at: DragPoint) => void
-  /** `isTap`: it never really moved. `isLost`: the page took the finger to scroll. */
-  readonly onEnd: (at: DragPoint, how: { readonly isTap: boolean; readonly isLost: boolean }) => void
+  /** `isTap`: it never really moved. `isLost`: the page took the finger to scroll. `on`: what was taken hold of. */
+  readonly onEnd: (
+    at: DragPoint,
+    how: { readonly isTap: boolean; readonly isLost: boolean; readonly on: EventTarget | null }
+  ) => void
 }
 
 interface Trail {
@@ -31,6 +34,7 @@ interface Trail {
 export class Drag {
   private readonly root: () => HTMLElement | null
   private readonly handlers: DragHandlers
+  private wasTap = true
   private held: { readonly id: number; readonly x: number; readonly y: number; readonly trail: Array<Trail> } | null =
     null
 
@@ -58,11 +62,17 @@ export class Drag {
 
   readonly lose = (event: PointerEvent): void => this.finish(event, true)
 
+  /** Letting go of a link after a drag is not a click on it. */
+  readonly click = (event: MouseEvent): void => {
+    if (!this.wasTap && event.detail > 0) event.preventDefault()
+  }
+
   private finish(event: PointerEvent, isLost: boolean): void {
     const at = this.read(event)
     if (at === null) return
     this.held = null
-    this.handlers.onEnd(at, { isTap: !isLost && Math.hypot(at.dx, at.dy) < 7, isLost })
+    this.wasTap = !isLost && Math.hypot(at.dx, at.dy) < 7
+    this.handlers.onEnd(at, { isTap: this.wasTap, isLost, on: event.currentTarget })
   }
 
   private read(event: PointerEvent): DragPoint | null {

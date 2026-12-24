@@ -260,12 +260,21 @@ export interface Card {
    */
   readonly isLifted?: boolean | undefined
   /**
-   * What the back says once it is awake.
+   * What the back says once it is awake. Each line links to where it can be looked up: ENS, 8004scan, the chain's explorer and OpenSea.
    *
    * @default ["name", "agent", "wallet", "nft"]
    */
-  readonly facts?: ReadonlyArray<"name" | "agent" | "wallet" | "nft"> | undefined
+  readonly facts?: ReadonlyArray<Fact> | undefined
 }
+
+/**
+ * A line on the back of the card: its name, its number as an agent, its own wallet, or the NFT it is.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type Fact = "name" | "agent" | "wallet" | "nft"
 
 /**
  * The layouts of the card.

@@ -51,17 +51,21 @@ export const createTear = (root: () => HTMLElement | null, awakening: Awakening)
 }
 
 /** @internal */
-export const turnOver = ({ player, stage }: Awakening): void => {
-  player.play("slide")
-  stage?.turnOver()
+export const turnOver = (awakening: Awakening): void => {
+  awakening.player.play("slide")
+  awakening.stage?.turnOver()
+  awakening.turned()
 }
 
 /** The card turns with the finger, and carries on to a face when let go. @internal */
 export const createTurn = (root: () => HTMLElement | null, awakening: Awakening): Drag =>
   new Drag(root, {
     onMove: ({ stepX, stepY }) => awakening.stage?.dragCard(stepX, stepY),
-    onEnd: ({ vx }, { isTap }) => {
-      if (isTap) turnOver(awakening)
-      else awakening.stage?.releaseCard(vx)
+    onEnd: ({ vx }, { isTap, on }) => {
+      // A tap on a link opens the link.
+      if (isTap && on instanceof HTMLAnchorElement) return
+      if (isTap) return turnOver(awakening)
+      awakening.stage?.releaseCard(vx)
+      awakening.turned()
     }
   })

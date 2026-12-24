@@ -4,6 +4,8 @@ import { keyed } from "lit/directives/keyed.js"
 import { styleMap } from "lit/directives/style-map.js"
 
 import { titleOf } from "../look/look.ts"
+import { factLine } from "../print/facts.ts"
+import { card as printed } from "../print/measures.ts"
 import type { Box } from "../stage/layout.ts"
 import type { Awakening } from "./awakening.ts"
 import type { Drag } from "./drag.ts"
@@ -17,14 +19,13 @@ const tabReach = 48
 
 const place = ({ h, w, x, y }: Box) => styleMap({ left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` })
 
-/** Something on the stage to take hold of. The pack and the card show focus themselves, by coming forward. */
+/** The pack, to take hold of. It shows focus itself, by coming forward. */
 const renderArea = (
   awakening: Awakening,
-  { box, drag, isMain, label, onKey }: {
+  { box, drag, label, onKey }: {
     readonly box: Box
     readonly label: string
     readonly drag: Drag
-    readonly isMain: boolean
     readonly onKey: () => void
   }
 ) =>
@@ -32,7 +33,7 @@ const renderArea = (
   <button
     type="button"
     class="area"
-    ?data-main=${isMain}
+    data-main
     aria-label=${label}
     style=${place(box)}
     @pointerdown=${drag.down}
@@ -169,6 +170,58 @@ const renderAwake = ({ awakening, isCopied, onCopy, onDone }: Overlay) => {
   `
 }
 
+/** The card, to turn with a finger. The button on its edge does the same for a keyboard. */
+const renderCard = (awakening: Awakening, box: Box, turn: Drag) => {
+  const { face: { facts }, settings: { words }, stage } = awakening
+  const k = box.h / printed.h
+  const isTurned = stage?.isTurned === true
+
+  return html`
+    <div
+      class="area"
+      style=${place(box)}
+      @pointerdown=${turn.down}
+      @pointermove=${turn.move}
+      @pointerup=${turn.up}
+      @pointercancel=${turn.lose}
+    ></div>
+    ${
+    facts.map(({ label, link, value }, i) =>
+      link === null || !isTurned ? nothing : html`
+        <a
+          class="fact"
+          href=${link}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="${label}: ${value}"
+          draggable="false"
+          style=${
+        place({
+          x: box.x + factLine.x * k,
+          y: box.y + (factLine.base + i * factLine.step - factLine.over) * k,
+          w: box.w - factLine.x * 2 * k,
+          h: factLine.step * k
+        })
+      }
+          @pointerdown=${turn.down}
+          @pointermove=${turn.move}
+          @pointerup=${turn.up}
+          @pointercancel=${turn.lose}
+          @click=${turn.click}
+        ></a>`
+    )
+  }
+    <button
+      type="button"
+      class="touch"
+      style="left: ${box.x + box.w * 0.9}px; top: ${box.y + box.w * 0.1}px"
+      aria-label=${words.flip}
+      aria-pressed=${isTurned}
+      @click=${() => turnOver(awakening)}
+    ></button>
+  `
+}
+
 /** The live areas and the words of the step that is on the stage. @internal */
 export const renderStage = (overlay: Overlay): TemplateResult => {
   const { awakening, field, tear, turn } = overlay
@@ -183,19 +236,10 @@ export const renderStage = (overlay: Overlay): TemplateResult => {
       box: { x: pack.x - tabReach, y: pack.y - 8, w: pack.w + tabReach + 8, h: pack.h + 16 },
       label: words.tear.replaceAll("{nft}", title),
       drag: tear,
-      isMain: true,
       onKey: () => void awakening.openByTap()
     })
   }
-    ${
-    step !== "awake" ? nothing : renderArea(awakening, {
-      box: card,
-      label: words.turnOver,
-      drag: turn,
-      isMain: false,
-      onKey: () => turnOver(awakening)
-    })
-  }
+    ${step !== "awake" ? nothing : renderCard(awakening, card, turn)}
     ${step === "naming" && isAsking && request !== "asking" ? field.render(words.nameLabel) : nothing}
     <div class="words" style="top: ${places.words}px">
       ${

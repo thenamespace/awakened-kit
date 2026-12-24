@@ -365,6 +365,7 @@ export class AwakenButton extends LitElement {
         look: this.look,
         title: nft === null ? null : titleOf(nft),
         name: woken?.name ?? null,
+        canName: this.awakening.canName,
         small: this.small,
         isOut: this.isOpen && this.awakening.nft !== null,
         isAway: this.isOpen && !this.awakening.isLeaving,

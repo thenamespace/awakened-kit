@@ -59,6 +59,10 @@ and the `awake` event has an `error`. A feature is a plain object, so you can wr
 
 `file` changes what the agent's file says, and `upload` puts it on your server, which saves the visitor gas.
 
+Once it is awake, the card turns over. Its back has the name, the agent, the wallet and the token, and each one opens its page:
+the ENS app, 8004scan, the chain's explorer and OpenSea. Without `name` nobody is asked for one: the card keeps the NFT's own
+name, and the back has no name line.
+
 ### What the page hears
 
 | Event    | `detail`                                |

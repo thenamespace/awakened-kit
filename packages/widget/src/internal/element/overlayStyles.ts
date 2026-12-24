@@ -231,6 +231,12 @@ export const overlayStyles = css`
     .key:hover {
       filter: brightness(1.05);
     }
+    .fact:hover {
+      background: rgb(127 127 127 / 0.18);
+    }
+    .touch:hover::after {
+      border-color: #fff;
+    }
     .quiet:hover {
       text-decoration-color: #fff;
     }
@@ -238,6 +244,59 @@ export const overlayStyles = css`
       color: #fff;
       background: #2c2c32;
     }
+  }
+  .fact {
+    position: absolute;
+    border-radius: 8px;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fact:active {
+    background: rgb(127 127 127 / 0.28);
+  }
+  /* A point to touch, on the card's corner. It is out of the way while the card moves under it. */
+  .touch {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    border-radius: 999px;
+    color: #fff;
+    -webkit-tap-highlight-color: transparent;
+    transition: opacity 150ms;
+    animation: appear 400ms 1s both;
+  }
+  .touch[aria-pressed="true"] {
+    animation-name: reappear;
+    animation-delay: 500ms;
+  }
+  .area:active ~ .touch,
+  .fact:active ~ .touch {
+    animation: none;
+    opacity: 0;
+  }
+  .touch::before,
+  .touch::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    border-radius: inherit;
+  }
+  .touch::before {
+    width: 6px;
+    height: 6px;
+    background: rgb(255 255 255 / 0.9);
+    box-shadow: 0 0 3px rgb(0 0 0 / 0.45);
+  }
+  .touch::after {
+    width: 16px;
+    height: 16px;
+    border: 1px solid rgb(255 255 255 / 0.6);
+    box-shadow: 0 0 3px rgb(0 0 0 / 0.25);
+  }
+  .touch[aria-pressed="false"]::after {
+    animation: ripple 1.8s 1.6s ease-out 3;
   }
   .corner {
     position: absolute;
@@ -293,6 +352,22 @@ export const overlayStyles = css`
       opacity: 0;
     }
   }
+  @keyframes reappear {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes ripple {
+    from {
+      transform: none;
+      opacity: 1;
+    }
+    70%,
+    to {
+      transform: scale(1.9);
+      opacity: 0;
+    }
+  }
   @keyframes words {
     from {
       opacity: 0;
@@ -325,6 +400,9 @@ export const overlayStyles = css`
     .say,
     .rise {
       animation-name: appear;
+    }
+    .touch::after {
+      animation: none !important;
     }
   }
 `

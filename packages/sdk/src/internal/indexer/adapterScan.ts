@@ -1,5 +1,6 @@
 import * as Arr from "effect/Array"
 import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
 import * as Order from "effect/Order"
 import * as Predicate from "effect/Predicate"
 import * as Result from "effect/Result"
@@ -26,6 +27,8 @@ import { make as makeAdapter } from "./adapter.ts"
 import { get, type HttpConfig } from "./http.ts"
 
 const id = "adapterscan"
+// How long the newest agent it has read is remembered. An old one is safe: every agent after it is looked up on the chain.
+const newestFor = "5 seconds"
 const publicUrl = "https://adapterscan.com/api"
 // A server of its own, which knows no other chain.
 const sepoliaUrl = "https://testnet.adapterscan.com/api"
@@ -44,15 +47,14 @@ const AgentId = Schema.String.check(Schema.isPattern(/^\d{1,78}$/u))
 const Identities = Schema.Struct({ items: Schema.Array(Schema.Struct({ agentIds: Schema.Array(AgentId) })) })
 const decode = Schema.decodeUnknownResult(Identities)
 const BlockNumber = Schema.String.check(Schema.isPattern(/^\d{1,20}$/u))
-const decodeNewest = Schema.decodeUnknownResult(
-  Schema.Struct({
-    items: Schema.Array(Schema.Struct({
-      agentIds: Schema.Array(AgentId),
-      // When its NFT was first seen: by a claim, that is before the agent was registered.
-      created: Schema.optional(Schema.Struct({ blockNumber: BlockNumber }))
-    }))
-  })
-)
+const Newest = Schema.Struct({
+  items: Schema.Array(Schema.Struct({
+    agentIds: Schema.Array(AgentId),
+    // When its NFT was first seen: by a claim, that is before the agent was registered.
+    created: Schema.optional(Schema.Struct({ blockNumber: BlockNumber }))
+  }))
+})
+const decodeNewest = Schema.decodeUnknownResult(Newest)
 const Hash = Schema.String.pipe(Schema.refine((text): text is Hex => isHash(text)))
 const decodeClaims = Schema.decodeUnknownResult(
   Schema.Struct({
@@ -171,17 +173,28 @@ export const make = (options: AdapterScan.Options): Indexer.Indexer => {
     return { chain, config }
   })
 
+  const newestAgents = new Map<string, Effect.Effect<typeof Newest.Type, IndexerError.IndexerError>>()
+  // The newest agent the server has read on a chain, asked once by all lookups of a list of NFTs.
+  const newestOf = Effect.fnUntraced(function*(config: HttpConfig, chain: string) {
+    const existing = newestAgents.get(chain)
+    if (existing !== undefined) return yield* existing
+
+    const newest = yield* Effect.cachedWithTTL(
+      get(config, { route: "/identities", query: { chain, registration: "registered", limit: "1" } }, decodeNewest),
+      (exit) => Exit.isSuccess(exit) ? newestFor : 0
+    )
+    newestAgents.set(chain, newest)
+
+    return yield* newest
+  })
+
   return makeAdapter({
     id,
     key: `${id}:${options.url === undefined ? "default" : serverKey(options.url)}`,
     getAgents: Effect.fnUntraced(function*({ nft }, context) {
       const { chain, config } = yield* serverOf([context])
       // The newest agent first: an agent indexed between the two requests is then in the second one's answer.
-      const newest = yield* get(
-        config,
-        { route: "/identities", query: { chain, registration: "registered", limit: "1" } },
-        decodeNewest
-      )
+      const newest = yield* newestOf(config, chain)
       const rows = yield* get(
         config,
         { route: "/identities", query: { chain, bound: nft.address, tokenId: `${nft.tokenId}` } },

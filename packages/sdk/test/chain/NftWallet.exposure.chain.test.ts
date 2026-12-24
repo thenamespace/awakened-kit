@@ -100,6 +100,8 @@ DevnetTest.layer(Local, { isolate: true })("NftWallet.getExposure", (it) => {
       const inParts = yield* amounts.pipe(Effect.provide(refusing(({ from, to }) => to > from)))
       const pruned = yield* amounts.pipe(Effect.provide(refusing(({ from }) => from <= Number(oldest))))
 
+      const sinceCreated = yield* amounts.pipe(Effect.provide(refusing(({ from }) => from < Number(oldest) - 1)))
+
       const nothing = yield* Effect.flip(amounts).pipe(Effect.provide(refusing(() => true)))
       const unused = yield* NftWallet.getExposure({ nft: { ...nft, tokenId: third } }).pipe(
         Effect.provide(refusing(() => true))
@@ -107,6 +109,8 @@ DevnetTest.layer(Local, { isolate: true })("NftWallet.getExposure", (it) => {
 
       assert.deepStrictEqual(inParts, { amounts: [1n, 2n], isComplete: true })
       assert.deepStrictEqual(pruned, { amounts: [2n], isComplete: false })
+      // The wallet was created in the block before its first approval, and has no history before that.
+      assert.deepStrictEqual(sinceCreated, { amounts: [1n, 2n], isComplete: true })
       assert.strictEqual(nothing.code, "LOG_RANGE_TOO_LARGE")
       // Nobody created that wallet, so there is no history to read.
       assert.isTrue(unused.isComplete)

@@ -102,7 +102,8 @@ export const readExposure = Effect.fnUntraced(function*(
   const { isComplete, logs } = yield* readHistory(
     reader,
     { topics: [[approval, approvalForAll], pad(address)] },
-    fromBlock
+    fromBlock,
+    { wallet: address }
   )
   // One event for each contract and address, and for each NFT: its topics say all of that.
   const latest = Arr.filter(

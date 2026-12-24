@@ -1,43 +1,43 @@
 {
   "Awakened.make": {
     "source": "import { Awakened } from \"@awakened-fun/sdk\"\nexport const make = Awakened.make",
-    "bytes": 41000
+    "bytes": 41800
   },
   "Awakened.fromViem": {
     "source": "import { Awakened } from \"@awakened-fun/sdk\"\nexport const make = Awakened.fromViem",
-    "bytes": 41200
+    "bytes": 42000
   },
   "Wagmi.fromConfig": {
     "source": "import * as Wagmi from \"@awakened-fun/sdk/Wagmi\"\nexport const make = Wagmi.fromConfig",
-    "bytes": 42400
+    "bytes": 43200
   },
   "Effect Awakened.layer": {
     "source": "import { Awakened } from \"@awakened-fun/sdk/effect\"\nexport const layer = Awakened.layer",
-    "bytes": 41900
+    "bytes": 42700
   },
   "Nft.make": {
     "source": "import { Nft } from \"@awakened-fun/sdk\"\nexport const nft = Nft.make",
-    "bytes": 6900
+    "bytes": 6800
   },
   "Write.send": {
     "source": "import { Write } from \"@awakened-fun/sdk\"\nexport const send = Write.send",
-    "bytes": 54000
+    "bytes": 52600
   },
   "A client and every write function": {
     "source": "import { Awakened, Write } from \"@awakened-fun/sdk\"\nexport const make = Awakened.make\nexport const write = Write",
-    "bytes": 66000
+    "bytes": 64800
   },
   "Agent.get": {
     "source": "import { Agent } from \"@awakened-fun/sdk\"\nexport const get = Agent.get",
-    "bytes": 48000
+    "bytes": 46600
   },
   "Awakening an NFT": {
     "source": "import { AdapterScan, Awakened, Identity, NftWallet, Payments, Write } from \"@awakened-fun/sdk\"\nexport const make = Awakened.make\nexport const indexer = AdapterScan.make\nexport const send = Write.send\nexport const register = Identity.register\nexport const create = NftWallet.create\nexport const set = Payments.set",
-    "bytes": 72000
+    "bytes": 71200
   },
   "The whole package without wagmi": {
     "source": "export * from \"@awakened-fun/sdk\"",
-    "bytes": 124000,
+    "bytes": 120500,
     "forbidden": [
       "wagmi",
       "wagmi/actions",

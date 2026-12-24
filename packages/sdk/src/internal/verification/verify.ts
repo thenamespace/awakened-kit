@@ -58,7 +58,8 @@ export const verify = Effect.fn("Agent.verify")(function*(
     blockNumber,
     checks
   })
-  const bound = yield* readBinding(context, agentId)
+  // The lookup confirmed the NFT's own agents already.
+  const bound = options.agentId === undefined ? { nft } : yield* readBinding(context, agentId)
   const isBound = bound !== undefined && bound.nft.tokenId === nft.tokenId && bound.nft.address === nft.address
   const binding = yield* check(
     "identity.bound",

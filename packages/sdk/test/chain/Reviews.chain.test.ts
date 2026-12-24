@@ -3,7 +3,7 @@ import { Awakened, Identity, NftWallet, Payments, Reviews, Write } from "@awaken
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"
-import { encodeFunctionData, type Hex, multicall3Abi, parseAbi, stringToHex, zeroHash } from "viem"
+import { custom, encodeFunctionData, type Hex, http, multicall3Abi, parseAbi, stringToHex, zeroHash } from "viem"
 
 import { moreTokenIds, newestAgentId, nft as ape, wrappedName } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
@@ -56,7 +56,23 @@ DevnetTest.layer(Local, { isolate: true })("Reviews", (it) => {
 
   it.effect("lists what each author wrote, the newest first, and only what was asked for", () =>
     Effect.gen(function*() {
-      const { account, ethereum, layer, otherLayer } = yield* withPeople
+      const { account, ethereum, layer, options, otherLayer } = yield* withPeople
+      // Older nodes do not say when an event was.
+      const node = http(ethereum.rpcUrl)({ chain: ethereum.chain })
+      const oldNode = Awakened.layer({
+        ...options,
+        transports: {
+          1: custom({
+            request: async (request) => {
+              const answer = await node.request(request)
+
+              return Array.isArray(answer) && request.method === "eth_getLogs"
+                ? answer.map((log: object) => ({ ...log, blockTimestamp: undefined }))
+                : answer
+            }
+          })
+        }
+      })
       const text = "Plays good chess ♟"
 
       const comment = yield* Write.send(Reviews.comment({ nft, text })).pipe(Effect.provide(otherLayer))
@@ -73,12 +89,14 @@ DevnetTest.layer(Local, { isolate: true })("Reviews", (it) => {
         ] as const
       }).pipe(Effect.provide(layer))
 
+      const dated = yield* Reviews.list({ nft }).pipe(Effect.provide(oldNode))
       const { timestamp } = yield* ethereum.use((client) =>
         client.getBlock({ blockNumber: job.receipts[0]!.blockNumber })
       )
       const base = { nft, author: account.address, relation: null }
       assert.isTrue(all.isComplete)
       assert.deepStrictEqual(all.items[0]?.date, new Date(Number(timestamp) * 1000))
+      assert.deepStrictEqual(dated, all)
       assert.deepStrictEqual(all.items.map((review) => ({ ...review, date: null })), [
         {
           ...base,

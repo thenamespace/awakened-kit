@@ -136,7 +136,7 @@ export const readAllowed = Effect.fnUntraced(function*(
     context.reader,
     { address: [wallet], topics: [permissionUpdated] },
     fromBlock,
-    maxRequests
+    { maxRequests, wallet }
   )
   const updates = parseEventLogs({ abi: accountAbi, eventName: "PermissionUpdated", logs: [...logs] })
   const callers = new Set(Arr.map(updates, ({ args }) => args.caller))

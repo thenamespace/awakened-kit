@@ -121,13 +121,19 @@ export const probeContract = <const A extends Abi, F extends ContractFunctionNam
   )
 
 /**
- * An `eth_call` with raw calldata, outside the batch, from `from` when given.
+ * An `eth_call` with raw calldata, outside the batch, from `from` when given. With `isShared`, the same calls at the same time
+ * are one request, which no reader that is interrupted can cancel.
  *
  * @internal
  */
 export const call = (
   reader: Reader,
-  options: { readonly to: Address; readonly data: Hex; readonly from?: Address | undefined }
+  options: {
+    readonly to: Address
+    readonly data: Hex
+    readonly from?: Address | undefined
+    readonly isShared?: boolean | undefined
+  }
 ): Effect.Effect<Hex | undefined, ReadFailure> =>
   Effect.tryPromise({
     // The signal fires when the read is interrupted, and cancels the request in flight.
@@ -136,7 +142,7 @@ export const call = (
         account: options.from,
         to: options.to,
         data: options.data,
-        requestOptions: { signal },
+        requestOptions: options.isShared === true ? { dedupe: true } : { signal },
         ...blockOf(reader)
       }),
     catch: (cause) => new ReadFailure({ cause })

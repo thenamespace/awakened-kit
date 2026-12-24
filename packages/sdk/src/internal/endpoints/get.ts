@@ -16,7 +16,8 @@ const onName = Effect.fnUntraced(function*(
   agentId: bigint,
   name: string | null
 ): Effect.fn.Return<{ readonly endpoints: Endpoints.Endpoints; readonly context: string | null }, ReadError> {
-  if (name === null || !(yield* isConfirmed(context, agentId, name))) return { endpoints: {}, context: null }
+  const nothing = { endpoints: {}, context: null }
+  if (name === null) return nothing
 
   const ens = yield* Effect.fromResult(ensContext(context))
   const urlOf = (kind: Endpoints.Kind) =>
@@ -24,12 +25,19 @@ const onName = Effect.fnUntraced(function*(
       readText(ens, name, endpointKey(kind)),
       (url) => url === null || !isEndpointUrl(url) ? undefined : url
     )
-  const { text, ...endpoints } = yield* Effect.all({
-    mcp: urlOf("mcp"),
-    a2a: urlOf("a2a"),
-    web: urlOf("web"),
-    text: readText(ens, name, contextKey)
-  }, { concurrency: "unbounded" })
+  // All at once, though they only count when the name confirms the agent: a name's gateway is slow.
+  const [isAgent, records] = yield* Effect.all([
+    isConfirmed(context, agentId, name),
+    Effect.result(Effect.all({
+      mcp: urlOf("mcp"),
+      a2a: urlOf("a2a"),
+      web: urlOf("web"),
+      text: readText(ens, name, contextKey)
+    }, { concurrency: "unbounded" }))
+  ], { concurrency: "unbounded" })
+  if (!isAgent) return nothing
+
+  const { text, ...endpoints } = yield* Effect.fromResult(records)
 
   return { endpoints, context: text }
 })

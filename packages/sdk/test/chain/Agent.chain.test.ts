@@ -89,7 +89,7 @@ DevnetTest.layer(Local, { isolate: true })("Agent.get", (it) => {
       assert.deepStrictEqual([agent.ensName, agent.ensNameError?.code], [null, "FILE_INVALID"])
     }))
 
-  it.effect("asks the RPC three times for an NFT without an agent, and five times with one", () =>
+  it.effect("asks the RPC three times for an NFT without an agent, five times with one, and no more often for a list", () =>
     Effect.gen(function*() {
       const { account, ethereum, layer, options } = yield* withWallet()
       yield* holdNft(account.address)
@@ -103,8 +103,13 @@ DevnetTest.layer(Local, { isolate: true })("Agent.get", (it) => {
       const asleep = requests.splice(0)
       yield* Effect.provide(Write.send(Identity.register({ nft, fileUrl: "{\"name\":\"Momo\"}" })), layer)
       yield* Effect.provide(Agent.get({ nft }), counted)
+      const awake = requests.splice(0)
+      yield* Effect.provide(
+        Agent.getMany({ nfts: [nft, { ...nft, tokenId: 2223n }, { ...nft, tokenId: 2224n }] }),
+        counted
+      )
 
-      assert.deepStrictEqual([asleep.length, requests.length], [3, 5])
+      assert.deepStrictEqual([asleep.length, awake.length, requests.length], [3, 5, 5])
     }))
 
   it.effect("fails when nobody can say whether the NFT has an agent", () =>

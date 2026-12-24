@@ -1,7 +1,6 @@
 import * as Arr from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Order from "effect/Order"
-import * as Predicate from "effect/Predicate"
 import * as Result from "effect/Result"
 import { decodeEventLog, type Hex, isAddressEqual, type Log, toEventSelector } from "viem"
 import { getBlock } from "viem/actions"
@@ -20,6 +19,7 @@ import { type NftContext, nftContext } from "../nft/reader.ts"
 import { readToken, standardIds, type Token } from "../nft/token.ts"
 import { readHistory } from "../nftWallet/history.ts"
 import { firstBlock, latestBlock } from "../rpc/block.ts"
+import type { Reader } from "../rpc/reader.ts"
 import { countLeftOut, relate } from "../trust/relation.ts"
 import { type Content, decode } from "./content.ts"
 
@@ -81,6 +81,15 @@ const decodeLog = (log: Log) =>
 
 const position = (log: Log) => (log.blockNumber ?? BigInt(0)) * BigInt(1_000_000) + BigInt(log.logIndex ?? 0)
 
+const readTimestamp = (reader: Reader, blockNumber: bigint) =>
+  Effect.map(
+    Effect.tryPromise({
+      try: () => getBlock(reader.client, { blockNumber }),
+      catch: (cause) => fromRead(cause, { ...reader.context, functionName: "eth_getBlockByNumber" })
+    }),
+    ({ timestamp }) => timestamp
+  )
+
 const fromLogs = Effect.fnUntraced(function*(
   { contracts, reader }: NftContext,
   ubid: Hex
@@ -90,7 +99,7 @@ const fromLogs = Effect.fnUntraced(function*(
     reader,
     { address, topics: [attested, null, null, ubid] },
     firstBlock(reader, yield* latestBlock(reader)),
-    maxLogRequests
+    { maxRequests: maxLogRequests }
   )
   const newest = made.logs.slice(-maxReviews)
   const [first] = newest
@@ -103,29 +112,30 @@ const fromLogs = Effect.fnUntraced(function*(
   })
   const gone = yield* Effect.forEach(
     Arr.chunksOf(Arr.dedupe(Arr.map(attestations, ({ args }) => args.attestationId)), maxTopics),
-    (ids) => readHistory(reader, { address, topics: [revoked, ids] }, first.blockNumber ?? BigInt(0), maxLogRequests)
+    (ids) =>
+      readHistory(reader, { address, topics: [revoked, ids] }, first.blockNumber ?? BigInt(0), {
+        maxRequests: maxLogRequests
+      })
   )
   const revokes = Arr.flatMap(gone.flatMap(({ logs }) => logs), (log) => {
     const event = decodeLog(log)
 
     return event?.eventName === "AttestationRevoked" ? [{ log, args: event.args }] : []
   })
+  const blocks = new Map(Arr.map(attestations, ({ log }) => [log.blockNumber, log.blockTimestamp]))
   const dates = new Map(
-    yield* Effect.forEach(
-      Arr.dedupe(Arr.filter(Arr.map(attestations, ({ log }) => log.blockNumber), Predicate.isNotNull)),
-      (blockNumber) =>
-        Effect.tryPromise({
-          try: () => getBlock(reader.client, { blockNumber }),
-          catch: (cause) => fromRead(cause, { ...reader.context, functionName: "eth_getBlockByNumber" })
-        }).pipe(Effect.map(({ timestamp }) => [blockNumber, new Date(Number(timestamp) * 1000)] as const)),
-      { concurrency: 10 }
-    )
+    yield* Effect.forEach(blocks, ([blockNumber, timestamp]) =>
+      Effect.map(
+        // Most RPCs say it with the event. An event without a block is left out below.
+        blockNumber === null || timestamp ? Effect.succeed(timestamp ?? BigInt(0)) : readTimestamp(reader, blockNumber),
+        (seconds) => [blockNumber, new Date(Number(seconds) * 1000)] as const
+      ), { concurrency: 10 })
   )
 
   return {
     reviews: Arr.flatMap(attestations, ({ args, log }) => {
       const { blockNumber, logIndex, transactionHash } = log
-      const date = blockNumber === null ? undefined : dates.get(blockNumber)
+      const date = dates.get(blockNumber)
       if (blockNumber === null || logIndex === null || transactionHash === null || date === undefined) return []
 
       return [{

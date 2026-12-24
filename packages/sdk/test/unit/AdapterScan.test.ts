@@ -74,6 +74,35 @@ describe("AdapterScan", () => {
       ])
     }))
 
+  it.effect("asks once for the newest agent when it looks many NFTs up, and again later", () =>
+    Effect.gen(function*() {
+      const requests: Array<string> = []
+      const refused = http.get(
+        "https://adapterscan.com/api/identities",
+        () => HttpResponse.json({ error: "no" }, { status: 400 }),
+        { once: true }
+      )
+      server.use(refused, adapterScan(page(), requests))
+      const newest = () => requests.splice(0).filter((search) => search.endsWith("&limit=1")).length
+      const nfts = [1n, 2n, 3n].map((tokenId) => ({ ...kitty, tokenId }))
+
+      const counts = yield* Effect.gen(function*() {
+        const all = Effect.forEach(nfts, (nft) => Indexer.getAgents({ nft }), { concurrency: "unbounded" })
+        const error = yield* Effect.flip(all)
+        yield* all
+        const first = newest()
+        yield* TestClock.adjust("4 seconds")
+        yield* all
+        const soon = newest()
+        yield* TestClock.adjust("1 second")
+        yield* all
+
+        return [error.code, first, soon, newest()]
+      }).pipe(Effect.provide(clientWith()))
+
+      assert.deepStrictEqual(counts, ["INDEXER_REQUEST_REJECTED", 1, 0, 1])
+    }))
+
   it.effect("returns no agents for an NFT nobody registered", () =>
     Effect.gen(function*() {
       server.use(adapterScan(page()))

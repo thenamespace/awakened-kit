@@ -210,6 +210,8 @@ DevnetTest.layer(Local, { isolate: true })("Sale.getReport", (it) => {
 
         return { report, second }
       }).pipe(Effect.provide(layer))
+      // The wallet is older than the only block this RPC has events of.
+      yield* ethereum.use((client) => client.mine({ blocks: 1 }))
       const newest = yield* ethereum.use((client) => client.getBlockNumber())
       const pruned = yield* Sale.getReport({ nft: second }).pipe(
         Effect.provide(Awakened.layer({

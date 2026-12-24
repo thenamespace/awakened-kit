@@ -38,7 +38,9 @@ export const nextAgentId = Effect.fnUntraced(function*(
   const data = yield* call(reader, {
     from: simulator,
     to: identityRegistry,
-    data: encodeFunctionData({ abi: identityRegistryAbi, functionName: "register" })
+    data: encodeFunctionData({ abi: identityRegistryAbi, functionName: "register" }),
+    // A list of NFTs asks this for each of them.
+    isShared: true
   }).pipe(
     Effect.mapError((failure) =>
       fromRead(failure.cause, { ...reader.context, contract: identityRegistry, functionName: "register" })

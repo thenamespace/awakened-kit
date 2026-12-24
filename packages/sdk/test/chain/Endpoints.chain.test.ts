@@ -5,11 +5,11 @@ import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"
 import { http, HttpResponse, passthrough } from "msw"
 import { setupServer } from "msw/node"
-import { createWalletClient, http as rpc } from "viem"
+import { createWalletClient, http as rpc, stringToHex } from "viem"
 
 import { ensName, newestAgentId, nft as ape } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { holdNft, withWallet } from "./clients.test-utils.ts"
+import { holdNft, nodeBehind, withWallet } from "./clients.test-utils.ts"
 
 const nft = { chainId: 1, ...ape } as const
 const agentId = newestAgentId + 1n
@@ -89,6 +89,15 @@ DevnetTest.layer(Local, { isolate: true })("Endpoints.get", (it) => {
     Effect.gen(function*() {
       const layer = yield* withServices([])
       const owner = yield* asNameOwner
+      const { ethereum, options } = yield* withWallet()
+      const withoutRecords = Awakened.layer({
+        ...options,
+        transports: nodeBehind(ethereum, ({ params }) => {
+          if (JSON.stringify(params ?? []).includes(stringToHex("agent-endpoint").slice(2))) {
+            throw new Error("no answer")
+          }
+        })
+      })
       const elsewhere = { ...nft, tokenId: 2223n }
       yield* holdNft((yield* Awakened.Awakened.pipe(Effect.provide(layer))).account ?? "0x", elsewhere)
       yield* Write.send(Identity.register({ nft: elsewhere, fileUrl: "" })).pipe(Effect.provide(layer))
@@ -97,8 +106,12 @@ DevnetTest.layer(Local, { isolate: true })("Endpoints.get", (it) => {
       ).pipe(Effect.provide(owner))
 
       const published = yield* Endpoints.get({ nft }).pipe(Effect.provide(layer))
+      const unread = yield* Endpoints.get({ nft }).pipe(Effect.provide(withoutRecords))
+      const error = yield* Effect.flip(Endpoints.get({ nft: elsewhere, agentId })).pipe(Effect.provide(withoutRecords))
 
       assert.deepStrictEqual(published, { endpoints: [], context: null })
+      assert.deepStrictEqual(unread, published)
+      assert.strictEqual(error.code, "NOT_REGISTERED")
     }))
 
   it.effect("puts only https URLs on a name", () =>

@@ -2,6 +2,7 @@ import { Light } from "@awakened-fun/widget"
 
 import { Choice } from "../controls/Choice.tsx"
 import { Color } from "../controls/Color.tsx"
+import { Hint } from "../controls/Field.tsx"
 import { File } from "../controls/File.tsx"
 import { Slider } from "../controls/Slider.tsx"
 import { useSettings } from "../playground/useSettings.ts"
@@ -21,9 +22,9 @@ export const LightPanel = () => {
 
   return (
     <>
-      <p className="text-xs leading-snug text-quiet">
-        Press Play again under the preview to see it burst with new settings.
-      </p>
+      <Hint>
+        Press Play above the preview to see it burst with new settings.
+      </Hint>
       <Choice label="Light" of={Light.fields} value={field} onChange={(value) => change({ field: value })} />
       <Choice label="Printed as" of={Light.screens} value={screen} onChange={(value) => change({ screen: value })} />
       <Slider label="Brightness" min={0} max={2} value={strength} onChange={(value) => change({ strength: value })} />

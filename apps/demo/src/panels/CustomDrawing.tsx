@@ -1,5 +1,9 @@
 import type { Pattern } from "@awakened-fun/widget"
-import { useId, useState } from "react"
+import { useState } from "react"
+
+import { Field } from "../controls/Field.tsx"
+import { Button } from "../ui/Button.tsx"
+import { TextArea } from "../ui/TextArea.tsx"
 
 export const firstDrawing = `// Runs on a 2D canvas, from -reach to reach.
 const step = 60 / density
@@ -20,7 +24,6 @@ export const drawingOf = (code: string): Pattern.Custom["draw"] =>
   ) as Pattern.Custom["draw"]
 
 export const CustomDrawing = ({ onDraw }: { readonly onDraw: (draw: Pattern.Custom["draw"]) => void }) => {
-  const id = useId()
   const [code, setCode] = useState(firstDrawing)
   const [problem, setProblem] = useState<string | null>(null)
 
@@ -34,24 +37,12 @@ export const CustomDrawing = ({ onDraw }: { readonly onDraw: (draw: Pattern.Cust
   }
 
   return (
-    <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-[13px] font-medium text-zinc-200">Your drawing</label>
-      <textarea
-        id={id}
-        rows={12}
-        spellCheck={false}
-        className="w-full resize-y rounded-lg border-0 bg-field p-3 font-mono text-xs leading-relaxed text-white"
-        value={code}
-        onChange={(event) => setCode(event.target.value)}
-      />
+    <div className="grid gap-2">
+      <Field label="Your drawing">
+        <TextArea rows={12} value={code} onChange={setCode} />
+      </Field>
       {problem === null ? null : <p role="alert" className="text-xs text-red-300">{problem}</p>}
-      <button
-        type="button"
-        className="h-9 justify-self-start rounded-lg bg-white px-4 text-[13px] font-medium text-black"
-        onClick={run}
-      >
-        Draw it
-      </button>
+      <Button look="primary" className="justify-self-start" onClick={run}>Draw it</Button>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { Words } from "@awakened-fun/widget"
 
+import { Hint } from "../controls/Field.tsx"
 import { Text } from "../controls/Text.tsx"
 import { usePlayground } from "../playground/Playground.tsx"
 
@@ -10,14 +11,13 @@ const label = (key: string) => {
 }
 
 export const WordsPanel = () => {
-  const { appearance, change } = usePlayground()
-  const words = appearance.words ?? {}
+  const { change, look: { words = {} } } = usePlayground()
 
   return (
     <>
-      <p className="text-xs leading-snug text-quiet">
+      <Hint>
         Every text, for another tone or another language. {"{nft}"} and {"{name}"} are filled in.
-      </p>
+      </Hint>
       {(Object.keys(Words.english) as ReadonlyArray<keyof Words.Words>).map((key) => (
         <Text
           key={key}

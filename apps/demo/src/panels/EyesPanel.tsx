@@ -22,7 +22,7 @@ export const EyesPanel = () => {
       />
       <div className="grid gap-2">
         <Color label="Band" value={band ?? null} onChange={(value) => change({ band: value ?? undefined })} />
-        <Color label="Eyes" value={eye ?? null} onChange={(value) => change({ eye: value ?? undefined })} />
+        <Color label="Eyes" value={eye ?? null} onChange={(value) => change({ eye: value })} />
       </div>
       <Slider label="Size" min={0.5} max={1.5} value={size} onChange={(value) => change({ size: value })} />
       <File

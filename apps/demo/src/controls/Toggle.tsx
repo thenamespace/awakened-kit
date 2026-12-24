@@ -1,3 +1,7 @@
+import { Switch } from "@base-ui/react/switch"
+
+import { labelClass } from "./Field.tsx"
+
 export const Toggle = (
   { hint, label, onChange, value }: {
     readonly label: string
@@ -6,16 +10,17 @@ export const Toggle = (
     readonly onChange: (value: boolean) => void
   }
 ) => (
-  <label className="flex cursor-pointer items-start justify-between gap-4">
+  <label className="flex min-h-9 cursor-pointer items-center justify-between gap-4">
     <span className="grid gap-0.5">
-      <span className="text-[13px] font-medium text-zinc-200">{label}</span>
-      {hint === undefined ? null : <span className="text-xs leading-snug text-quiet">{hint}</span>}
+      <span className={labelClass}>{label}</span>
+      {hint === undefined ? null : <span className="text-xs leading-snug text-pretty text-quiet">{hint}</span>}
     </span>
-    <input
-      type="checkbox"
-      className="mt-0.5 size-4 shrink-0 accent-white"
+    <Switch.Root
       checked={value}
-      onChange={(event) => onChange(event.target.checked)}
-    />
+      onCheckedChange={(next) => onChange(next)}
+      className="h-5 w-8.5 shrink-0 cursor-pointer rounded-full bg-raised p-0.5 transition-colors duration-150 data-checked:bg-white"
+    >
+      <Switch.Thumb className="block size-4 rounded-full bg-zinc-300 transition-[translate,background-color] duration-150 data-checked:translate-x-3.5 data-checked:bg-zinc-950" />
+    </Switch.Root>
   </label>
 )

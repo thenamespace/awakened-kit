@@ -1,12 +1,21 @@
 @import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
 
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --color-ground: #0e0e11;
-  --color-panel: #161619;
-  --color-field: #222227;
-  --color-line: #2a2a30;
-  --color-quiet: #a3a3ad;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --color-ground: #0a0a0b;
+  --color-panel: #121214;
+  --color-field: #1c1c1f;
+  --color-field-hover: #28282c;
+  --color-raised: #35353a;
+  --color-popup: #18181b;
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-quiet: #a1a1aa;
+  --color-own: #f5b90b;
+  --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-popup: inset 0 0 0 1px rgb(255 255 255 / 0.09), 0 16px 40px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.4);
 }
 
 @layer base {
@@ -19,16 +28,13 @@
     color: #f4f4f5;
     font-size: 14px;
     -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
   }
-  button:not(:disabled),
-  summary {
+  button:not(:disabled) {
     cursor: pointer;
   }
   :focus-visible {
     outline: 2px solid #fff;
-    outline-offset: 1px;
-  }
-  input[type="range"] {
-    accent-color: #fff;
+    outline-offset: 2px;
   }
 }

@@ -6,7 +6,6 @@ import { PackGrid } from "../controls/PackGrid.tsx"
 import { Slider } from "../controls/Slider.tsx"
 import { Toggle } from "../controls/Toggle.tsx"
 import { usePlayground } from "../playground/Playground.tsx"
-import { presetOf } from "../playground/useSettings.ts"
 import { materials } from "./choices.ts"
 
 const places = ["all", "pattern", "print"] as const
@@ -16,9 +15,9 @@ const settingsOf = (material: Material.Name | Material.Material | undefined): Ma
   typeof material === "string" ? { type: material } : material ?? {}
 
 export const MaterialPanel = () => {
-  const { appearance, change, nft } = usePlayground()
-  const own = settingsOf(appearance.material)
-  const preset = settingsOf(presetOf(appearance).material)
+  const { change, look, nft, under } = usePlayground()
+  const own = settingsOf(look.material)
+  const preset = settingsOf(under.material)
   const { emboss = 0, embossMap = null, on = "all", shine = null, shineMap = null, type = "foil", wrinkles = 1 } =
     own.type === undefined ? { ...preset, ...own } : own
   const set = (over: Material.Material) => change({ material: { ...own, ...over } })

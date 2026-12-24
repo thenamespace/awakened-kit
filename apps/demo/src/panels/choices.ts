@@ -1,4 +1,4 @@
-import { Appearance, Colors, Material, Pattern, Preset } from "@awakened-fun/widget"
+import { Appearance, Material, Pattern, Preset } from "@awakened-fun/widget"
 
 import type { PackChoice } from "../controls/PackGrid.tsx"
 
@@ -34,7 +34,3 @@ export const eyes = choicesOf(
   Appearance.eyeStyles.filter((style) => style !== "image"),
   (style) => ({ eyes: { style } })
 )
-
-export const moods = choicesOf(Colors.moods, (mood) => ({ colors: { mood } }))
-
-export const origins = choicesOf(Colors.origins, (from) => ({ colors: { from } }))

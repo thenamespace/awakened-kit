@@ -1,4 +1,5 @@
-import { Row } from "./Row.tsx"
+import { Segmented } from "../ui/Segmented.tsx"
+import { Hint, labelClass } from "./Field.tsx"
 
 const text = (value: string | null) => {
   const words = (value ?? "none").replaceAll("-", " ")
@@ -17,19 +18,9 @@ export const Choice = <A extends string | null>(
     readonly onChange: (value: A) => void
   }
 ) => (
-  <Row label={label} hint={hint}>
-    <fieldset aria-label={label} className="flex flex-wrap gap-1.5">
-      {of.map((option) => (
-        <button
-          key={option}
-          type="button"
-          aria-pressed={option === value}
-          onClick={() => onChange(option)}
-          className="rounded-lg bg-field px-2.5 py-1.5 text-[13px] text-zinc-300 hover:text-white aria-pressed:bg-white aria-pressed:text-black"
-        >
-          {labelOf(option)}
-        </button>
-      ))}
-    </fieldset>
-  </Row>
+  <div className="grid gap-1.5">
+    <div aria-hidden="true" className={labelClass}>{label}</div>
+    <Segmented label={label} of={of} value={value} labelOf={labelOf} onChange={onChange} />
+    {hint === undefined ? null : <Hint>{hint}</Hint>}
+  </div>
 )

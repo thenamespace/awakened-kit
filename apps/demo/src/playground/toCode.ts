@@ -1,4 +1,4 @@
-import type { Appearance } from "@awakened-fun/widget"
+import type { Looks } from "./looks.ts"
 
 const isPlain = (value: unknown): value is object => typeof value === "object" && value !== null
 
@@ -26,14 +26,35 @@ export const toCode = (value: unknown, indent = ""): string => {
   return `${open}\n${lines.map((line) => deeper + line).join(",\n")}\n${indent}${close}`
 }
 
-/** What a site writes to get this look. */
-export const snippetOf = (appearance: Appearance.Appearance): string =>
+/** One look, or one for each NFT that has its own. */
+const appearanceCode = ({ own, site }: Looks): string => {
+  if (Object.keys(own).length === 0) return `button.appearance = ${toCode(site)}`
+  // An NFT's own look replaces the site's, except for what belongs to the site.
+  const shared = [isUnset(site.button) ? "" : "button: site.button", isUnset(site.words) ? "" : "words: site.words"]
+    .filter((part) => part !== "")
+  const look = "looks[`${nft.chainId}:${nft.address.toLowerCase()}:${nft.tokenId}`]"
+
+  return `
+// What each NFT without a look of its own gets.
+const site = ${toCode(site)}
+
+const looks = ${toCode(own)}
+
+button.appearance = (nft) => {
+  const own = nft === null ? undefined : ${look}
+
+  return own === undefined ? site : ${shared.length === 0 ? "own" : `{ ...own, ${shared.join(", ")} }`}
+}`
+}
+
+/** What a site writes to get these looks. */
+export const snippetOf = (looks: Looks): string =>
   `import { AwakenButton } from "@awakened-fun/widget"
 
 AwakenButton.define()
 
 const button = document.createElement("awakened-button")
 button.nfts = nfts
-button.appearance = ${toCode(appearance)}
+${appearanceCode(looks)}
 button.actions = { connect, awaken, name }
 document.body.append(button)`

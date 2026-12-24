@@ -6,7 +6,7 @@ import { File } from "../controls/File.tsx"
 import { Slider } from "../controls/Slider.tsx"
 
 const palettes = ["tone", "accents", "own"] as const
-const paletteNames = { tone: "Shades of the pack", accents: "The NFT's others", own: "Your own" } as const
+const paletteNames = { tone: "One shade", accents: "Accents", own: "Your own" } as const
 
 const seeds = ["token", "collection"] as const
 

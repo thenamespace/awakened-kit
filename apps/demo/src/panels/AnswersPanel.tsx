@@ -1,4 +1,5 @@
 import { Choice } from "../controls/Choice.tsx"
+import { Hint } from "../controls/Field.tsx"
 import { Toggle } from "../controls/Toggle.tsx"
 import { usePlayground } from "../playground/Playground.tsx"
 
@@ -9,9 +10,9 @@ export const AnswersPanel = () => {
 
   return (
     <>
-      <p className="text-xs leading-snug text-quiet">
+      <Hint>
         Nothing here touches a chain yet. Choose what the pretend wallet and server answer to see every way it can go.
-      </p>
+      </Hint>
       <Choice
         label="Connecting"
         of={["yes", "fail"] as const}

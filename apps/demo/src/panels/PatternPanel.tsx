@@ -1,30 +1,45 @@
 import type { Pattern } from "@awakened-fun/widget"
+import { Image, PencilRuler, Plus, Shuffle, Trash2 } from "lucide-react"
 import { useState } from "react"
 
+import { Hint } from "../controls/Field.tsx"
+import { Group } from "../controls/Group.tsx"
 import { PackGrid } from "../controls/PackGrid.tsx"
 import { usePlayground } from "../playground/Playground.tsx"
-import { layersOf } from "../playground/useSettings.ts"
+import { Button } from "../ui/Button.tsx"
+import { Segmented } from "../ui/Segmented.tsx"
+import { Tooltip } from "../ui/Tooltip.tsx"
 import { labelOf, patternOf, patterns } from "./choices.ts"
 import { CustomDrawing, drawingOf, firstDrawing } from "./CustomDrawing.tsx"
 import { PatternOptions } from "./PatternOptions.tsx"
 
-const nameOf = (layer: Pattern.Pattern): string =>
-  layer.type === "image"
+const most = 3
+
+const nameOf = (layer: Pattern.Pattern | undefined): string =>
+  layer === undefined
+    ? "None"
+    : layer.type === "image"
     ? "Picture"
     : layer.type === "custom"
-    ? "Your drawing"
+    ? "Drawing"
     : typeof layer.type === "string"
     ? labelOf(layer.type)
     : "Any of some"
 
-const tab =
-  "h-8 rounded-lg bg-field px-3 text-[13px] text-zinc-300 hover:text-white aria-pressed:bg-white aria-pressed:text-black"
+/** The patterns that show, from the bottom up. */
+const useLayers = (): ReadonlyArray<Pattern.Pattern> => {
+  const { look, under } = usePlayground()
+  const shown = look.pattern === undefined ? under.pattern : look.pattern
+  if (shown === undefined) return [{ type: "rays" }]
+
+  return shown === null ? [] : [shown].flat()
+}
 
 export const PatternPanel = () => {
-  const { appearance, change, nft } = usePlayground()
+  const { change, nft } = usePlayground()
   const [active, setActive] = useState(0)
-  const layers = layersOf(appearance)
-  const at = Math.min(active, layers.length - 1)
+  const layers = useLayers()
+  const at = Math.max(0, Math.min(active, layers.length - 1))
   const layer = layers[at]
 
   const write = (next: ReadonlyArray<Pattern.Pattern>) =>
@@ -32,79 +47,87 @@ export const PatternPanel = () => {
   const set = (next: Pattern.Pattern) =>
     write(layers.length === 0 ? [next] : layers.map((before, i) => i === at ? next : before))
 
+  const special = [
+    { type: "any", label: "Varied", Icon: Shuffle, make: (): Pattern.Pattern => ({ type: "any" }) },
+    {
+      type: "image",
+      label: "Picture",
+      Icon: Image,
+      make: (): Pattern.Pattern => ({ type: "image", url: nft.image.url ?? "" })
+    },
+    {
+      type: "custom",
+      label: "Draw",
+      Icon: PencilRuler,
+      make: (): Pattern.Pattern => ({ type: "custom", draw: drawingOf(firstDrawing) })
+    }
+  ]
+
   return (
     <>
-      <div className="grid gap-1.5">
-        <div className="text-[13px] font-medium text-zinc-200">Layers</div>
-        <div className="flex flex-wrap gap-1.5">
-          {layers.map((each, i) => (
-            <button
-              key={i}
-              type="button"
-              className={tab}
-              aria-pressed={i === at}
-              onClick={() => setActive(i)}
-            >
-              {nameOf(each)}
-            </button>
-          ))}
-          {layers.length < 3
+      <Group title="Layers">
+        <div className="flex gap-1.5">
+          <Segmented
+            label="Layer"
+            className="min-w-0 flex-1"
+            of={layers.length === 0 ? ["0"] : layers.map((_, i) => String(i))}
+            value={String(at)}
+            labelOf={(i) => nameOf(layers[Number(i)])}
+            onChange={(i) => setActive(Number(i))}
+          />
+          {layers.length < most
             ? (
-              <button
-                type="button"
-                className={tab}
-                onClick={() => {
-                  write([...layers, { type: "stars", colors: "accents" }])
-                  setActive(layers.length)
-                }}
-              >
-                Add
-              </button>
+              <Tooltip text="Add a layer on top">
+                <Button
+                  size="icon"
+                  aria-label="Add a layer on top"
+                  onClick={() => {
+                    write([...layers, { type: "stars", colors: "accents" }])
+                    setActive(layers.length)
+                  }}
+                >
+                  <Plus />
+                </Button>
+              </Tooltip>
             )
             : null}
-          {layer === undefined ?
-            null :
-            (
-              <button type="button" className={tab} onClick={() => write(layers.filter((_, i) => i !== at))}>
-                Remove
-              </button>
+          {layer === undefined
+            ? null
+            : (
+              <Tooltip text="Remove this layer">
+                <Button
+                  size="icon"
+                  aria-label="Remove this layer"
+                  onClick={() => write(layers.filter((_, i) => i !== at))}
+                >
+                  <Trash2 />
+                </Button>
+              </Tooltip>
             )}
         </div>
-        <p className="text-xs leading-snug text-quiet">
-          Up to three here, on top of each other. Without any, the pack is one colour.
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-1.5">
-        <button
-          type="button"
-          className={tab}
-          aria-pressed={layer?.type === "any"}
-          onClick={() => set({ type: "any" })}
-        >
-          A different one for each NFT
-        </button>
-        <button
-          type="button"
-          className={tab}
-          aria-pressed={layer?.type === "image"}
-          onClick={() => set({ type: "image", url: nft.image.url ?? "" })}
-        >
-          A picture
-        </button>
-        <button
-          type="button"
-          className={tab}
-          aria-pressed={layer?.type === "custom"}
-          onClick={() => set({ type: "custom", draw: drawingOf(firstDrawing) })}
-        >
-          Draw your own
-        </button>
-      </div>
-      {layer?.type === "custom" ? <CustomDrawing onDraw={(draw) => set({ ...layer, draw })} /> : null}
-      {layer === undefined ? null : <PatternOptions layer={layer} onChange={set} />}
+        <Hint>Up to three here, on top of each other. Without any, the pack is one colour.</Hint>
+        <div className="grid grid-cols-3 gap-1.5">
+          {special.map(({ Icon, label, make, type }) => (
+            <Button
+              key={type}
+              aria-pressed={layer?.type === type}
+              className="px-2 aria-pressed:bg-raised aria-pressed:text-white"
+              onClick={() => set(make())}
+            >
+              <Icon />
+              {label}
+            </Button>
+          ))}
+        </div>
+      </Group>
+      {layer === undefined ? null : (
+        <Group title={nameOf(layer)}>
+          {layer.type === "custom" ? <CustomDrawing onDraw={(draw) => set({ ...layer, draw })} /> : null}
+          <PatternOptions layer={layer} onChange={set} />
+        </Group>
+      )}
       {patterns.map(({ choices, family }) => (
-        <section key={family} className="grid gap-1.5">
-          <h3 className="text-[13px] font-medium text-zinc-200">{family}</h3>
+        <Group key={family} title={family}>
           <PackGrid
             choices={choices}
             nft={nft}
@@ -116,7 +139,7 @@ export const PatternPanel = () => {
               set({ angle, density, scale, seed, strength, vary, ...next })
             }}
           />
-        </section>
+        </Group>
       ))}
     </>
   )

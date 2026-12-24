@@ -6,10 +6,10 @@ import { Slider } from "../controls/Slider.tsx"
 import { useSettings } from "../playground/useSettings.ts"
 
 const origins: Readonly<Record<ColorModule.From, string>> = {
-  nft: "Main colour",
-  "nft-gradient": "Two colours",
-  "nft-background": "Background",
-  seed: "Token number"
+  nft: "Main",
+  "nft-gradient": "Two",
+  "nft-background": "Backdrop",
+  seed: "Number"
 }
 
 export const ColorsPanel = () => {
@@ -19,7 +19,7 @@ export const ColorsPanel = () => {
   return (
     <>
       <Choice
-        label="Taken from the NFT"
+        label="Colours taken from the NFT"
         hint="The colours are found in its picture. The token number works without one."
         of={ColorModule.origins}
         value={from}

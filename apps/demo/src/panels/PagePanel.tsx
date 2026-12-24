@@ -1,37 +1,8 @@
-import { Choice } from "../controls/Choice.tsx"
 import { Color } from "../controls/Color.tsx"
 import { File } from "../controls/File.tsx"
 import { Slider } from "../controls/Slider.tsx"
 import { Text } from "../controls/Text.tsx"
 import { useSettings } from "../playground/useSettings.ts"
-
-export const ButtonPanel = () => {
-  const [{ position = "bottom", style = "bar", theme = "dark" }, change] = useSettings("button")
-
-  return (
-    <>
-      <Choice
-        label="Size"
-        of={["bar", "pill", "icon"] as const}
-        value={style}
-        onChange={(value) => change({ style: value })}
-      />
-      <Choice
-        label="Colour"
-        of={["dark", "light", "pack"] as const}
-        value={theme}
-        onChange={(value) => change({ theme: value })}
-      />
-      <Choice
-        label="Place"
-        hint="Inline leaves it where it is in your page."
-        of={["bottom", "bottom-left", "bottom-right", "inline"] as const}
-        value={position}
-        onChange={(value) => change({ position: value })}
-      />
-    </>
-  )
-}
 
 export const PagePanel = () => {
   const [{ blur = 0, color, dim = 0.8, font = null, image = null }, change] = useSettings("page")

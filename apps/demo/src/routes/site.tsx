@@ -4,16 +4,18 @@ import { useMemo, useState } from "react"
 import { useAccount, useDisconnect } from "wagmi"
 
 import { alchemyKey, useOwnedNfts } from "../nfts/useOwnedNfts.ts"
-import { usePlayground } from "../playground/Playground.tsx"
+import { holdings, usePlayground } from "../playground/Playground.tsx"
 import { SitePage } from "../site/SitePage.tsx"
+import { Button } from "../ui/Button.tsx"
+import { Segmented } from "../ui/Segmented.tsx"
 import { useConnectWallet } from "../wallet/useConnectWallet.ts"
 
 const wallets = ["pretend", "mine", "one"] as const
-const walletNames = { pretend: "Pretend wallet", mine: "My wallet", one: "One NFT, no wallet" } as const
+const walletNames = { pretend: "Pretend wallet", mine: "My wallet", one: "No wallet" } as const
 
 /** The widget as a visitor of a website meets it. */
 const Site = () => {
-  const { actions, appearance, nft, nfts } = usePlayground()
+  const { actions, appearance, hold, holding, nft, owned } = usePlayground()
   const [wallet, setWallet] = useState<typeof wallets[number]>("pretend")
   const [isConnected, setIsConnected] = useState(false)
   const { address } = useAccount()
@@ -33,29 +35,38 @@ const Site = () => {
 
   return (
     <main className="flex h-full flex-col">
-      <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-line px-4 py-2">
-        {wallets.map((each) => (
-          <button
-            key={each}
-            type="button"
-            aria-pressed={each === wallet}
-            className="rounded-lg px-3 py-1.5 text-[13px] text-quiet hover:text-white aria-pressed:bg-field aria-pressed:text-white"
-            onClick={() => setWallet(each)}
-          >
-            {walletNames[each]}
-          </button>
-        ))}
+      <div className="flex h-13 shrink-0 items-center gap-3 overflow-x-auto border-b border-line px-3 [scrollbar-width:none]">
+        <Segmented
+          label="Wallet"
+          isCompact
+          of={wallets}
+          value={wallet}
+          labelOf={(value) => walletNames[value]}
+          onChange={setWallet}
+        />
+        {wallet === "pretend"
+          ? (
+            <Segmented
+              label="How many NFTs the visitor has"
+              isCompact
+              of={holdings}
+              value={holding}
+              labelOf={(value) => value === "1" ? "One NFT" : value === "all" ? "All" : value}
+              onChange={hold}
+            />
+          )
+          : null}
         {account === undefined || account === null ? null : (
-          <button
-            type="button"
-            className="ml-auto rounded-lg px-3 py-1.5 text-[13px] text-quiet hover:text-white"
+          <Button
+            look="ghost"
+            className="ml-auto"
             onClick={() => {
               setIsConnected(false)
               if (wallet === "mine") disconnect({})
             }}
           >
             Disconnect
-          </button>
+          </Button>
         )}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -67,7 +78,7 @@ const Site = () => {
         account={account}
         nft={wallet === "one" ? nft : null}
         // Nothing found and nothing to be found look the same to a visitor.
-        nfts={wallet === "mine" ? isError ? [] : data?.items : nfts}
+        nfts={wallet === "mine" ? isError ? [] : data?.items : owned}
         appearance={appearance}
         actions={own}
       />

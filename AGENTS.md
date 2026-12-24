@@ -20,6 +20,7 @@ that match the task.
   only handles the legacy kind, so use `static properties` and `declare` fields.
   Every setting starts in `Appearance.ts` and gets its default in `src/internal/look/resolve.ts`. `Awakening` in
   `src/internal/element/awakening.ts` holds the steps, and the site's `Actions` do what needs a wallet or a server.
+  `src/internal/design` designs a look from an NFT's picture (`preset: "auto"`). A new pattern, material or light goes in `ingredients.ts` too.
   `NftSource.ts` finds the NFTs a visitor can choose from: it is the widget's, not the SDK's. Only `src/internal/run.ts` runs effects.
   It is `private` until its first release: the release publishes every public package npm does not have yet.
 - `packages/*`: publishable packages, each with its own public boundary.
@@ -30,6 +31,7 @@ that match the task.
   `AGENTS.md` in the package, so keep it short.
 - `apps/*`: runnable applications (private).
 - `apps/demo`: the widget's playground: every setting, live, with a pretend wallet. `pnpm --filter @awakened-fun/demo dev`.
+  `src/ui` holds the controls (Base UI and Tailwind): use them, never a plain browser control.
 - `scripts/`: the repository's tooling, one Effect CLI (`node scripts/bin.ts <command>`).
 - `scratchpad/`: ad hoc probes: `scratchpad/<name>.ts`, run with `node`, deleted afterwards (git
   ignores everything there but its skeleton).

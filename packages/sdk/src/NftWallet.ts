@@ -827,7 +827,12 @@ export declare namespace isValidSignature {
  * **Details**
  *
  * It asks `isValidSignature` on the ERC-6551 account (ERC-1271). For a wallet nobody created yet, it creates it first,
- * in the same read (ERC-6492).
+ * in the same read (ERC-6492). It always does so with this NFT's own call: a call the signature brings along is not run.
+ *
+ * **Gotchas**
+ *
+ * The holder's key signs, so the same signature is valid for the holder and for each of their NFT wallets. Put the
+ * wallet's address in the text when it matters which one speaks, and a number used once so nobody can show it again.
  *
  * **Example** (Checking a login on a server)
  *

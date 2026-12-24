@@ -22,6 +22,7 @@ import * as InputError from "../../InputError.ts"
 import type * as NftWallet from "../../NftWallet.ts"
 import { fromRead, fromViem } from "../errors/fromViem.ts"
 import { nftContext } from "../nft/reader.ts"
+import { isAcceptedBy, withoutCall } from "../rpc/signature.ts"
 import { resolveSigner, type Signer } from "../write/signer.ts"
 import { contextOf, isWalletCreated, walletAddress } from "./address.ts"
 import { requireUser } from "./control.ts"
@@ -134,11 +135,20 @@ export const isValidSignature = Effect.fn("NftWallet.isValidSignature")(function
   const context = yield* contextOf(awakened, options, "NftWallet.isValidSignature")
   const { reader } = context
   const address = walletAddress(context, options)
+  if (yield* isWalletCreated(context, address)) return yield* isAcceptedBy(reader, { address, hash, signature })
+
   const { data, to } = createCall(context, options)
-  const factory = (yield* isWalletCreated(context, address)) ? {} : { factory: to, factoryData: data }
 
   return yield* Effect.tryPromise({
-    try: () => verifyHash(reader.client, { address, hash, signature, ...factory }),
+    // Creates the wallet with this NFT's own call, whatever call the signature came with.
+    try: () =>
+      verifyHash(reader.client, {
+        address,
+        hash,
+        signature: withoutCall(signature),
+        factory: to,
+        factoryData: data
+      }),
     catch: (cause) => fromRead(cause, { ...reader.context, contract: address, functionName: "isValidSignature" })
   })
 })

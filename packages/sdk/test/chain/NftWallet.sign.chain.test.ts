@@ -3,7 +3,20 @@ import { Awakened, Delegate, NftWallet, Write } from "@awakened-fun/sdk/effect"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"
-import { createWalletClient, custom, erc1271Abi, hashMessage, hashTypedData, type Hex } from "viem"
+import {
+  type Address,
+  createWalletClient,
+  custom,
+  encodeFunctionData,
+  erc1271Abi,
+  erc721Abi,
+  hashMessage,
+  hashTypedData,
+  type Hex,
+  multicall3Abi,
+  serializeErc6492Signature
+} from "viem"
+import { mainnet } from "viem/chains"
 
 import { moreTokenIds, nft as ape } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
@@ -152,6 +165,8 @@ DevnetTest.layer(Local, { isolate: true })("NftWallet.isValidSignature", (it) =>
           // The holder's own signature, without the SDK.
           yield* NftWallet.isValidSignature({ nft, hash, signature: plain }),
           yield* NftWallet.isValidSignature({ nft, hash: hashMessage("Pay"), signature }),
+          // It ends as ERC-6492 does, and the rest is nonsense.
+          yield* NftWallet.isValidSignature({ nft, hash, signature: `0x${"ff".repeat(64)}${"6492".repeat(16)}` }),
           yield* NftWallet.isValidSignature({ nft: { ...nft, tokenId: second }, hash, signature: plain })
         ]
         yield* holdNft(other.address)
@@ -159,6 +174,56 @@ DevnetTest.layer(Local, { isolate: true })("NftWallet.isValidSignature", (it) =>
         return [...before, yield* NftWallet.isValidSignature({ nft, hash, signature })]
       }).pipe(Effect.provide(layer))
 
-      assert.deepStrictEqual(answers, [true, true, false, false, false])
+      assert.deepStrictEqual(answers, [true, true, false, false, false, false])
+    }))
+
+  // A listed NFT can be bought by whoever pays, also inside of the call that checks a signature.
+  it.effect("refuses a stranger whose signature takes the NFT while it is checked", () =>
+    Effect.gen(function*() {
+      const { account, ethereum, layer } = yield* withNft()
+      const anybody = mainnet.contracts.multicall3.address
+      const holder = ethereum.wallet(account)
+      yield* Effect.promise(() =>
+        holder.client.writeContract({
+          account,
+          address: ape.address,
+          abi: erc721Abi,
+          functionName: "setApprovalForAll",
+          args: [anybody, true]
+        })
+      )
+      const take = (calls: ReadonlyArray<{ readonly to: Address; readonly data: Hex }>, signature: Hex) =>
+        serializeErc6492Signature({
+          address: anybody,
+          data: encodeFunctionData({
+            abi: multicall3Abi,
+            functionName: "aggregate3",
+            args: [[
+              {
+                target: ape.address,
+                allowFailure: false,
+                callData: encodeFunctionData({
+                  abi: erc721Abi,
+                  functionName: "transferFrom",
+                  args: [account.address, other.address, ape.tokenId]
+                })
+              },
+              ...calls.map(({ data, to }) => ({ target: to, allowFailure: false, callData: data }))
+            ]]
+          }),
+          signature
+        })
+      const hash = hashMessage(message)
+      const theirs = yield* Effect.promise(() => other.signMessage({ message }))
+
+      const answers = yield* Effect.gen(function*() {
+        const { calls } = yield* Write.prepare(NftWallet.create({ nft }))
+        const before = yield* NftWallet.isValidSignature({ nft, hash, signature: take(calls, theirs) })
+        yield* Write.send(NftWallet.create({ nft }))
+
+        return [before, yield* NftWallet.isValidSignature({ nft, hash, signature: take([], theirs) })]
+      }).pipe(Effect.provide(layer))
+
+      assert.deepStrictEqual(answers, [false, false])
     }))
 })

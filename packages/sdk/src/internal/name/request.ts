@@ -2,17 +2,18 @@ import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
-import { type Address, isAddress, isAddressEqual, isHex, maxUint256 } from "viem"
-import { signMessage, verifyMessage } from "viem/actions"
+import { type Address, hashMessage, isAddress, isAddressEqual, isHex, maxUint256 } from "viem"
+import { signMessage } from "viem/actions"
 
 import type * as Awakened from "../../Awakened.ts"
 import type * as AwakenedError from "../../AwakenedError.ts"
 import type * as Name from "../../Name.ts"
 import * as NameError from "../../NameError.ts"
-import { type CallError, fromRead, fromViem } from "../errors/fromViem.ts"
+import { type CallError, fromViem } from "../errors/fromViem.ts"
 import { requireAgent } from "../identity/find.ts"
 import { requireController } from "../identity/planAgent.ts"
 import { type NftContext, nftContext } from "../nft/reader.ts"
+import { isSignedBy } from "../rpc/signature.ts"
 import type { Signer } from "../write/signer.ts"
 import { checkLabel } from "./label.ts"
 import { recordsOf } from "./records.ts"
@@ -102,11 +103,10 @@ const accountOf = Effect.fnUntraced(function*(
     return yield* invalid("it is valid for too long")
   }
 
-  const isSigned = yield* Effect.tryPromise({
-    // Asks a contract account whether the signature is its own (ERC-1271).
-    try: () =>
-      verifyMessage(reader.client, { address: account, message: messageOf(request, expiresAt), signature: value }),
-    catch: (cause) => fromRead(cause, { ...reader.context, functionName: "isValidSignature" })
+  const isSigned = yield* isSignedBy(reader, {
+    address: account,
+    hash: hashMessage(messageOf(request, expiresAt)),
+    signature: value
   })
 
   return isSigned ? account : yield* invalid("its signature is wrong")

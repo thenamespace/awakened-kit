@@ -1,6 +1,8 @@
 /** The steps, from the wallet to the name. It holds what is going on and runs the stage, and the element draws the rest from it. */
-import type { Actions } from "../../Actions.ts"
+import type { Actions, Awakened, Progress } from "../../Actions.ts"
 import type { OwnedNft } from "../../OwnedNft.ts"
+import type { Words } from "../../Words.ts"
+import { wordOf } from "../agent/trouble.ts"
 import { Player } from "../audio/player.ts"
 import { speak, voiceOf } from "../audio/speech.ts"
 import { idOf, type Look, titleOf, voiceSeedOf } from "../look/look.ts"
@@ -21,7 +23,12 @@ export type Step = "connect" | "choose" | Act
 /** What the site gave the element. @internal */
 export interface Site {
   readonly nft: OwnedNft | null
+  /** `undefined` while they load. */
   readonly nfts: ReadonlyArray<OwnedNft> | undefined
+  /** There are more of them than `nfts` has so far. */
+  readonly hasMore: boolean
+  /** Answers once `nfts` is there, or could not be loaded. */
+  readonly arrived: () => Promise<unknown>
   /** `null` when nobody is connected, and `undefined` when the site does not say. */
   readonly account: string | null | undefined
   readonly actions: Actions
@@ -43,6 +50,8 @@ export interface Host {
   readonly step: (isAside: boolean) => void
   readonly tell: (event: "awake" | "named" | "failed" | "step", detail: Record<string, unknown>) => void
   readonly gone: () => void
+  /** Closes it, and opens it again when somebody is connected. */
+  readonly defer: () => void
 }
 
 /** What a woken NFT has, for as long as the page is open. @internal */
@@ -50,10 +59,12 @@ export interface Woken {
   readonly name: string
   readonly agent: string | null
   readonly wallet: string | null
+  /** The full name, when it is known. */
+  readonly address: string | null
 }
 
 /** How the last request to the wallet or a server went. @internal */
-export type Request = "idle" | "asking" | "cancelled" | "failed" | "taken"
+export type Request = "idle" | "asking" | "cancelled" | "failed" | "taken" | "refused"
 
 /** @internal */
 export interface Speech {
@@ -66,8 +77,17 @@ export interface Speech {
 const arrival = 0.7
 /** How long somebody who connected waits for the pictures of their NFTs, in seconds. */
 const patience = 2
+/** How long the site has to say who connected, in seconds. After that its own dialog must still be open. */
+const introduction = 1
+/** While the chain works on it, it stirs this often, in seconds. */
+const pulse = 1.5
 
-const sample: Woken = { name: "", agent: "#22791", wallet: "0x1f0a4c3b2d5e6f708192a3b4c5d6e7f8091a2b3c" }
+const sample: Woken = {
+  name: "",
+  agent: "#22791",
+  wallet: "0x1f0a4c3b2d5e6f708192a3b4c5d6e7f8091a2b3c",
+  address: null
+}
 
 /** @internal */
 export class Awakening {
@@ -84,6 +104,10 @@ export class Awakening {
   /** The browser cannot draw the pack. */
   isBroken = false
   request: Request = "idle"
+  /** What waking waits for, while it is asked for. */
+  progress: Progress = "confirm"
+  /** Says what went wrong, after `failed`. */
+  problem: keyof Words = "failed"
   speech: Speech | null = null
   /** The name as typed. */
   name = ""
@@ -98,6 +122,8 @@ export class Awakening {
   private asked = 0
   private hush: () => void = () => undefined
   private stopBuild: () => void = () => undefined
+  /** Somebody is connected. */
+  private meet: () => void = () => undefined
 
   constructor(host: Host) {
     this.host = host
@@ -128,8 +154,13 @@ export class Awakening {
 
   /** The site's properties changed while it was open. */
   async follow(): Promise<void> {
-    if (this.step !== "connect" && this.step !== "choose") return
     const { nft, step } = this.first()
+    if (step !== "connect") this.meet()
+    if (this.step === "sealed" || this.step === "asleep") {
+      if (step === "connect" && !this.isBusy) this.putAway(step)
+      return
+    }
+    if (this.step !== "connect" && this.step !== "choose") return
     if (this.isBusy || (step === this.step && nft === null)) return
     if (nft !== null) {
       this.request = "idle"
@@ -147,7 +178,8 @@ export class Awakening {
     this.isListing = true
     const { run } = this
     await this.refresh()
-    await Promise.race([this.backstage.list(), wait(patience)])
+    const { arrived } = this.host.site()
+    await Promise.race([arrived().then(() => this.backstage.list()), wait(patience)])
     this.isListing = false
     if (run !== this.run || this.step !== "connect") return
     this.request = "idle"
@@ -185,11 +217,16 @@ export class Awakening {
   back(): void {
     if (this.request === "asking") return
     this.player.play("slide")
+    this.putAway("choose")
+  }
+
+  /** Takes the NFT off the stage, for a step without one. */
+  private putAway(step: "connect" | "choose"): void {
     this.run += 1
     this.reset()
     this.stage?.pause()
     this.nft = null
-    this.move("choose")
+    this.move(step)
   }
 
   async connect(): Promise<void> {
@@ -204,7 +241,17 @@ export class Awakening {
     try {
       await connect()
       if (asked !== this.asked) return
+      if (this.host.site().account === null) {
+        await Promise.race([
+          new Promise<void>((resolve) => {
+            this.meet = resolve
+          }),
+          wait(introduction)
+        ])
+        if (asked !== this.asked) return
+      }
       this.request = "idle"
+      if (this.host.site().account === null) return this.host.defer()
       this.host.step(false)
       await this.follow()
       await this.refresh()
@@ -263,19 +310,53 @@ export class Awakening {
     if (awaken === undefined) return this.fail(new Error("The site gave the widget no `awaken` action."))
     this.isBusy = true
     this.request = "asking"
+    this.progress = "confirm"
     const asked = this.asked += 1
     stage.stir()
     void this.refresh()
-    const answer = await awaken(nft).then((value) => ({ value }), (error: unknown) => ({ error }))
-    if (asked !== this.asked) return
+    const onProgress = (progress: Progress): void => {
+      if (asked !== this.asked || progress === this.progress) return
+      this.progress = progress
+      if (progress === "sent") void this.keepStirring(asked)
+      void this.refresh()
+    }
+    const answer = await awaken(nft, { onProgress }).then((value) => ({ value }), (error: unknown) => ({ error }))
+    const isWaiting = asked === this.asked
+    if ("value" in answer && answer.value !== "cancelled") {
+      this.welcome(nft, answer.value)
+      // Somebody who stopped waiting said yes in the wallet after all.
+      const isStillThere = this.nft === nft && this.step === "asleep" && !this.isBusy && !this.isLeaving
+      if (!isWaiting && !isStillThere) return this.refresh()
+      this.request = "idle"
+      return this.wake(stage)
+    }
+    if (!isWaiting) return
     this.isBusy = false
-    if ("error" in answer) return this.fail(answer.error)
-    if (answer.value === "cancelled") return this.cancelled()
-    const { agentId = null, wallet = null } = answer.value
-    this.woken.set(idOf(nft), { name: "", agent: agentId === null ? null : `#${agentId}`, wallet })
-    this.request = "idle"
-    this.host.tell("awake", { nft, agentId, wallet })
-    await this.wake(stage)
+
+    return "error" in answer ? this.fail(answer.error) : this.cancelled()
+  }
+
+  /** A sign of life for as long as the chain takes. */
+  private async keepStirring(asked: number): Promise<void> {
+    while (asked === this.asked && this.request === "asking") {
+      this.stage?.stir()
+      await wait(pulse)
+    }
+  }
+
+  /** Remembers that an NFT is awake, and tells the page the first time. */
+  private welcome(nft: OwnedNft, awakened: Awakened): void {
+    if (this.woken.has(idOf(nft))) return
+    this.learn(nft, awakened)
+    const { agentId = null, error = null, hash = null, wallet = null } = awakened
+    this.host.tell("awake", { nft, agentId, wallet, hash, error })
+  }
+
+  /** Remembers what an NFT has already. What happened here is newer than what anybody says about it. */
+  learn(nft: OwnedNft, { agentId = null, name = null, wallet = null }: Awakened): void {
+    if (this.woken.has(idOf(nft))) return
+    const [label = ""] = name?.split(".") ?? []
+    this.woken.set(idOf(nft), { name: label, agent: agentId === null ? null : `#${agentId}`, wallet, address: name })
   }
 
   /** The one long move from the burst of light to the first question. */
@@ -288,6 +369,7 @@ export class Awakening {
     player.play("land", { rate: 0.7, trim: 5 })
     this.stopBuild = player.rise((beats.burst - 0.12) / speed)
     const { hello } = this.settings.words
+    this.name = this.known?.name ?? ""
     stage.print(this.face)
     await stage.wake({
       eyes: () => void player.play("eyes"),
@@ -297,9 +379,11 @@ export class Awakening {
     })
     if (run !== this.run) return
     this.isBusy = false
-    if (this.host.site().actions.name === undefined) {
+    // It can have had a name from before.
+    if (this.host.site().actions.name === undefined || this.name !== "") {
       stage.settle()
       this.move("awake")
+      if (this.name !== "") await this.say(this.settings.words.again)
       return
     }
     this.isAsking = true
@@ -307,12 +391,14 @@ export class Awakening {
     await this.say(this.settings.words.ask)
   }
 
-  /** Stops waiting for the wallet. What it answers later is not listened to. */
+  /** Stops waiting for the wallet. It is still open, so nothing is said about what it did. */
   async cancel(): Promise<void> {
     if (this.request !== "asking") return
     this.asked += 1
     this.isBusy = false
-    await this.cancelled()
+    this.player.play("cancel")
+    this.request = "idle"
+    await this.refresh()
   }
 
   type(name: string): void {
@@ -341,24 +427,25 @@ export class Awakening {
     this.isBusy = false
     if ("error" in answer) return this.fail(answer.error)
     if (answer.value === "cancelled") return this.cancelled()
-    if (answer.value === "taken") {
+    if (answer.value === "taken" || answer.value === "refused") {
       player.play("cancel")
-      this.request = "taken"
+      this.request = answer.value
       await this.refresh()
       return
     }
+    const address = answer.value === "named" ? this.addressOf(name) : answer.value.address
     this.isBusy = true
     this.request = "idle"
     this.isAsking = false
     this.name = name
-    this.woken.set(idOf(nft), { agent: null, wallet: null, ...woken, name })
+    this.woken.set(idOf(nft), { agent: null, wallet: null, ...woken, name, address })
     void this.refresh()
     const { run } = this
     stage.print(this.face)
     await stage.stamp(() => void player.play("stamp"))
     if (run !== this.run) return
     this.isBusy = false
-    this.host.tell("named", { nft, name, address: this.addressOf(name) })
+    this.host.tell("named", { nft, name, address })
     this.move("awake")
     await this.say(this.settings.words.thanks.replaceAll("{name}", name))
   }
@@ -416,6 +503,16 @@ export class Awakening {
     void this.host.update()
   }
 
+  /** The full name of the NFT on the stage, or what it would be with what is typed. */
+  get address(): string | null {
+    return this.known?.address ?? this.addressOf(this.name)
+  }
+
+  /** What the NFT on the stage has. */
+  private get known(): Woken | undefined {
+    return this.sample ?? (this.nft === null ? undefined : this.woken.get(idOf(this.nft)))
+  }
+
   addressOf(name: string): string | null {
     const label = labelOf(name)
 
@@ -424,14 +521,13 @@ export class Awakening {
 
   /** What is on the card now. */
   get face(): Face {
-    const { nft } = this
-    const woken = this.sample ?? (nft === null ? undefined : this.woken.get(idOf(nft)))
+    const { known: woken, nft } = this
     // A site that gives no names has the NFT's own on the card.
     const canName = this.host.site().actions.name !== undefined
 
     return {
       name: canName || this.name !== "" || nft === null ? this.name.trimEnd() : titleOf(nft),
-      address: this.addressOf(this.name),
+      address: this.address,
       agent: woken?.agent ?? null,
       wallet: woken?.wallet === undefined || woken.wallet === null ? null : shorten(woken.wallet)
     }
@@ -443,15 +539,15 @@ export class Awakening {
 
   /** There is more than one to choose from. */
   get hasList(): boolean {
-    const { nft, nfts } = this.host.site()
+    const { hasMore, nft, nfts } = this.host.site()
 
-    return nft === null && (nfts?.length ?? 0) > 1
+    return nft === null && (hasMore || (nfts?.length ?? 0) > 1)
   }
 
   private first(): { readonly step: Step; readonly nft: OwnedNft | null } {
-    const { account, nft, nfts } = this.host.site()
+    const { account, hasMore, nft, nfts } = this.host.site()
     if (account === null) return { step: "connect", nft: null }
-    const only = nft ?? (nfts?.length === 1 ? nfts[0] ?? null : null)
+    const only = nft ?? (nfts?.length === 1 && !hasMore ? nfts[0] ?? null : null)
 
     return { step: only === null ? "choose" : "sealed", nft: only }
   }
@@ -562,6 +658,7 @@ export class Awakening {
   private async fail(error: unknown): Promise<void> {
     this.player.play("cancel")
     this.request = "failed"
+    this.problem = wordOf(error)
     this.host.tell("failed", { error })
     await this.refresh()
   }

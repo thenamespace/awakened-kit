@@ -1,5 +1,8 @@
 /** The steps before there is an NFT: connecting a wallet, and choosing who wakes up. */
-import { html, nothing, type TemplateResult } from "lit"
+import { html, noChange, nothing, type TemplateResult } from "lit"
+import { AsyncDirective } from "lit/async-directive.js"
+import { directive, type ElementPart } from "lit/directive.js"
+import { keyed } from "lit/directives/keyed.js"
 import { repeat } from "lit/directives/repeat.js"
 import { styleMap } from "lit/directives/style-map.js"
 
@@ -46,9 +49,16 @@ export interface Picker {
   readonly looks: Looks
   readonly words: Words
   readonly nfts: ReadonlyArray<OwnedNft> | undefined
+  /** They could not be loaded. */
+  readonly hasFailed: boolean
+  /** Where the next page is, and `null` when these are all. */
+  readonly next: string | null
   readonly search: string
   readonly canConnect: boolean
   readonly onSearch: (text: string) => void
+  readonly onRetry: () => void
+  /** The end of the list can be seen. */
+  readonly onEnd: () => void
   readonly onPick: (nft: OwnedNft, tile: HTMLElement) => void
 }
 
@@ -60,25 +70,59 @@ const matches = (search: string) => {
     [titleOf(nft), nft.collection.name ?? "", `#${nft.tokenId}`].some((text) => text.toLowerCase().includes(wanted))
 }
 
+/** In place of the list, when there is nothing to choose from. */
+const renderEmpty = (title: string, text: string, button: string | null, onPress: () => void) =>
+  html`
+  <div class="picker">
+    <div class="middle" style="grid-row: 1 / -1" role="status">
+      <p class="title">${title}</p>
+      <p class="text">${text}</p>
+      ${
+    button === null
+      ? nothing
+      : html`<button type="button" class="key" data-main @click=${onPress}>${button}</button>`
+  }
+    </div>
+  </div>
+`
+
+/** Asks for the next page once it comes into view. Each page has an end of its own, so a short one asks again. */
+class ListEnd extends AsyncDirective {
+  private seen: IntersectionObserver | null = null
+
+  override render(_onEnd: () => void): typeof noChange {
+    return noChange
+  }
+
+  override update(part: ElementPart, [onEnd]: [() => void]): typeof noChange {
+    if (this.seen !== null) return noChange
+    this.seen = new IntersectionObserver((entries) => {
+      if (entries.some(({ isIntersecting }) => isIntersecting)) onEnd()
+    }, { root: part.element.closest(".list"), rootMargin: "0px 0px 60%" })
+    this.seen.observe(part.element)
+
+    return noChange
+  }
+
+  override disconnected(): void {
+    this.seen?.disconnect()
+  }
+}
+
+const listEnd = directive(ListEnd)
+
 /** @internal */
 export const renderPicker = (
-  { awakening, canConnect, looks, nfts, onPick, onSearch, search, words }: Picker
+  { awakening, canConnect, hasFailed, looks, next, nfts, onEnd, onPick, onRetry, onSearch, search, words }: Picker
 ): TemplateResult => {
-  if (nfts?.length === 0) {
-    return html`
-      <div class="picker">
-        <div class="middle" style="grid-row: 1 / -1">
-          <p class="title">${words.noneTitle}</p>
-          <p class="text">${words.noneText}</p>
-          ${
-      canConnect
-        ? html`<button type="button" class="key" data-main @click=${() =>
-          awakening.switchWallet()}>${words.switchWallet}</button>`
-        : nothing
-    }
-        </div>
-      </div>
-    `
+  if (hasFailed) return renderEmpty(words.listFailedTitle, words.listFailedText, words.retry, onRetry)
+  if (nfts?.length === 0 && next === null) {
+    return renderEmpty(
+      words.noneTitle,
+      words.noneText,
+      canConnect ? words.switchWallet : null,
+      () => void awakening.switchWallet()
+    )
   }
   const shown = nfts?.filter(matches(search)) ?? []
 
@@ -99,12 +143,16 @@ export const renderPicker = (
             >
           </label>`
   }
-        ${nfts !== undefined && shown.length === 0 ? html`<p class="text" role="status">${words.noMatch}</p>` : nothing}
+        ${
+    nfts !== undefined && nfts.length > 0 && shown.length === 0 && next === null
+      ? html`<p class="text" role="status">${words.noMatch}</p>`
+      : nothing
+  }
         ${nfts === undefined ? html`<p class="hidden" role="status">${words.loading}</p>` : nothing}
       </header>
       <ul class="list" aria-labelledby="choose" aria-busy=${nfts === undefined}>
         ${
-    nfts === undefined
+    nfts === undefined || nfts.length === 0
       ? Array.from({ length: 6 }, (_, i) =>
         html`<li style="--i: ${i}" aria-hidden="true"><div class="waiting"></div></li>`)
       : repeat(shown, idOf, (nft, i) => {
@@ -131,6 +179,7 @@ export const renderPicker = (
             </li>`
       })
   }
+        ${next !== null ? keyed(next, html`<li class="end" aria-hidden="true" ${listEnd(onEnd)}></li>`) : nothing}
       </ul>
     </div>
   `

@@ -38,7 +38,7 @@ export interface Look {
 }
 
 /** @internal */
-export const idOf = ({ address, chainId, tokenId }: OwnedNft): string =>
+export const idOf = ({ address, chainId, tokenId }: Pick<OwnedNft, "address" | "chainId" | "tokenId">): string =>
   `${chainId}:${address.toLowerCase()}:${tokenId}`
 
 /** @internal */

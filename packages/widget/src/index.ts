@@ -40,7 +40,19 @@ export * as Colors from "./Colors.ts"
  * @stability unstable
  * @since 0.1.0
  */
+export * as Config from "./Config.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
 export * as Design from "./Design.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
+export * as Feature from "./Feature.ts"
 
 /**
  * @stability unstable

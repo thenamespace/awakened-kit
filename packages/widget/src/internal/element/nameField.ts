@@ -9,6 +9,9 @@ import type { Awakening } from "./awakening.ts"
 
 const longest = 16
 
+/** Its keyboard is there without asking for it. @internal */
+export const hasMouse = (): boolean => window.matchMedia("(hover: hover) and (pointer: fine)").matches
+
 /** @internal */
 export class NameField {
   private readonly awakening: Awakening
@@ -32,7 +35,7 @@ export class NameField {
     this.blink()
     // They have just used the widget, so the field can take the keyboard. On a phone that would throw the keys up over the character:
     // there it waits for a tap.
-    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    if (hasMouse()) {
       this.input.value?.focus({ preventScroll: true })
     }
   }

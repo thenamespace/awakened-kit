@@ -11,27 +11,67 @@ styles live in a shadow root, so the site's CSS and the widget's never touch. Th
 ## Put it on a page
 
 ```ts
-import { AwakenButton } from "@awakened-fun/widget"
+import { Plan } from "@awakened-fun/sdk"
+import * as Wagmi from "@awakened-fun/sdk/Wagmi"
+import { AwakenButton, Feature, NftSource } from "@awakened-fun/widget"
 
 AwakenButton.define()
 
 const button = document.createElement("awakened-button") as AwakenButton.AwakenButton
-button.account = account // null when nobody is connected
-button.nfts = nfts // undefined while they load
-button.appearance = { preset: "holo" }
-button.actions = {
-  connect: () => openYourWalletDialog(),
-  awaken: async (nft) => ({ agentId: "22791", wallet: "0x…" }),
-  name: async (nft, name) => "named"
+button.config = {
+  client: Wagmi.fromConfig(wagmiConfig, { storage: Plan.localStorage() }),
+  source: NftSource.alchemy({ url: "/api/nfts" }),
+  collections: [{ chainId: 1, address: "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D" }],
+  features: [Feature.nftWallet(), Feature.name({ issuer })]
 }
+button.actions = { connect: () => openYourWalletDialog() }
+button.account = account // null when nobody is connected
 document.body.append(button)
 ```
 
-What opening needs (three.js, the pictures and the sounds) loads when the page is idle, so the first click shows everything
-at once. `preload="near"` waits until the pointer is on the button.
+The visitor connects, picks one of their NFTs, tears its pack open and approves in their own wallet. It wakes up once the
+chain has confirmed it. Registering an agent cannot be undone, and an NFT that is an agent already is never registered again.
 
-The widget shows every step, and your `actions` do the work. They do not call the SDK yet: that is the next part. Set `nft`
-instead of `nfts` on the page of one NFT, and `display="inline"` to have it in the page without a button.
+- Make `config` once. Another object makes the widget look for the visitor's NFTs again, which is what you want after a mint.
+- Set `account` each time somebody connects or leaves. The widget goes on by itself when your dialog is done.
+- With `Plan.localStorage()`, somebody who closed the page too early picks up where they were, and nothing is sent twice.
+- On the page of one NFT, set `nft`. Set `nfts` when you find them yourself. `display="inline"` has it in the page, without a button.
+
+What opening needs (three.js, the NFTs, the pictures and the sounds) loads when the page is idle, so the first click shows
+everything at once. `preload="near"` waits until the pointer is on the button.
+
+### What waking sets up
+
+You choose the features. The visitor sees no list to tick.
+
+| Feature                 | Does                                                                          |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| none                    | Registers the agent, with a file made from the NFT                            |
+| `nftWallet()`           | Creates the NFT's own wallet, which moves with it when it is sold             |
+| `payments({ to })`      | Says where the agent gets paid: its own wallet by default. One more signature |
+| `name({ issuer })`      | Asks for a name after waking, and gets it from your API                       |
+| `links(linksOf)`        | Puts links in the agent's file                                                |
+| `metadata(entriesOf)`   | Stores entries of your own onchain                                            |
+| `delegate({ address })` | Lets an address of yours change the agent. It can never move the NFT          |
+
+A wallet that can batch asks once for all of them. Others ask once for each. If only the first is approved, the NFT is awake
+and the `awake` event has an `error`. A feature is a plain object, so you can write one: see [Feature.ts](src/Feature.ts).
+
+`file` changes what the agent's file says, and `upload` puts it on your server, which saves the visitor gas.
+
+### What the page hears
+
+| Event    | `detail`                                |
+| -------- | --------------------------------------- |
+| `step`   | `{ step, nft }`                         |
+| `awake`  | `{ nft, agentId, wallet, hash, error }` |
+| `named`  | `{ nft, name, address }`                |
+| `failed` | `{ error }`                             |
+
+### Without the SDK
+
+Every action can be your own: `awaken`, `name` and `status` in `actions` win over what `config` does. Without a `config` the
+widget sends nothing by itself.
 
 ## How it looks
 

@@ -178,7 +178,6 @@ export class Stage extends Scene {
     await wait(0.46)
     this.pose("asleep")
     on.land()
-    await wait(0.34)
   }
 
   /** Puts what is typed on the card. */

@@ -10,7 +10,7 @@ import type { Drag } from "./drag.ts"
 import { turnOver } from "./gestures.ts"
 import { icons } from "./icons.ts"
 import { labelOf } from "./label.ts"
-import type { NameField } from "./nameField.ts"
+import { hasMouse, type NameField } from "./nameField.ts"
 
 /** The tab of the tape sticks out of the pack this far, with room for a finger. */
 const tabReach = 48
@@ -53,19 +53,25 @@ const renderArea = (
 const renderWords = (title: string, text: unknown = nothing) =>
   html`
   <div class="say">
-    <p class="title">${title}</p>
+    <p class="title"><span>${title}</span></p>
     <div class="text">${text}</div>
   </div>
 `
 
 const renderAsleep = (awakening: Awakening) => {
-  const { nft, request, settings: { words } } = awakening
+  const { nft, problem, progress, request, settings: { words } } = awakening
   if (nft === null) return nothing
   if (request === "asking") {
+    // What was sent cannot be taken back.
+    if (progress === "sent") {
+      return keyed(progress, renderWords(words.sent.replaceAll("{nft}", titleOf(nft)), words.sentText))
+    }
+    const title = { confirm: words.confirm, next: words.confirmNext, owners: words.owners }[progress]
+
     return keyed(
-      "asking",
+      progress,
       renderWords(
-        words.confirm,
+        title,
         html`<button type="button" class="quiet" @click=${() => awakening.cancel()}>${words.cancel}</button>`
       )
     )
@@ -73,7 +79,7 @@ const renderAsleep = (awakening: Awakening) => {
   const title = request === "cancelled"
     ? words.cancelled
     : request === "failed"
-    ? words.failed
+    ? words[problem]
     : words.asleepTitle.replaceAll("{nft}", titleOf(nft))
 
   return html`
@@ -85,21 +91,25 @@ const renderAsleep = (awakening: Awakening) => {
 }
 
 const renderNaming = (awakening: Awakening) => {
-  const { name, request, settings: { words } } = awakening
+  const { name, problem: trouble, request, settings: { words } } = awakening
   if (request === "asking") {
     return html`<div class="rise"><p class="text">${words.confirm}</p>
       <button type="button" class="quiet" @click=${() => awakening.cancel()}>${words.cancel}</button></div>`
   }
   const problem = request === "taken"
     ? words.nameTaken.replaceAll("{name}", awakening.addressOf(name) ?? name)
+    : request === "refused"
+    ? words.nameRefused.replaceAll("{name}", name.trim())
     : request === "failed"
-    ? words.failed
+    ? words[trouble]
     : request === "cancelled"
     ? words.cancelled
     : null
   if (problem !== null) return keyed("problem", html`<div class="rise"><p class="text">${problem}</p></div>`)
   if (labelOf(name) === "") {
-    return html`<div class="rise" style="--delay: 600ms"><p class="text">${words.nameHint}</p></div>`
+    return html`<div class="rise" style="--delay: 600ms"><p class="text">${
+      hasMouse() ? words.nameHint : words.nameTap
+    }</p></div>`
   }
 
   return keyed(
@@ -195,9 +205,9 @@ export const renderStage = (overlay: Overlay): TemplateResult => {
       ${
     speech === null ?
       nothing :
-      html`<p class="title" aria-hidden="true"><span>${speech.text.slice(0, speech.said)}</span><span class="unsaid">${
+      html`<p class="title" aria-hidden="true"><span>${speech.text.slice(0, speech.said)}<span class="unsaid">${
         speech.text.slice(speech.said)
-      }</span></p>`
+      }</span></span></p>`
   }
       ${step === "naming" && isAsking ? renderNaming(awakening) : nothing}
       ${step === "awake" ? renderAwake(overlay) : nothing}

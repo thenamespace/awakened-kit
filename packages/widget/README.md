@@ -52,7 +52,8 @@ button.appearance = {
 `preset: "auto"` designs one for each NFT: it reads the picture, tries thousands of combinations and takes the best.
 `Design.suggest` gives you several to choose from, and `Design.learn` remembers which ones you like.
 
-A function gives each NFT a look of its own: `appearance = (nft) => ({ … })`. The [playground](../../apps/demo/README.md) has
+A function gives each NFT a look of its own: `appearance = (nft) => ({ … })`. It gets `null` for the button and the steps
+before an NFT is chosen. The [playground](../../apps/demo/README.md) has
 every setting, and gives you the code for what you made.
 
 ## Where the NFTs come from

@@ -9,7 +9,7 @@ const step = 120
 const kept = 24
 
 /** @internal */
-export type AppearanceOf = Appearance | ((nft: OwnedNft) => Appearance)
+export type AppearanceOf = Appearance | ((nft: OwnedNft | null) => Appearance)
 
 /** Dresses NFTs in the site's appearance, once for each. @internal */
 export class Looks {
@@ -51,9 +51,9 @@ export class Looks {
     return picture
   }
 
-  /** The appearance where there is no NFT yet. */
+  /** The appearance of what belongs to no NFT: the button, and the steps before one is chosen. */
   get general(): Appearance {
-    return typeof this.appearance === "function" ? {} : this.appearance
+    return typeof this.appearance === "function" ? this.appearance(null) : this.appearance
   }
 }
 

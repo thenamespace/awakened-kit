@@ -126,8 +126,11 @@ export class AwakenButton extends LitElement {
   declare nft: OwnedNft | null
   /** The connected account: `null` when nobody is, and `undefined` when the widget should not ask. */
   declare account: string | null | undefined
-  /** How it looks, or a function for a look of its own for each NFT. As an attribute it is JSON. */
-  declare appearance: Appearance | ((nft: OwnedNft) => Appearance)
+  /**
+   * How it looks, or a function for a look of its own for each NFT. The function gets `null` for the button and the steps before an NFT is
+   * chosen. As an attribute it is JSON.
+   */
+  declare appearance: Appearance | ((nft: OwnedNft | null) => Appearance)
   /** What the site does when a step needs it. */
   declare actions: Actions
   /** `inline` shows the awakening in the page, in place of the button. Give the element a height. */

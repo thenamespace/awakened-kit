@@ -111,11 +111,9 @@ export const isAllowed = Effect.fn("NftWalletAccess.isAllowed")(function*(
   const { address } = options
   const context = yield* contextOf(awakened, options, "NftWalletAccess.isAllowed")
   yield* requireAddress(address, context.reader.context)
-  const [holder, wallet] = yield* Effect.all([readHolder(context), walletAddress(context, options)], {
-    concurrency: "unbounded"
-  })
+  const holder = yield* readHolder(context)
 
-  return holder !== null && (yield* readAccess(context, wallet, { address, holder }))
+  return holder !== null && (yield* readAccess(context, walletAddress(context, options), { address, holder }))
 })
 
 /**
@@ -159,5 +157,5 @@ export const getAll = Effect.fn("NftWalletAccess.getAll")(function*(
   const context = yield* contextOf(awakened, options, "NftWalletAccess.getAll")
   yield* requireBlock(fromBlock, context.reader.context)
 
-  return yield* readAllowed(context, yield* walletAddress(context, options), fromBlock)
+  return yield* readAllowed(context, walletAddress(context, options), fromBlock)
 })

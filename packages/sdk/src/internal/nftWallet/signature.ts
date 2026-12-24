@@ -133,7 +133,7 @@ export const isValidSignature = Effect.fn("NftWallet.isValidSignature")(function
   const { hash, signature } = options
   const context = yield* contextOf(awakened, options, "NftWallet.isValidSignature")
   const { reader } = context
-  const address = yield* walletAddress(context, options)
+  const address = walletAddress(context, options)
   const { data, to } = createCall(context, options)
   const factory = (yield* isWalletCreated(context, address)) ? {} : { factory: to, factoryData: data }
 

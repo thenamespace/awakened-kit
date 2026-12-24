@@ -48,11 +48,9 @@ export const refuseCycle = Effect.fnUntraced(function*(
   yield* Effect.forEach(
     Arr.flatMap(calls, (call) => transferIn(chainId, call)),
     Effect.fnUntraced(function*({ nft, to }) {
-      const [{ nfts, root }, own] = yield* Effect.all([
-        nftsAbove(context, to),
-        // A wallet that was not created does not say whose it is, so the chain of holders ends there.
-        walletAddress({ ...context, nft }, { nft })
-      ], { concurrency: "unbounded" })
+      const { nfts, root } = yield* nftsAbove(context, to)
+      // A wallet that was not created does not say whose it is, so the chain of holders ends there.
+      const own = walletAddress({ ...context, nft }, { nft })
       if (!isAddressEqual(own, root) && !nfts.some((above) => isSame(above, nft))) return
 
       return yield* new NftWalletError.NftWalletError({

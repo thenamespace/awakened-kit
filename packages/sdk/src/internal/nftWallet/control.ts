@@ -111,11 +111,12 @@ export const requireUser = Effect.fnUntraced(function*(
   { readonly address: Address; readonly isCreated: boolean; readonly holder: Address | null },
   AgentError.AgentError | ReadError
 > {
-  const [token, address] = yield* Effect.all([readToken(context), walletAddress(context, options)], {
+  const address = walletAddress(context, options)
+  const [token, isCreated] = yield* Effect.all([readToken(context), isWalletCreated(context, address)], {
     concurrency: "unbounded"
   })
   yield* requireSingleOwner(context, token)
-  const wallet = { address, isCreated: yield* isWalletCreated(context, address) }
+  const wallet = { address, isCreated }
   const { holder } = token
   if (account !== undefined && holder !== null && !(yield* mayUse(context, wallet, holder, account))) {
     return yield* new AgentError.AgentError({

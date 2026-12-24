@@ -49,7 +49,7 @@ export const create = (
       const context = yield* nftContext(awakened, options.nft, { operation, account })
       const { nft } = context
       yield* requireSingleOwner(context, yield* readToken(context))
-      const address = yield* walletAddress(context, options)
+      const address = walletAddress(context, options)
       const plan = makePlan({
         operation,
         chainId: nft.chainId,

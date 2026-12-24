@@ -59,7 +59,7 @@ export const nftWalletPayer = Effect.fnUntraced(function*(
   account: Account | Address | undefined
 ): Effect.fn.Return<Payer, CallError | NftWalletError.NftWalletError> {
   const { nft, reader } = context
-  const address = yield* walletAddress(context, { nft })
+  const address = walletAddress(context, { nft })
   if (!(yield* isWalletCreated(context, address))) {
     return yield* new NftWalletError.NftWalletError({
       reason: new NftWalletError.NftWalletNotCreated({ address }),

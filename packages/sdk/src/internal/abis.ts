@@ -118,8 +118,7 @@ export const delegateRegistryAbi = parseAbi([
 
 /** @internal */
 export const accountRegistryAbi = parseAbi([
-  "function createAccount(address implementation, bytes32 salt, uint256 chainId, address tokenContract, uint256 tokenId) returns (address)",
-  "function account(address implementation, bytes32 salt, uint256 chainId, address tokenContract, uint256 tokenId) view returns (address)"
+  "function createAccount(address implementation, bytes32 salt, uint256 chainId, address tokenContract, uint256 tokenId) returns (address)"
 ])
 
 /** @internal */

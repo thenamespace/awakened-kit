@@ -65,7 +65,7 @@ const receiverOf = Effect.fnUntraced(function*(context: NftContext, options: Pay
     })
   }
 
-  const wallet = yield* walletAddress(context, { nft })
+  const wallet = walletAddress(context, { nft })
   if (to !== undefined && !isAddressEqual(to, wallet)) return { address: to, isWallet: false, calls: [] }
 
   yield* requireSingleOwner(context, yield* readToken(context))

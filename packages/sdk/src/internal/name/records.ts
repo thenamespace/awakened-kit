@@ -55,7 +55,7 @@ export const recordsOf = Effect.fnUntraced(function*(
 ): Effect.fn.Return<Name.Records, InputError.InputError | ReadError> {
   const { nft } = context
   const texts = yield* Effect.fromResult(textsOf(given, context.reader.context))
-  const wallet = yield* walletAddress(context, { nft })
+  const wallet = walletAddress(context, { nft })
   // A token with many holders has no wallet, whoever created an account at its address.
   const hasWallet = standard === 0 && (createsWallet(earlier, wallet) || (yield* isWalletCreated(context, wallet)))
   const avatar = avatarOf(nft, standard)

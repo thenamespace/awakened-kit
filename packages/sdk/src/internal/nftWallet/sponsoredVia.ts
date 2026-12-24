@@ -158,7 +158,7 @@ export const sponsoredVia = (
     send: Effect.fnUntraced(function*(step, { chainId, publicClient }, awakened: Awakened.Awakened, signer) {
       const context = yield* nftContext(awakened, options.nft, { operation: id, account: signer.address })
       const entryPoint = yield* requireEntryPoint(context)
-      const sender = yield* walletAddress(context, options)
+      const sender = walletAddress(context, options)
       const where = { ...context.reader.context, chainId, step: step.id }
       const { data } = yield* executionIn(step, sender, where)
       const draft = yield* draftOf(context, options, { callData: data, entryPoint, sender })
@@ -187,7 +187,7 @@ export const sponsoredVia = (
       const hash = reference as Hex
       if (relay === undefined) return yield* bundledStatus(bundler, hash, where)
 
-      return yield* relayedStatus(publicClient, hash, yield* walletAddress(context, options), where)
+      return yield* relayedStatus(publicClient, hash, walletAddress(context, options), where)
     })
   })
 }

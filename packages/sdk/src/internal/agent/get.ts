@@ -15,7 +15,7 @@ import { readPaymentAddress } from "../payments/get.ts"
 const concurrency = 10
 
 const readWallet = Effect.fnUntraced(function*(context: NftContext) {
-  const address = yield* walletAddress(context, { nft: context.nft })
+  const address = walletAddress(context, { nft: context.nft })
 
   return { address, isCreated: yield* isWalletCreated(context, address) }
 })

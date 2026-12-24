@@ -140,9 +140,9 @@ export const reset = (options: Sale.reset.Options): Write.Write<void, Sale.reset
       const context = yield* nftContext(awakened, options.nft, { operation, account })
       const { nft, reader } = context
       yield* requireBlock(fromBlock, reader.context)
-      const [holder, wallet, agents, from] = yield* Effect.all([
+      const wallet = walletAddress(context, { nft })
+      const [holder, agents, from] = yield* Effect.all([
         holderOf(context),
-        walletAddress(context, { nft }),
         findAgents(context),
         sender(nft.chainId)
       ], { concurrency: "unbounded" })

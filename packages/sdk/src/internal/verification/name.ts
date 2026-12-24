@@ -24,7 +24,7 @@ export const nameChecks = (
     readonly agentId: bigint
     readonly given: string | undefined
     readonly file: FileRead
-    readonly wallet: Effect.Effect<Address | null, ReadError>
+    readonly wallet: Address | null
   }
 ): ReadonlyArray<Effect.Effect<Verification.Check>> => {
   const { agentId, file, given, wallet } = options
@@ -56,14 +56,13 @@ export const nameChecks = (
     check(
       "name.address",
       withName(Effect.fnUntraced(function*(name) {
-        const expected = yield* wallet
-        if (expected === null) return skipped("The NFT has no wallet a name can point to.")
+        if (wallet === null) return skipped("The NFT has no wallet a name can point to.")
 
         const ens = yield* Effect.fromResult(ensContext(context))
         const address = yield* readAddress(ens, name, coinTypeOf(context.nft.chainId))
         if (address === null) return skipped(`${name} has no address on the NFT's chain.`)
 
-        return isAddress(address, { strict: false }) && isAddressEqual(address, expected)
+        return isAddress(address, { strict: false }) && isAddressEqual(address, wallet)
           ? passed(`${name} points to the NFT's wallet.`)
           : warning(`${name} points to ${address}, not to the NFT's wallet.`)
       }))

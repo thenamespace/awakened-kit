@@ -13,7 +13,7 @@ export const getBalances = Effect.fn("NftWallet.getBalances")(function*(
 ): Effect.fn.Return<NftWallet.Balances, NftWallet.ErrorType> {
   const context = yield* contextOf(awakened, options, "NftWallet.getBalances")
   const { reader } = context
-  const address = yield* walletAddress(context, options)
+  const address = walletAddress(context, options)
   const [native, tokens] = yield* Effect.all([
     nativeBalance(reader, address),
     Effect.forEach(

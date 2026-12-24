@@ -1,15 +1,17 @@
 import * as Effect from "effect/Effect"
-import { type Address, zeroHash } from "viem"
+import { type Address, concat, encodeAbiParameters, getContractAddress, parseAbiParameters, zeroHash } from "viem"
 
 import * as AgentError from "../../AgentError.ts"
 import type * as Awakened from "../../Awakened.ts"
 import type * as Nft from "../../Nft.ts"
 import type * as NftWallet from "../../NftWallet.ts"
-import { accountAbi, accountRegistryAbi } from "../abis.ts"
+import { accountAbi } from "../abis.ts"
 import type { ReadError } from "../errors/fromViem.ts"
 import { type NftContext, nftContext } from "../nft/reader.ts"
 import { readToken, type Token } from "../nft/token.ts"
-import { probeContract, readContract } from "../rpc/readContract.ts"
+import { probeContract } from "../rpc/readContract.ts"
+
+const tokenParameters = parseAbiParameters("bytes32 salt, uint256 chainId, address tokenContract, uint256 tokenId")
 
 /**
  * The arguments both functions of the ERC-6551 registry take.
@@ -26,20 +28,27 @@ export const accountArgs = ({ contracts, nft }: NftContext, options: NftWallet.S
   ] as const
 
 /**
- * The address of the NFT's wallet, whether it exists or not.
+ * The address of the NFT's wallet, whether it exists or not. ERC-6551 fixes the bytecode the registry deploys with CREATE2, so
+ * this needs no request.
  *
  * @internal
  */
-export const walletAddress = (
-  context: NftContext,
-  options: NftWallet.Selection
-): Effect.Effect<Address, ReadError> =>
-  readContract(context.reader, {
-    address: context.contracts.accountRegistry,
-    abi: accountRegistryAbi,
-    functionName: "account",
-    args: accountArgs(context, options)
+export const walletAddress = (context: NftContext, options: NftWallet.Selection): Address => {
+  const [implementation, salt, chainId, address, tokenId] = accountArgs(context, options)
+
+  return getContractAddress({
+    opcode: "CREATE2",
+    from: context.contracts.accountRegistry,
+    salt,
+    bytecode: concat([
+      // A proxy to the implementation (ERC-1167), then the NFT it belongs to.
+      "0x3d60ad80600a3d3981f3363d3d373d3d3d363d73",
+      implementation,
+      "0x5af43d82803e903d91602b57fd5bf3",
+      encodeAbiParameters(tokenParameters, [salt, chainId, address, tokenId])
+    ])
   })
+}
 
 /**
  * The NFT the account at `address` says it belongs to, or `undefined` when no account is there.
@@ -103,7 +112,7 @@ export const getAddress = Effect.fn("NftWallet.getAddress")(function*(
 ): Effect.fn.Return<Address, NftWallet.ErrorType> {
   const context = yield* contextOf(awakened, options, "NftWallet.getAddress")
 
-  return yield* walletAddress(context, options)
+  return walletAddress(context, options)
 })
 
 /** @internal */
@@ -113,5 +122,5 @@ export const isCreated = Effect.fn("NftWallet.isCreated")(function*(
 ): Effect.fn.Return<boolean, NftWallet.ErrorType> {
   const context = yield* contextOf(awakened, options, "NftWallet.isCreated")
 
-  return yield* isWalletCreated(context, yield* walletAddress(context, options))
+  return yield* isWalletCreated(context, walletAddress(context, options))
 })

@@ -116,9 +116,9 @@ export const list = Effect.fn("Skills.list")(function*(
   const { nft, reader } = context
   yield* requireBlock(fromBlock, reader.context)
   yield* Effect.forEach(contracts, (contract) => requireAddress("contracts", contract, reader.context))
-  const [holder, wallet, supported] = yield* Effect.all([
+  const wallet = walletAddress(context, { nft })
+  const [holder, supported] = yield* Effect.all([
     readContract(reader, { address: nft.address, abi: nftAbi, functionName: "ownerOf", args: [nft.tokenId] }),
-    walletAddress(context, { nft }),
     Effect.forEach(
       contracts,
       (address) =>

@@ -122,9 +122,9 @@ export const getReport = Effect.fn("Sale.getReport")(function*(
   yield* Effect.forEach(nfts, ({ address }) => requireAddress("nfts", address, where), { discard: true })
   const blockNumber = yield* currentBlock(current.reader)
   const context = { ...current, reader: { ...current.reader, blockNumber } }
-  const [holder, address, agents] = yield* Effect.all([
+  const address = walletAddress(context, { nft: context.nft })
+  const [holder, agents] = yield* Effect.all([
     holderOf(context),
-    walletAddress(context, { nft: context.nft }),
     findAgents(context)
   ], { concurrency: "unbounded" })
   const agentIds = Arr.map(agents, ({ agentId }) => agentId)

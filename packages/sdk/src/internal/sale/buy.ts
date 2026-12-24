@@ -206,9 +206,9 @@ export const buy = <E>(
       if (earlier.length === 0) yield* requireMoney(context, buyer, listing)
 
       const parties = { buyer, seaport: yield* seaportOf(context) }
-      const [approval, wallet, agents] = yield* Effect.all([
+      const wallet = walletAddress(context, { nft })
+      const [approval, agents] = yield* Effect.all([
         approveCalls(context, parties, listing),
-        walletAddress(context, { nft }),
         findAgents(context)
       ], { concurrency: "unbounded" })
       const [{ proof, setup }, file, closing] = yield* Effect.all([

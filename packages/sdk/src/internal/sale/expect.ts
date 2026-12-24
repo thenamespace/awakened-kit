@@ -121,7 +121,7 @@ export const explainGone = (
     const expected = yield* expectedOf(context, expect ?? {})
     if (expected === undefined) return Option.none()
 
-    const reason = yield* findGone(context, yield* walletAddress(context, { nft }), expected)
+    const reason = yield* findGone(context, walletAddress(context, { nft }), expected)
 
     return reason === undefined ? Option.none() : Option.some(new SaleError.SaleError({ reason, ...where }))
   }).pipe(Effect.orElseSucceed(() => Option.none()))

@@ -85,9 +85,7 @@ export const verify = Effect.fn("Agent.verify")(function*(
       (url) => url.trim() === "" ? Effect.succeed(null) : loadFile(awakened, url, reader.context)
     )
   )
-  const wallet = yield* Effect.cached(
-    standard === "erc721" ? walletAddress(context, { nft }) : Effect.succeed(null)
-  )
+  const wallet = standard === "erc721" ? walletAddress(context, { nft }) : null
 
   return answer(
     Arr.prepend(

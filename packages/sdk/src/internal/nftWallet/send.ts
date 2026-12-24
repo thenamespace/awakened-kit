@@ -51,7 +51,7 @@ const writeOf = (
       const context = yield* nftContext(awakened, options.nft, { operation, account })
       const { nft } = context
       const from = yield* sender(nft.chainId)
-      const address = yield* walletAddress(context, options)
+      const address = walletAddress(context, options)
       // Through a route such as `NftWallet.via` the wallet itself is the sender. The route checks and executes the calls then.
       const isSender = from !== undefined && isAddressEqual(from, address)
       const { setup } = isSender ? { setup: [] } : yield* requireWallet(context, options, { earlier, sender: from })

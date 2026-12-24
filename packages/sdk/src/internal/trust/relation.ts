@@ -63,7 +63,7 @@ export const relationNow = Effect.fnUntraced(function*(
   token: Token,
   payments: Address | null
 ): Effect.fn.Return<(author: Address) => Effect.Effect<Reviews.Relation | null, ReadError>, ReadError> {
-  const wallet = token.holder === null ? null : yield* walletAddress(context, { nft: context.nft })
+  const wallet = token.holder === null ? null : walletAddress(context, { nft: context.nft })
 
   return Effect.fnUntraced(function*(author) {
     if (yield* holdsNow(context, token, author)) return "holder"

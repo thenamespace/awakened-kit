@@ -4,7 +4,6 @@ import { type Address, isAddressEqual } from "viem"
 
 import * as ChainError from "../../ChainError.ts"
 import type * as Verification from "../../Verification.ts"
-import type { ReadError } from "../errors/fromViem.ts"
 import type { NftContext } from "../nft/reader.ts"
 import { readAllowed } from "../nftWallet/access.ts"
 import { isWalletCreated, readAccountToken } from "../nftWallet/address.ts"
@@ -20,23 +19,22 @@ const manyHolders = skipped("The token can have many holders, so it has no walle
  */
 export const walletCheck = (
   context: NftContext,
-  wallet: Effect.Effect<Address | null, ReadError>
+  wallet: Address | null
 ): Effect.Effect<Verification.Check> =>
   check(
     "wallet.address",
     Effect.gen(function*() {
-      const address = yield* wallet
-      if (address === null) return manyHolders
+      if (wallet === null) return manyHolders
 
-      const token = yield* readAccountToken(context, address)
+      const token = yield* readAccountToken(context, wallet)
       if (token === undefined) return skipped("The NFT's wallet is not created yet.")
 
       const { nft } = context
 
       return token.chainId === nft.chainId && token.tokenId === nft.tokenId &&
           isAddressEqual(token.address, nft.address)
-        ? passed(`${address} is the NFT's wallet.`)
-        : failed(`${address} is the wallet of another NFT.`)
+        ? passed(`${wallet} is the NFT's wallet.`)
+        : failed(`${wallet} is the wallet of another NFT.`)
     })
   )
 
@@ -51,16 +49,15 @@ const maxLogDuration = "2 seconds"
  */
 export const accessCheck = (
   context: NftContext,
-  wallet: Effect.Effect<Address | null, ReadError>
+  wallet: Address | null
 ): Effect.Effect<Verification.Check> =>
   check(
     "wallet.access",
     Effect.gen(function*() {
-      const address = yield* wallet
-      if (address === null) return manyHolders
-      if (!(yield* isWalletCreated(context, address))) return skipped("The NFT's wallet is not created yet.")
+      if (wallet === null) return manyHolders
+      if (!(yield* isWalletCreated(context, wallet))) return skipped("The NFT's wallet is not created yet.")
 
-      const { addresses, isComplete } = yield* readAllowed(context, address, BigInt(0), maxLogRequests).pipe(
+      const { addresses, isComplete } = yield* readAllowed(context, wallet, BigInt(0), maxLogRequests).pipe(
         Effect.timeoutOrElse({
           duration: maxLogDuration,
           orElse: () => Effect.succeed({ addresses: [], isComplete: false })
@@ -74,7 +71,7 @@ export const accessCheck = (
       return yield* new ChainError.ChainError({
         reason: new ChainError.LogRangeTooLarge({ detail: "it does not serve the whole history of the wallet" }),
         ...context.reader.context,
-        contract: address
+        contract: wallet
       })
     })
   )
@@ -84,17 +81,15 @@ export const paymentsCheck = (
   context: NftContext,
   agentId: bigint,
   holder: Address | null,
-  wallet: Effect.Effect<Address | null, ReadError>
+  wallet: Address | null
 ): Effect.Effect<Verification.Check> =>
   check(
     "payments.address",
     Effect.gen(function*() {
-      const [address, own] = yield* Effect.all([readPaymentAddress(context, agentId), wallet], {
-        concurrency: "unbounded"
-      })
+      const address = yield* readPaymentAddress(context, agentId)
       if (address === null) return skipped("The agent has no payment address.")
-      if (holder === null || own === null) return manyHolders
-      if (isAddressEqual(address, own)) return passed("The agent is paid into the NFT's wallet.")
+      if (holder === null || wallet === null) return manyHolders
+      if (isAddressEqual(address, wallet)) return passed("The agent is paid into the NFT's wallet.")
 
       return isAddressEqual(address, holder)
         ? passed("The agent is paid at its holder's address.")

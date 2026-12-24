@@ -98,8 +98,11 @@ const confirm = (
 // IDs between its newest and the next.
 const fromIndexer = Effect.fnUntraced(function*(context: NftContext) {
   const { nft, reader } = context
-  const indexed = yield* callIndexer(reader.awakened, "getAgents", { nft }, nft.chainId, reader.context)
-  const next = yield* nextAgentId(context)
+  // At once: an agent neither answer has was registered after this started.
+  const [indexed, next] = yield* Effect.all([
+    callIndexer(reader.awakened, "getAgents", { nft }, nft.chainId, reader.context),
+    nextAgentId(context)
+  ], { concurrency: "unbounded" })
   const first = indexed.newestAgentId === null ? BigInt(0) : indexed.newestAgentId + BigInt(1)
   const unread = next > first ? Number(next - first) : 0
   if (unread > maxUnread) {

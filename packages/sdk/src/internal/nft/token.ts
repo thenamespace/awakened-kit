@@ -44,13 +44,14 @@ export const delegateRights = keccak256(stringToBytes("adapter8004.manage"))
 export const standardOf = Effect.fnUntraced(function*(
   { nft: { address }, reader }: NftContext
 ): Effect.fn.Return<Nft.Standard | undefined, ReadError> {
-  // One request each, not one for all: an old contract burns all the gas of a call it does not know.
-  for (const [standard, interfaceId] of interfaceIds) {
-    const parameters = { address, abi: nftAbi, functionName: "supportsInterface", args: [interfaceId] } as const
-    if ((yield* probeContract(reader, parameters)) === true) return standard
-  }
+  const answers = yield* Effect.forEach(
+    interfaceIds,
+    ([, interfaceId]) =>
+      probeContract(reader, { address, abi: nftAbi, functionName: "supportsInterface", args: [interfaceId] }),
+    { concurrency: "unbounded" }
+  )
 
-  return undefined
+  return interfaceIds[answers.indexOf(true)]?.[0]
 })
 
 /**
@@ -69,10 +70,12 @@ export const readToken = Effect.fnUntraced(function*(
   given?: Nft.Standard
 ): Effect.fn.Return<Token, AgentError.AgentError | ReadError> {
   const { nft: { address, tokenId }, reader } = context
-  const standard = given ?? (yield* standardOf(context))
+  const [standard, holder] = yield* Effect.all([
+    given === undefined ? standardOf(context) : Effect.succeed(given),
+    probeContract(reader, { address, abi: nftAbi, functionName: "ownerOf", args: [tokenId] })
+  ], { concurrency: "unbounded" })
   if (standard === "erc1155" || standard === "erc6909") return { standard, holder: null }
 
-  const holder = yield* probeContract(reader, { address, abi: nftAbi, functionName: "ownerOf", args: [tokenId] })
   if (holder !== undefined && holder !== zeroAddress) return { standard: "erc721", holder }
 
   return yield* failUnlessWrongChain(

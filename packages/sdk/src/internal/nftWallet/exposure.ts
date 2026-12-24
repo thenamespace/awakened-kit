@@ -137,5 +137,5 @@ export const getExposure = Effect.fn("NftWallet.getExposure")(function*(
   const context = yield* contextOf(awakened, options, "NftWallet.getExposure")
   yield* requireBlock(fromBlock, context.reader.context)
 
-  return yield* readExposure(context, yield* walletAddress(context, options), fromBlock)
+  return yield* readExposure(context, walletAddress(context, options), fromBlock)
 })

@@ -62,7 +62,7 @@ const readIsHolder = Effect.fnUntraced(function*(context: ChainContext, agentId:
   if (holder === null) return null
 
   return isAddressEqual(agentWallet, holder)
-    || isAddressEqual(agentWallet, yield* walletAddress(nftContext, { nft: binding.nft }))
+    || isAddressEqual(agentWallet, walletAddress(nftContext, { nft: binding.nft }))
 })
 
 const evm = /^eip155:\d+$/u

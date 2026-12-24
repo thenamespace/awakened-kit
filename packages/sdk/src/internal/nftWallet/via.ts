@@ -73,7 +73,7 @@ export const throughWallet = (id: string, options: NftWallet.Selection) =>
       const context = yield* contextOf(awakened, options, id)
       yield* requireChain(context, chainId)
 
-      return yield* walletAddress(context, options)
+      return walletAddress(context, options)
     }),
     prepare: Effect.fnUntraced(function*(plan, { account }, awakened: Awakened.Awakened) {
       const context = yield* nftContext(awakened, options.nft, { operation: plan.operation, account })

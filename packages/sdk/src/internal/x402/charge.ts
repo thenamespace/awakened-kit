@@ -117,7 +117,7 @@ export const delegatePayee = Effect.fn("X402.delegatePayee")(function*(
   const { address: agentWallet, agentId } = yield* requirePaymentAddress(context, options.agentId)
   const { standard } = yield* readToken(context)
   const isNftWallet = standard === "erc721"
-    && isAddressEqual(agentWallet, yield* walletAddress(context, { nft }))
+    && isAddressEqual(agentWallet, walletAddress(context, { nft }))
   const payer = isNftWallet
     ? yield* nftWalletPayer(awakened, context, account)
     : yield* accountPayer(reader, account)

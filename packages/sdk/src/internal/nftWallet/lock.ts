@@ -99,7 +99,7 @@ export const getLock = Effect.fn("NftWallet.getLock")(function*(
   options: NftWallet.Selection
 ): Effect.fn.Return<Date | null, NftWallet.ErrorType> {
   const context = yield* contextOf(awakened, options, "NftWallet.getLock")
-  const until = yield* readLock(context, yield* walletAddress(context, options))
+  const until = yield* readLock(context, walletAddress(context, options))
 
   return until ?? null
 })

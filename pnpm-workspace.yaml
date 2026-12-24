@@ -8,13 +8,13 @@ packages:
 # Versions referenced by more than one package.json. A dependency only one package uses is pinned
 # in that package.json instead.
 catalog:
-  "@types/node": "26.6.11"
+  "@types/node": "26.6.12"
   devnet: "0.0.6"
   effect: "4.2.1"
   msw: "3.0.13"
-  typescript: "7.0.2"
-  viem: "2.58.14"
-  vite: "8.4.2"
+  typescript: "7.1.2"
+  viem: "2.58.15"
+  vite: "8.4.5"
   wagmi: "3.7.12"
 
 engineStrict: true

@@ -6,12 +6,12 @@
   "dependencies": {
     "@effect/platform-node": "4.2.1",
     "effect": "catalog:",
-    "glob": "15.0.3",
+    "glob": "15.0.10",
     "madge": "8.0.0",
-    "rolldown": "1.5.1"
+    "rolldown": "1.6.0"
   },
   "devDependencies": {
-    "@oxlint/plugins": "1.97.0",
+    "@oxlint/plugins": "1.99.0",
     "@types/madge": "5.0.3",
     "typescript": "catalog:"
   }

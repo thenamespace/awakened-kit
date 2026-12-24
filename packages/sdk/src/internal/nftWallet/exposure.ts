@@ -9,7 +9,8 @@ import {
   type Log,
   pad,
   slice,
-  toEventSelector
+  toEventSelector,
+  zeroAddress
 } from "viem"
 
 import type * as Awakened from "../../Awakened.ts"
@@ -23,6 +24,7 @@ import { contextOf, isWalletCreated, walletAddress } from "./address.ts"
 import { readHistory, requireBlock } from "./history.ts"
 
 const approval = toEventSelector("Approval(address,address,uint256)")
+const nobody = pad(zeroAddress)
 const approvalForAll = toEventSelector("ApprovalForAll(address,address,bool)")
 
 // What an event says was allowed once. Only the contract knows what is left of it.
@@ -103,7 +105,11 @@ export const readExposure = Effect.fnUntraced(function*(
     fromBlock
   )
   // One event for each contract and address, and for each NFT: its topics say all of that.
-  const latest = [...new Map(Arr.map(logs, (log) => [`${log.address}${Arr.join(log.topics, "")}`, log])).values()]
+  const latest = Arr.filter(
+    [...new Map(Arr.map(logs, (log) => [`${log.address}${Arr.join(log.topics, "")}`, log])).values()],
+    // Taking the approval of one NFT back is an approval for nobody.
+    ({ topics }) => topics[2] !== nobody
+  )
   const [allowances, nfts, operators] = yield* Effect.all([
     readAll(
       Arr.filter(latest, ({ topics }) => topics[0] === approval && topics.length === 3),

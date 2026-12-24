@@ -2,14 +2,14 @@ import { Awakened, NftWallet, Write } from "@awakened-fun/sdk/effect"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"
-import { type Address, encodeFunctionData, parseAbi } from "viem"
+import { type Address, encodeFunctionData, parseAbi, zeroAddress } from "viem"
 
 import { moreTokenIds, nft as ape } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
 import { holdNft, nodeBehind, other, spender, withWallet } from "./clients.test-utils.ts"
 
 const nft = { chainId: 1, ...ape } as const
-const [second, third, fourth] = moreTokenIds
+const [second, third, fourth, fifth] = moreTokenIds
 const abi = parseAbi([
   "function approve(address to, uint256 value)",
   "function setApprovalForAll(address operator, bool approved)"
@@ -42,6 +42,7 @@ DevnetTest.layer(Local, { isolate: true })("NftWallet.getExposure", (it) => {
       yield* holdNft(address, { ...ape, tokenId: second })
       yield* holdNft(address, { ...ape, tokenId: third })
       yield* holdNft(address, { ...ape, tokenId: fourth })
+      yield* holdNft(address, { ...ape, tokenId: fifth })
 
       yield* allow(
         approve(token, spender, 1n),
@@ -50,10 +51,15 @@ DevnetTest.layer(Local, { isolate: true })("NftWallet.getExposure", (it) => {
         approve(ape.address, spender, second),
         approve(ape.address, spender, third),
         approve(ape.address, spender, fourth),
+        approve(ape.address, spender, fifth),
         operator(spender, true),
         operator(other.address, true)
       )
-      yield* allow(approve(token, other.address, 0n), operator(other.address, false))
+      yield* allow(
+        approve(token, other.address, 0n),
+        approve(ape.address, zeroAddress, fifth),
+        operator(other.address, false)
+      )
       // One ape is approved for somebody else now, and another one leaves the wallet.
       yield* allow(approve(ape.address, other.address, third))
       yield* holdNft(spender, { ...ape, tokenId: fourth })

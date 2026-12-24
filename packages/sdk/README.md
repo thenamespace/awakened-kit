@@ -467,7 +467,7 @@ const until = await NftWallet.getLock(awakened, { nft })
 
 An address with full access (below) can sign for a locked wallet as well, so take that back before you lock it.
 
-Show a buyer who may take what:
+To buy an agent, [`expect`](#buy) protects better than a lock does. Show a buyer who may take what:
 
 ```ts
 const { allowances, isComplete, nfts, operators } = await NftWallet.getExposure(awakened, { nft })
@@ -525,6 +525,87 @@ ends it in the wallet.
 
 Few wallets can do this. MetaMask can since 13.23. The standards, ERC-7715 and ERC-7710, are drafts, so `Budget` has an
 import of its own.
+
+## Sell and buy an agent
+
+Whoever gets the NFT gets its agents and its wallet, with all that is in it. Some of the seller's settings stay, so show a
+buyer what they get before they pay:
+
+```ts
+import { getReport } from "@awakened-fun/sdk/Sale"
+
+const { comesWith, staysWithSeller, warnings } = await getReport(awakened, { nft, tokens: [usdc] })
+```
+
+| After a sale on any market                | What happens to it                                                              |
+| ----------------------------------------- | ------------------------------------------------------------------------------- |
+| Control of the agent and the NFT's wallet | Moves at once                                                                   |
+| Accounts and delegates the seller let in  | Lose their access                                                               |
+| The payment address                       | **Stays the seller's**, unless it is the NFT's own wallet                       |
+| Allowances from the NFT's wallet          | **Stay open**: others can still take from it                                    |
+| The agent's file and name                 | Stay. Whoever runs that server or issued that name decides what becomes of them |
+
+### Sell
+
+```ts
+import { Write } from "@awakened-fun/sdk"
+import * as OpenSea from "@awakened-fun/sdk/OpenSea"
+import { cancel, list } from "@awakened-fun/sdk/Sale"
+import { parseEther } from "viem"
+
+const orders = OpenSea.make({ apiKey })
+
+const { value: listing } = await Write.send(awakened, list({ nft, orders, price: parseEther("6"), days: 7 }))
+await Write.send(awakened, cancel({ listing }))
+```
+
+- **What is in the NFT's wallet is sold too.** Take out what you want to keep first.
+- A listing is a signature. Only the first one in a collection needs a transaction too, for the market's approval.
+- `cancel` costs gas. Taking a listing off a website is not enough, because whoever kept the order can still buy with it.
+- A new price does not end the old listing. The plan has the warning `CHEAPER_LISTING_ACTIVE` when the old one is lower.
+- `lock: true` locks the NFT's wallet for as long as the listing. Nobody can undo that, and the buyer waits for its end too.
+
+### Buy
+
+```ts
+import { Payments, Write } from "@awakened-fun/sdk"
+import { buy, getListing } from "@awakened-fun/sdk/Sale"
+
+const listing = await getListing(awakened, { nft, orders })
+if (listing !== null) {
+  await Write.send(awakened, buy({ listing, orders, expect: comesWith }))
+  await Write.send(awakened, Payments.set({ nft }))
+}
+```
+
+- The price, the currency and the seller come from the order the seller signed, not from the market's words.
+- `buy` also stops the payments to the seller and closes the allowances. After it the agent is paid nowhere, so set a payment
+  address of your own.
+- **Without `expect`, the seller can empty the NFT's wallet just before you buy it.** With it, the purchase is undone when
+  something is missing, and fails with `SaleError` (`ContentGone`).
+- `expect` needs a wallet with atomic batches, or an agent that buys with its own wallet (`NftWallet.via`). It does not work
+  while the NFT's wallet is locked. It protects better than a lock does.
+- Somebody who bought without the SDK sends `reset({ nft })`, which removes the same settings.
+
+### Markets
+
+`OpenSea.make` serves Ethereum, Base and Robinhood Chain, and has no testnets. **Keep its API key on a server.** In a web page,
+pass the `url` of a proxy that adds the key. Your app needs a key of its own, under OpenSea's terms.
+
+For an order book of your own, write the four functions of `Orders`. It keeps orders and signatures, and never holds an NFT or
+money:
+
+```ts
+import type { Orders } from "@awakened-fun/sdk/Sale"
+import { zeroHash } from "viem"
+
+const orders: Orders = {
+  getTerms: async () => ({ fees: [], conduitKey: zeroHash }),
+  publish: async ({ listing, signature }) => db.save(listing, signature),
+  find: async (nft) => db.cheapestOrder(nft),
+  getSignature: async ({ listing }) => ({ signature: await db.signatureOf(listing.hash) })
+}
+```
 
 ## Pay for web requests
 
@@ -769,58 +850,64 @@ Every call is a span named after its function, such as `Identity.get`, with the 
 
 The SDK names what you do, and the standards name how. To find the function for a contract call you know:
 
-| Function                                                       | Standard                     | Contract function                                                                                      |
-| -------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `Identity.register`                                            | ERC-8217, ERC-8004           | `register` on the adapter                                                                              |
-| `Identity.setFileUrl`                                          | ERC-8217, ERC-8004           | `setAgentURI` on the adapter                                                                           |
-| `Identity.get`                                                 | ERC-8217, ERC-8004           | `bindingOf` and `tokenURI` on the adapter                                                              |
-| `Agent.find`                                                   | ERC-8217, ERC-721            | `bindingOf` and `tokenURI` on the adapter, `ownerOf` on the NFT                                        |
-| `Agent.verify`                                                 | ERC-8217, ERC-6551, ENSIP-25 | `bindingOf`, `tokenURI` and `getAgentWallet` on the adapter, `token` on the account                    |
-| `Event.get`, `watch`                                           | ERC-8217, ERC-8004, ERC-721  | the events of the adapter, and `Transfer` on the NFT                                                   |
-| `AgentFile.get`                                                | ERC-8004                     | `tokenURI` on the adapter                                                                              |
-| `Payments.set`, `clear`, `get`                                 | ERC-8004                     | `setAgentWallet`, `unsetAgentWallet`, `getAgentWallet` on the adapter                                  |
-| `Metadata.set`, `get`                                          | ERC-8004                     | `setMetadataBatch`, `getMetadata` on the adapter                                                       |
-| `Reviews.star`, `unstar`, `rate`, `comment`, `rateTransaction` | None, the adapter's own      | `attest` on the adapter                                                                                |
-| `Reviews.revoke`                                               | None, the adapter's own      | `revoke` on the adapter                                                                                |
-| `Reviews.list`, `getSummary`                                   | None, the adapter's own      | the `Attested` and `AttestationRevoked` events of the adapter, and `ownerOf` or `balanceOf` on the NFT |
-| `Reputation.give`, `revoke`, `respond`                         | ERC-8004                     | `giveFeedback`, `revokeFeedback`, `appendResponse` on the reputation registry                          |
-| `Reputation.list`, `getSummary`                                | ERC-8004                     | `getClients`, `readAllFeedback` on the reputation registry, and `ownerOf` or `balanceOf` on the NFT    |
-| `Validation.list`, `get`, `getSummary`                         | ERC-8004                     | `getAgentValidations`, `getValidationStatus`, `getSummary` on a validation registry                    |
-| `Validation.respond`                                           | ERC-8004                     | `validationResponse` on a validation registry                                                          |
-| `Risk.getScore`                                                | ERC-8126                     | `getLatestRiskScore` on the provider's contract                                                        |
-| `NftWallet.create`, `getAddress`                               | ERC-6551                     | `createAccount`, `account` on the registry                                                             |
-| `NftWallet.isCreated`                                          | ERC-6551                     | `token` on the account                                                                                 |
-| `NftWallet.send`, `via`                                        | ERC-6551                     | `execute` on the account, `executeBatch` for several calls                                             |
-| `NftWallet.sponsoredVia`                                       | ERC-4337, ERC-7677           | `handleOps` on the EntryPoint, version 0.6, then as `via`                                              |
-| `NftWallet.transferToken`                                      | ERC-6551, ERC-20             | `transfer` on the token, through `execute`                                                             |
-| `NftWallet.transferNft`                                        | ERC-6551, ERC-721, ERC-1155  | `safeTransferFrom` on the NFT, through `execute`                                                       |
-| `NftWallet.signMessage`, `signTypedData`, `isValidSignature`   | ERC-1271, ERC-6492           | `isValidSignature` on the account                                                                      |
-| `NftWallet.lock`, `getLock`                                    | None, Tokenbound's own       | `lock`, `lockedUntil` on the account                                                                   |
-| `NftWallet.getExposure`                                        | ERC-20, ERC-721, ERC-1155    | the `Approval` and `ApprovalForAll` events, `allowance`, `getApproved`, `isApprovedForAll`             |
-| `Delegate.allow`, `remove`                                     | delegate.xyz v2              | `delegateERC721` on the registry                                                                       |
-| `Delegate.isAllowed`                                           | delegate.xyz v2              | `checkDelegateForERC721` on the registry                                                               |
-| `Name.set`                                                     | ENS, ENSIP-25                | `setText` and `setAddr` on the resolver, in a `multicall`                                              |
-| `Name.get`                                                     | ENSIP-25                     | the `agent-registration` text record                                                                   |
-| `NftWalletAccess.allow`, `remove`, `isAllowed`, `getAll`       | None, Tokenbound's own       | `setPermissions`, `permissions` on the account, and its `PermissionUpdated` events                     |
-| `Budget.isSupported`, `request`                                | ERC-7715                     | none: the wallet's `wallet_requestExecutionPermissions`                                                |
-| `Budget.spend`                                                 | ERC-7710, ERC-20             | `redeemDelegations` on the wallet's delegation manager, with a `transfer`                              |
-| `Endpoints.get`                                                | ERC-8004, ENSIP-26           | `tokenURI` on the adapter, and the `agent-endpoint[…]` and `agent-context` text records                |
-| `Endpoints.check`                                              | ERC-8004                     | none: the domain's `/.well-known/agent-registration.json`                                              |
-| `X402.fetch`, `pay`                                            | x402, ERC-3009               | none: a signed `TransferWithAuthorization`, and `DOMAIN_SEPARATOR` and `balanceOf` on the token        |
-| `X402.verifyPayee`                                             | ERC-8478, ERC-8004           | `ownerOf`, `getAgentWallet` and `tokenURI` on the registry, and its `MetadataSet` events               |
-| `X402.requirePayment`                                          | x402, ERC-8004               | `name`, `version` and `DOMAIN_SEPARATOR` on the token, `getAgentWallet` on the adapter                 |
-| `X402.delegatePayee`                                           | ERC-8478                     | none: a signed `PayeeDelegation`, and the `MetadataSet` events of the registry                         |
-| `X402.wasUsed`                                                 | ERC-3009                     | `authorizationState` on the token                                                                      |
-| `Tools.publish`, `update`, `remove`                            | ERC-8257                     | `registerTool`, `updateToolMetadata`, `deregisterTool` on the tool registry                            |
-| `Tools.setAccess`                                              | ERC-8257                     | `setAccessPredicate` on the tool registry, and `setCollections` on OpenSea's `ERC721OwnerPredicate`    |
-| `Tools.get`, `canUse`                                          | ERC-8257                     | `getToolConfig`, `tryHasAccess` on the tool registry                                                   |
-| `Jobs.create`, `setProvider`, `setPrice`                       | ERC-8183                     | `createJob`, `setProvider`, `setBudget` on the job contract you name                                   |
-| `Jobs.fund`                                                    | ERC-8183                     | `approve` on the token, then `fund`                                                                    |
-| `Jobs.submit`, `complete`, `reject`, `refund`                  | ERC-8183                     | `submit`, `complete`, `reject`, `claimRefund`                                                          |
-| `Jobs.get`                                                     | ERC-8183                     | `getJob`                                                                                               |
-| `Skills.list`                                                  | ERC-8338                     | `ownerOf` and `skillOf` on the skill contracts, and their `Transfer` events                            |
-| `Skills.get`                                                   | ERC-8338                     | `skillOf`, `skillURI`, `updateAuthorityOf`, `isSkillFrozen`, `skillDocument`                           |
-| `Claim.make`                                                   | None, the adapter's own      | `counterfactualRegister` on the adapter                                                                |
+| Function                                                       | Standard                     | Contract function                                                                                                                    |
+| -------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `Identity.register`                                            | ERC-8217, ERC-8004           | `register` on the adapter                                                                                                            |
+| `Identity.setFileUrl`                                          | ERC-8217, ERC-8004           | `setAgentURI` on the adapter                                                                                                         |
+| `Identity.get`                                                 | ERC-8217, ERC-8004           | `bindingOf` and `tokenURI` on the adapter                                                                                            |
+| `Agent.find`                                                   | ERC-8217, ERC-721            | `bindingOf` and `tokenURI` on the adapter, `ownerOf` on the NFT                                                                      |
+| `Agent.verify`                                                 | ERC-8217, ERC-6551, ENSIP-25 | `bindingOf`, `tokenURI` and `getAgentWallet` on the adapter, `token` on the account                                                  |
+| `Event.get`, `watch`                                           | ERC-8217, ERC-8004, ERC-721  | the events of the adapter, and `Transfer` on the NFT                                                                                 |
+| `AgentFile.get`                                                | ERC-8004                     | `tokenURI` on the adapter                                                                                                            |
+| `Payments.set`, `clear`, `get`                                 | ERC-8004                     | `setAgentWallet`, `unsetAgentWallet`, `getAgentWallet` on the adapter                                                                |
+| `Metadata.set`, `get`                                          | ERC-8004                     | `setMetadataBatch`, `getMetadata` on the adapter                                                                                     |
+| `Reviews.star`, `unstar`, `rate`, `comment`, `rateTransaction` | None, the adapter's own      | `attest` on the adapter                                                                                                              |
+| `Reviews.revoke`                                               | None, the adapter's own      | `revoke` on the adapter                                                                                                              |
+| `Reviews.list`, `getSummary`                                   | None, the adapter's own      | the `Attested` and `AttestationRevoked` events of the adapter, and `ownerOf` or `balanceOf` on the NFT                               |
+| `Reputation.give`, `revoke`, `respond`                         | ERC-8004                     | `giveFeedback`, `revokeFeedback`, `appendResponse` on the reputation registry                                                        |
+| `Reputation.list`, `getSummary`                                | ERC-8004                     | `getClients`, `readAllFeedback` on the reputation registry, and `ownerOf` or `balanceOf` on the NFT                                  |
+| `Validation.list`, `get`, `getSummary`                         | ERC-8004                     | `getAgentValidations`, `getValidationStatus`, `getSummary` on a validation registry                                                  |
+| `Validation.respond`                                           | ERC-8004                     | `validationResponse` on a validation registry                                                                                        |
+| `Risk.getScore`                                                | ERC-8126                     | `getLatestRiskScore` on the provider's contract                                                                                      |
+| `NftWallet.create`, `getAddress`                               | ERC-6551                     | `createAccount`, `account` on the registry                                                                                           |
+| `NftWallet.isCreated`                                          | ERC-6551                     | `token` on the account                                                                                                               |
+| `NftWallet.send`, `via`                                        | ERC-6551                     | `execute` on the account, `executeBatch` for several calls                                                                           |
+| `NftWallet.sponsoredVia`                                       | ERC-4337, ERC-7677           | `handleOps` on the EntryPoint, version 0.6, then as `via`                                                                            |
+| `NftWallet.transferToken`                                      | ERC-6551, ERC-20             | `transfer` on the token, through `execute`                                                                                           |
+| `NftWallet.transferNft`                                        | ERC-6551, ERC-721, ERC-1155  | `safeTransferFrom` on the NFT, through `execute`                                                                                     |
+| `NftWallet.signMessage`, `signTypedData`, `isValidSignature`   | ERC-1271, ERC-6492           | `isValidSignature` on the account                                                                                                    |
+| `NftWallet.lock`, `getLock`                                    | None, Tokenbound's own       | `lock`, `lockedUntil` on the account                                                                                                 |
+| `NftWallet.getExposure`                                        | ERC-20, ERC-721, ERC-1155    | the `Approval` and `ApprovalForAll` events, `allowance`, `getApproved`, `isApprovedForAll`                                           |
+| `Delegate.allow`, `remove`                                     | delegate.xyz v2              | `delegateERC721` on the registry                                                                                                     |
+| `Delegate.isAllowed`                                           | delegate.xyz v2              | `checkDelegateForERC721` on the registry                                                                                             |
+| `Name.set`                                                     | ENS, ENSIP-25                | `setText` and `setAddr` on the resolver, in a `multicall`                                                                            |
+| `Name.get`                                                     | ENSIP-25                     | the `agent-registration` text record                                                                                                 |
+| `NftWalletAccess.allow`, `remove`, `isAllowed`, `getAll`       | None, Tokenbound's own       | `setPermissions`, `permissions` on the account, and its `PermissionUpdated` events                                                   |
+| `Budget.isSupported`, `request`                                | ERC-7715                     | none: the wallet's `wallet_requestExecutionPermissions`                                                                              |
+| `Budget.spend`                                                 | ERC-7710, ERC-20             | `redeemDelegations` on the wallet's delegation manager, with a `transfer`                                                            |
+| `Endpoints.get`                                                | ERC-8004, ENSIP-26           | `tokenURI` on the adapter, and the `agent-endpoint[…]` and `agent-context` text records                                              |
+| `Endpoints.check`                                              | ERC-8004                     | none: the domain's `/.well-known/agent-registration.json`                                                                            |
+| `X402.fetch`, `pay`                                            | x402, ERC-3009               | none: a signed `TransferWithAuthorization`, and `DOMAIN_SEPARATOR` and `balanceOf` on the token                                      |
+| `X402.verifyPayee`                                             | ERC-8478, ERC-8004           | `ownerOf`, `getAgentWallet` and `tokenURI` on the registry, and its `MetadataSet` events                                             |
+| `X402.requirePayment`                                          | x402, ERC-8004               | `name`, `version` and `DOMAIN_SEPARATOR` on the token, `getAgentWallet` on the adapter                                               |
+| `X402.delegatePayee`                                           | ERC-8478                     | none: a signed `PayeeDelegation`, and the `MetadataSet` events of the registry                                                       |
+| `X402.wasUsed`                                                 | ERC-3009                     | `authorizationState` on the token                                                                                                    |
+| `Tools.publish`, `update`, `remove`                            | ERC-8257                     | `registerTool`, `updateToolMetadata`, `deregisterTool` on the tool registry                                                          |
+| `Tools.setAccess`                                              | ERC-8257                     | `setAccessPredicate` on the tool registry, and `setCollections` on OpenSea's `ERC721OwnerPredicate`                                  |
+| `Tools.get`, `canUse`                                          | ERC-8257                     | `getToolConfig`, `tryHasAccess` on the tool registry                                                                                 |
+| `Jobs.create`, `setProvider`, `setPrice`                       | ERC-8183                     | `createJob`, `setProvider`, `setBudget` on the job contract you name                                                                 |
+| `Jobs.fund`                                                    | ERC-8183                     | `approve` on the token, then `fund`                                                                                                  |
+| `Jobs.submit`, `complete`, `reject`, `refund`                  | ERC-8183                     | `submit`, `complete`, `reject`, `claimRefund`                                                                                        |
+| `Jobs.get`                                                     | ERC-8183                     | `getJob`                                                                                                                             |
+| `Skills.list`                                                  | ERC-8338                     | `ownerOf` and `skillOf` on the skill contracts, and their `Transfer` events                                                          |
+| `Skills.get`                                                   | ERC-8338                     | `skillOf`, `skillURI`, `updateAuthorityOf`, `isSkillFrozen`, `skillDocument`                                                         |
+| `Sale.getReport`                                               | ERC-8217, ERC-6551           | `getAgentWallet` on the adapter, `lockedUntil` on the account, and what `NftWallet.getExposure` reads                                |
+| `Sale.list`                                                    | EIP-712                      | none: a signed order for Seaport 1.6, after `setApprovalForAll` on the NFT and `lock` on the account                                 |
+| `Sale.getListing`                                              | None, Seaport's own          | `getOrderStatus`, `getCounter` on Seaport                                                                                            |
+| `Sale.cancel`                                                  | None, Seaport's own          | `cancel` on Seaport                                                                                                                  |
+| `Sale.buy`                                                     | ERC-20, ERC-8217, ERC-6551   | `approve` on the token, `fulfillAdvancedOrder` on Seaport, then as `Sale.reset`. `expect` adds transfers to itself through `execute` |
+| `Sale.reset`                                                   | ERC-8217, ERC-6551           | `unsetAgentWallet`, `setAgentURI` on the adapter, and `approve`, `setApprovalForAll` through `execute`                               |
+| `Claim.make`                                                   | None, the adapter's own      | `counterfactualRegister` on the adapter                                                                                              |
 
 ## License
 

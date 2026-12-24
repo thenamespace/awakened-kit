@@ -26,8 +26,9 @@ Initial release.
 - `@awakened-fun/sdk/Jobs` hires an agent, or lets one work, for money that waits in escrow (ERC-8183).
 - `@awakened-fun/sdk/Skills` finds the skills an agent has and reads one, once its hash is proven (ERC-8338).
 - `@awakened-fun/sdk/Sale` says what a buyer of the NFT gets and what stays with the seller, with a warning for each risk. `reset`
-  removes what the last holder left. `list`, `getListing` and `cancel` sell it for a fixed price through Seaport 1.6, on an
-  order book you choose.
+  removes what the last holder left. `list`, `getListing` and `cancel` sell it for a fixed price through Seaport 1.6, and `buy`
+  buys it without the seller's settings. With `expect`, a purchase is undone when the NFT's wallet holds less than was shown.
+- `@awakened-fun/sdk/OpenSea` sells and finds NFTs on OpenSea. An order book of your own works as well (`Sale.Orders`).
 - `Agent.find` and `Agent.findAll` search agents by holder, collection, words or ID. `AdapterScan` is the ready indexer,
   and `Indexer` makes one of your own.
 - `Event.get` and `Event.watch` report what happens to agents: a registration, a new file, payment address, value or

@@ -423,6 +423,25 @@ DevnetTest.layer(Local, { isolate: true })("Sale.buy with expect", (it) => {
       assert.deepStrictEqual(before, [])
     }))
 
+  it.effect("lets an agent buy with its own wallet, whatever wallet its holder has", () =>
+    Effect.gen(function*() {
+      const { account, ethereum, layer, list, orders, wallet } = yield* withContents()
+      const listing = yield* list()
+      const agentNft = { chainId: 1, address: ape.address, tokenId: moreTokenIds[1] } as const
+      yield* holdNft(account.address, agentNft)
+
+      yield* Effect.gen(function*() {
+        yield* Write.send(NftWallet.create({ nft: agentNft }))
+        const address = yield* NftWallet.getAddress({ nft: agentNft })
+        yield* ethereum.setBalance({ address, value: price })
+        const before = sent(wallet.requests).length
+        yield* Write.send(Sale.buy({ listing, orders, expect: contents }), { via: NftWallet.via({ nft: agentNft }) })
+
+        assert.deepInclude(yield* agent, { holder: address, paymentAddress: null })
+        assert.strictEqual(sent(wallet.requests).length - before, 1)
+      }).pipe(Effect.provide(layer))
+    }))
+
   it.effect("creates the NFT's wallet when somebody only sent money to its address", () =>
     Effect.gen(function*() {
       const { ethereum, layer, list, orders } = yield* withSale({ atomic: true })

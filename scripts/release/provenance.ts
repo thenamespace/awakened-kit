@@ -22,7 +22,7 @@ const Statement = Schema.Struct({
   predicate: Schema.Struct({
     buildDefinition: Schema.Struct({
       externalParameters: Schema.Struct({
-        workflow: Schema.Struct({ repository: Schema.String, path: Schema.String })
+        workflow: Schema.Struct({ repository: Schema.String, path: Schema.String, ref: Schema.String })
       })
     })
   })
@@ -33,6 +33,9 @@ export const slsaProvenance = "https://slsa.dev/provenance/v1"
 
 /** The workflow file npm's trusted publisher accepts. */
 export const releaseWorkflowPath = ".github/workflows/release.yml"
+
+/** The branch that releases. Another one could carry a release workflow that nobody reviewed. */
+export const releaseRef = "refs/heads/main"
 
 /**
  * Checks a package version's npm provenance: an SLSA attestation whose subject is this tarball
@@ -71,9 +74,12 @@ export const provenanceProblems = (
   }
 
   const { workflow } = statement.value.predicate.buildDefinition.externalParameters
-  if (workflow.repository !== repository || workflow.path !== releaseWorkflowPath) {
+  if (
+    workflow.repository !== repository || workflow.path !== releaseWorkflowPath
+    || workflow.ref !== releaseRef
+  ) {
     problems.push(
-      `${id}: built by ${workflow.repository} ${workflow.path}, not the release workflow`
+      `${id}: built by ${workflow.repository} ${workflow.path} at ${workflow.ref}, not the release workflow on main`
     )
   }
   return problems

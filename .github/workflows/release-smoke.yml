@@ -58,13 +58,13 @@ jobs:
 
       # The default branch the dispatch runs on, never a ref taken from run data: the smoke check
       # only compares npm with the packed archives, which the release's tooling already verified.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           ignore-scripts: "true"
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ inputs.pack-artifact-id }}
           run-id: ${{ inputs.release-run-id }}

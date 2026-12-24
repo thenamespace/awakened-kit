@@ -116,9 +116,11 @@ npm trusted publishing (OIDC, no npm token) can only be configured for a package
 1. Publish a placeholder once, by hand, under a separate tag so `latest` stays free:
    `npm publish --access public --tag bootstrap` from a folder containing only a `package.json`
    with the package's `name`, `"version": "0.0.0"`, `license` and `repository`.
-2. On npmjs.com, add a trusted publisher to the package: GitHub Actions, this repository, workflow
-   `release.yml`, no environment. Allow `npm publish`; leave `npm dist-tag` unchecked.
-3. In the repository settings, allow GitHub Actions to create pull requests (Actions → General).
+2. In the repository settings, make the environment `npm` (Environments): allow only the branch `main` to deploy, and
+   require a reviewer. It is what keeps another branch from publishing.
+3. On npmjs.com, add a trusted publisher to the package: GitHub Actions, this repository, workflow
+   `release.yml`, environment `npm`. Allow `npm publish`; leave `npm dist-tag` unchecked.
+4. In the repository settings, allow GitHub Actions to create pull requests (Actions → General).
 
 ## License
 

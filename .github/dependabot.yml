@@ -1,6 +1,6 @@
 version: 2
 updates:
-  # Workflows reference actions by major tag; this proposes new majors, grouped weekly.
+  # Workflows pin actions by commit, with the version in a comment. This moves both, grouped weekly.
   - package-ecosystem: github-actions
     directories: ["/", "/.github/actions/*"]
     schedule:

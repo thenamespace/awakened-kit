@@ -165,7 +165,7 @@ export const make = (options: AdapterScan.Options): Indexer.Indexer => {
       )
 
       return {
-        reviews: Arr.map(
+        items: Arr.map(
           items,
           ({ attestationId, attestationType, attester, data, order, revoked, transactionHash }) => ({
             id: attestationId,
@@ -202,7 +202,7 @@ export const make = (options: AdapterScan.Options): Indexer.Indexer => {
         decodePage
       )
       return {
-        agents: Arr.flatMap(items, ({ agentIds, boundAddress, card, chain, tokenId }) => {
+        items: Arr.flatMap(items, ({ agentIds, boundAddress, card, chain, tokenId }) => {
           const chainId = chainIds.get(chain)
           if (chainId === undefined || !Arr.isReadonlyArrayNonEmpty(agentIds) || !isAddress(boundAddress)) return []
 

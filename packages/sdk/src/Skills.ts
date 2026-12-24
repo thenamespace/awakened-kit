@@ -72,9 +72,9 @@ export interface Loaded extends Skill {
  * @category models
  * @since 0.1.0
  */
-export interface List {
+export interface Listed {
   /** In the order they arrived. */
-  readonly skills: ReadonlyArray<Skill>
+  readonly items: ReadonlyArray<Skill>
   /** Whether the whole history was read. When it is `false`, there can be older ones. */
   readonly isComplete: boolean
 }
@@ -141,8 +141,8 @@ export declare namespace list {
  * ```ts
  * import { get, list } from "@awakened-fun/sdk/Skills"
  *
- * const { skills } = await list(awakened, { nft, contracts: [skillContract] })
- * const documents = await Promise.allSettled(skills.map((skill) => get(awakened, { skill })))
+ * const { items } = await list(awakened, { nft, contracts: [skillContract] })
+ * const documents = await Promise.allSettled(items.map((skill) => get(awakened, { skill })))
  * ```
  *
  * @see get
@@ -150,7 +150,7 @@ export declare namespace list {
  * @category reading
  * @since 0.1.0
  */
-export const list = (awakened: Awakened.Awakened, options: list.Options): Promise<List> =>
+export const list = (awakened: Awakened.Awakened, options: list.Options): Promise<Listed> =>
   run(reads.list(awakened, options), options)
 
 /**

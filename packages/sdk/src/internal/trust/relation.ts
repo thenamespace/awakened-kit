@@ -69,7 +69,7 @@ export const relationNow = Effect.fnUntraced(function*(
     if (yield* holdsNow(context, token, author)) return "holder"
     if (wallet !== null && isAddressEqual(author, wallet)) return "wallet"
 
-    return payments !== null && isAddressEqual(author, payments) ? "payment_address" : null
+    return payments !== null && isAddressEqual(author, payments) ? "payment-address" : null
   })
 })
 
@@ -139,7 +139,7 @@ export const relate = Effect.fnUntraced(function*<S extends Statement>(
   return {
     statements: Arr.map(statements, (statement, index) => ({
       ...statement,
-      relation: now[index] ?? (held.get(statement) === true ? "past_holder" : null)
+      relation: now[index] ?? (held.get(statement) === true ? "past-holder" : null)
     })),
     isComplete: Arr.every(others, (statement) => held.get(statement) !== undefined)
   }
@@ -157,8 +157,8 @@ export const countLeftOut = (
 
   return {
     holder: count("holder"),
-    past_holder: count("past_holder"),
+    pastHolder: count("past-holder"),
     wallet: count("wallet"),
-    payment_address: count("payment_address")
+    paymentAddress: count("payment-address")
   }
 }

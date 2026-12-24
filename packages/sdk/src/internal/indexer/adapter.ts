@@ -41,7 +41,7 @@ const isIndexedAgent = (u: unknown): u is Indexer.IndexedAgent =>
   && (u.profile === null || isProfile(u.profile))
 
 const isIndexedPage = (u: unknown): u is Indexer.IndexedPage =>
-  Predicate.hasProperty(u, "agents") && Arr.isArray(u.agents) && Arr.every(u.agents, isIndexedAgent)
+  Predicate.hasProperty(u, "items") && Arr.isArray(u.items) && Arr.every(u.items, isIndexedAgent)
   && Predicate.hasProperty(u, "cursor") && isText(u.cursor)
 
 const isIndexedReview = (u: unknown): u is Indexer.IndexedReview =>
@@ -54,7 +54,7 @@ const isIndexedReview = (u: unknown): u is Indexer.IndexedReview =>
   && Predicate.isDate(u.date) && Predicate.hasProperty(u, "isRevoked") && Predicate.isBoolean(u.isRevoked)
 
 const isIndexedReviews = (u: unknown): u is Indexer.IndexedReviews =>
-  Predicate.hasProperty(u, "reviews") && Arr.isArray(u.reviews) && Arr.every(u.reviews, isIndexedReview)
+  Predicate.hasProperty(u, "items") && Arr.isArray(u.items) && Arr.every(u.items, isIndexedReview)
   && Predicate.hasProperty(u, "cursor") && isText(u.cursor)
 
 const checks: Readonly<Record<Indexer.Indexer.Method, (answer: unknown) => boolean>> = {

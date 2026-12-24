@@ -363,8 +363,8 @@ const unwatch = Event.watch(awakened, {
   nft,
   onEvents: (events) => {
     for (const event of events) {
-      if (event.type === "holder_changed") console.log("sold to", event.args.to)
-      if (event.type === "file_changed") console.log("new file", event.args.newURI)
+      if (event.type === "holder-changed") console.log("sold to", event.args.to)
+      if (event.type === "file-changed") console.log("new file", event.args.newURI)
     }
   },
   onError: (error) => console.error(error.message)
@@ -376,10 +376,10 @@ const awakenings = await Event.get(awakened, { chainId: 1, fromBlock: 26_690_000
 | `type`             | `event`, the contract's own name       | Emitted by  |
 | ------------------ | -------------------------------------- | ----------- |
 | `registered`       | `AgentBound`                           | The adapter |
-| `file_changed`     | `AgentURISet`                          | The adapter |
-| `payments_changed` | `AgentWalletSet` or `AgentWalletUnset` | The adapter |
-| `metadata_changed` | `MetadataSet`                          | The adapter |
-| `holder_changed`   | `Transfer`                             | The NFT     |
+| `file-changed`     | `AgentURISet`                          | The adapter |
+| `payments-changed` | `AgentWalletSet` or `AgentWalletUnset` | The adapter |
+| `metadata-changed` | `MetadataSet`                          | The adapter |
+| `holder-changed`   | `Transfer`                             | The NFT     |
 
 - An event counts once 2 blocks follow it. `confirmations` changes that.
 - A failed poll goes to `onError`, and the next one reads the same blocks again. To go on after a restart, store the last

@@ -73,9 +73,9 @@ export const scopeOf = Effect.fnUntraced(function*(
 
 const adapterTopics = {
   registered: ["AgentBound"],
-  file_changed: ["AgentURISet"],
-  payments_changed: ["AgentWalletSet", "AgentWalletUnset"],
-  metadata_changed: ["MetadataSet"]
+  "file-changed": ["AgentURISet"],
+  "payments-changed": ["AgentWalletSet", "AgentWalletUnset"],
+  "metadata-changed": ["MetadataSet"]
 } as const
 
 const topicOf = (eventName: (typeof adapterTopics)[keyof typeof adapterTopics][number]): Hex =>
@@ -83,10 +83,10 @@ const topicOf = (eventName: (typeof adapterTopics)[keyof typeof adapterTopics][n
 const [transferTopic] = encodeEventTopics({ abi: transferAbi, eventName: "Transfer" })
 const allTypes: ReadonlyArray<Event.Type> = [
   "registered",
-  "file_changed",
-  "payments_changed",
-  "metadata_changed",
-  "holder_changed"
+  "file-changed",
+  "payments-changed",
+  "metadata-changed",
+  "holder-changed"
 ]
 
 /**
@@ -130,7 +130,7 @@ export const openSource = Effect.fnUntraced(function*(
 ): Effect.fn.Return<Source, IndexerError.IndexerError | ReadError> {
   const [agents, transfers] = yield* Effect.all([
     scope.nft === undefined ? Effect.succeed([]) : findAgents(scope.nft),
-    types.includes("holder_changed") ? transfersOf(scope) : Effect.undefined
+    types.includes("holder-changed") ? transfersOf(scope) : Effect.undefined
   ], { concurrency: "unbounded" })
 
   return { scope, types, transfers, agentIds: new Set(Arr.map(agents, (agent) => agent.agentId)), nfts: new Map() }
@@ -154,7 +154,7 @@ export const readEvents = Effect.fnUntraced(function*(
   const { collection, contracts, nft, reader } = scope
   const address = [contracts.adapter]
   const changes = Arr.flatMap(
-    ["file_changed", "payments_changed", "metadata_changed"] as const,
+    ["file-changed", "payments-changed", "metadata-changed"] as const,
     (type) => types.includes(type) ? Arr.map(adapterTopics[type], topicOf) : []
   )
 
@@ -201,7 +201,7 @@ export const readEvents = Effect.fnUntraced(function*(
   return Arr.filter(
     Arr.map(
       events,
-      (event) => event.type === "holder_changed" ? event : { ...event, nft: nfts.get(event.agentId) ?? null }
+      (event) => event.type === "holder-changed" ? event : { ...event, nft: nfts.get(event.agentId) ?? null }
     ),
     (event) => types.includes(event.type) && isAbout(scope, event)
   )

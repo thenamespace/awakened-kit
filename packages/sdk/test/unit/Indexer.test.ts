@@ -81,12 +81,12 @@ describe("Indexer", () => {
     }))
 
   it.effect.each([
-    { title: "without a cursor", page: { agents: [] } },
+    { title: "without a cursor", page: { items: [] } },
     {
       title: "with a token ID that is no bigint",
-      page: { agents: [{ ...pinky, nft: { ...nft, tokenId: 92044 } }], cursor: null }
+      page: { items: [{ ...pinky, nft: { ...nft, tokenId: 92044 } }], cursor: null }
     },
-    { title: "without a profile", page: { agents: [{ nft, agentId: 57013n }], cursor: null } }
+    { title: "without a profile", page: { items: [{ nft, agentId: 57013n }], cursor: null } }
   ])("refuses a page $title", ({ page }) =>
     Effect.gen(function*() {
       const indexer = Indexer.fromPromise({ id: "own", search: () => Promise.resolve(page as never) })
@@ -114,7 +114,7 @@ describe("Indexer", () => {
             transports: { [mainnet.id]: http("http://127.0.0.1:9") },
             indexer: Indexer.fromPromise({
               id: "own",
-              getReviews: () => Promise.resolve({ reviews: [{ ...review, blockNumber }], cursor: null } as never)
+              getReviews: () => Promise.resolve({ items: [{ ...review, blockNumber }], cursor: null } as never)
             })
           }),
           "getReviews",
@@ -123,7 +123,7 @@ describe("Indexer", () => {
           {}
         )
 
-      assert.strictEqual((yield* answer(1n)).reviews.length, 1)
+      assert.strictEqual((yield* answer(1n)).items.length, 1)
       assert.strictEqual((yield* Effect.flip(answer(1))).code, "INDEXER_RESPONSE_INVALID")
     }))
 })

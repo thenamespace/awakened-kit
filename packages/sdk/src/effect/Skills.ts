@@ -30,13 +30,13 @@ export type Skill = Root.Skill
 export type Loaded = Root.Loaded
 
 /**
- * The skills an agent has; see `Skills.List` in the Promise API.
+ * The skills an agent has; see `Skills.Listed` in the Promise API.
  *
  * @stability experimental
  * @category models
  * @since 0.1.0
  */
-export type List = Root.List
+export type Listed = Root.Listed
 
 /**
  * Types of `Skills.list`.
@@ -63,7 +63,7 @@ export declare namespace list {
  * @category reading
  * @since 0.1.0
  */
-export const list = (options: Root.list.Parameters): Effect.Effect<List, list.ErrorType, Awakened> =>
+export const list = (options: Root.list.Parameters): Effect.Effect<Listed, list.ErrorType, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => reads.list(awakened, options))
 
 /**

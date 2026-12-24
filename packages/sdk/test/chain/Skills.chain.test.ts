@@ -323,12 +323,12 @@ DevnetTest.layer(Local, { isolate: true })("Skills", (it) => {
         const early = yield* failure(Skills.list({ ...options, fromBlock: -1n }))
         const typo = yield* failure(Skills.list({ ...options, contracts: [mistyped] }))
 
-        assert.deepStrictEqual(found.skills.map(({ owner, tokenId }) => [tokenId, owner]), [
+        assert.deepStrictEqual(found.items.map(({ owner, tokenId }) => [tokenId, owner]), [
           [1n, account.address],
           [3n, wallet]
         ])
         assert.strictEqual(found.isComplete, true)
-        assert.deepStrictEqual(none, { skills: [], isComplete: true })
+        assert.deepStrictEqual(none, { items: [], isComplete: true })
         assert.deepInclude(wrong, { code: "INVALID_ARGUMENT", argument: "contracts", input: ape.address })
         assert.deepInclude(early, { code: "INVALID_ARGUMENT", argument: "fromBlock" })
         assert.deepInclude(typo, { code: "INVALID_ARGUMENT", argument: "contracts", input: mistyped })

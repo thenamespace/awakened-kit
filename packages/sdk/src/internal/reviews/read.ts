@@ -62,7 +62,7 @@ const fromIndexer = Effect.fnUntraced(function*(
       nft.chainId,
       reader.context
     )
-    reviews.push(...page.reviews)
+    reviews.push(...page.items)
     if (page.cursor === null) return { reviews, isComplete: true }
     cursor = page.cursor
   }
@@ -225,7 +225,7 @@ const read = Effect.fnUntraced(function*(
     : { statements: Arr.map(live, (review) => ({ ...review, relation: null })), isComplete: true }
 
   return {
-    reviews: Arr.map(related.statements, (review) => toReview(context.nft, review)),
+    items: Arr.map(related.statements, (review) => toReview(context.nft, review)),
     isComplete: isComplete && related.isComplete
   }
 })
@@ -248,7 +248,7 @@ export const getSummary = Effect.fn("Reviews.getSummary")(function*(
   awakened: Awakened.Awakened,
   { include, ...options }: Reviews.getSummary.Parameters
 ): Effect.fn.Return<Reviews.Summary, Reviews.getSummary.ErrorType> {
-  const { isComplete, reviews } = yield* read(awakened, options, "Reviews.getSummary", include !== "all")
+  const { isComplete, items: reviews } = yield* read(awakened, options, "Reviews.getSummary", include !== "all")
   const counted = Arr.filter(reviews, ({ relation }) => relation === null)
   const ratingsOf = (type: "rating" | "transaction") =>
     scoreOf(Arr.flatMap(counted, (review) => review.type === type ? [review.rating] : []))

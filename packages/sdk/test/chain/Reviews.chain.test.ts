@@ -78,8 +78,8 @@ DevnetTest.layer(Local, { isolate: true })("Reviews", (it) => {
       )
       const base = { nft, author: account.address, relation: null }
       assert.isTrue(all.isComplete)
-      assert.deepStrictEqual(all.reviews[0]?.date, new Date(Number(timestamp) * 1000))
-      assert.deepStrictEqual(all.reviews.map((review) => ({ ...review, date: null })), [
+      assert.deepStrictEqual(all.items[0]?.date, new Date(Number(timestamp) * 1000))
+      assert.deepStrictEqual(all.items.map((review) => ({ ...review, date: null })), [
         {
           ...base,
           type: "transaction",
@@ -109,8 +109,8 @@ DevnetTest.layer(Local, { isolate: true })("Reviews", (it) => {
           transactionHash: comment.hash
         }
       ])
-      assert.deepStrictEqual(comments.reviews.map(({ type }) => type), ["comment"])
-      assert.deepStrictEqual(own.reviews.map(({ type }) => type), ["transaction", "rating"])
+      assert.deepStrictEqual(comments.items.map(({ type }) => type), ["comment"])
+      assert.deepStrictEqual(own.items.map(({ type }) => type), ["transaction", "rating"])
     }))
 
   it.effect("gives each review of one batch its own ID", () =>
@@ -133,7 +133,7 @@ DevnetTest.layer(Local, { isolate: true })("Reviews", (it) => {
       assert.deepStrictEqual(sent(wallet.requests), ["wallet_sendCalls"])
       assert.deepStrictEqual(
         value.map(({ id }) => id),
-        [...others.reviews, ...[...first.reviews].reverse()].map(({ id }) => id)
+        [...others.items, ...[...first.items].reverse()].map(({ id }) => id)
       )
     }))
 
@@ -144,7 +144,7 @@ DevnetTest.layer(Local, { isolate: true })("Reviews", (it) => {
         Effect.provide(otherLayer)
       )
       const review = { nft, id: id!, author: other.address }
-      const count = Effect.map(Reviews.list({ nft }), ({ reviews }) => reviews.length)
+      const count = Effect.map(Reviews.list({ nft }), ({ items }) => items.length)
 
       const [refused, sends, afterStranger] = yield* Effect.gen(function*() {
         const refused = yield* code(Write.send(Reviews.revoke(review)))
@@ -180,7 +180,7 @@ DevnetTest.layer(Local, { isolate: true })("Reviews", (it) => {
           const sends = sent(wallet.requests).length
           yield* Write.send([Reviews.unstar({ nft }), Reviews.comment({ nft, text: "Thanks!" })])
 
-          return { codes, sends, reviews: (yield* Reviews.list({ nft })).reviews }
+          return { codes, sends, reviews: (yield* Reviews.list({ nft })).items }
         }).pipe(Effect.provide(layer))
 
         assert.deepStrictEqual(codes, ["OWN_AGENT", "OWN_AGENT", "OWN_AGENT"])
@@ -196,7 +196,7 @@ DevnetTest.layer(Local, { isolate: true })("Reviews", (it) => {
       const via = NftWallet.via({ nft })
       const summary = (options?: Partial<PromiseReviews.getSummary.Parameters>) =>
         Effect.map(Reviews.getSummary({ nft, ...options }), ({ leftOut, ratings }) => ({ ...ratings, ...leftOut }))
-      const none = { holder: 0, past_holder: 0, wallet: 0, payment_address: 0 }
+      const none = { holder: 0, pastHolder: 0, wallet: 0, paymentAddress: 0 }
 
       const refused = yield* Effect.gen(function*() {
         const { value: [{ ubid }] } = yield* Write.send([
@@ -219,10 +219,10 @@ DevnetTest.layer(Local, { isolate: true })("Reviews", (it) => {
       const ratedAfter = yield* summary().pipe(Effect.provide(layer))
 
       assert.strictEqual(refused, "OWN_AGENT")
-      assert.deepStrictEqual(held, { count: 1, average: 20, ...none, holder: 1, wallet: 1, payment_address: 1 })
+      assert.deepStrictEqual(held, { count: 1, average: 20, ...none, holder: 1, wallet: 1, paymentAddress: 1 })
       assert.deepStrictEqual(everybody, { count: 4, average: 80, ...none })
-      assert.deepStrictEqual(sold, { count: 1, average: 20, ...none, past_holder: 1, wallet: 1, payment_address: 1 })
-      assert.deepStrictEqual(ratedAfter, { count: 2, average: 40, ...none, wallet: 1, payment_address: 1 })
+      assert.deepStrictEqual(sold, { count: 1, average: 20, ...none, pastHolder: 1, wallet: 1, paymentAddress: 1 })
+      assert.deepStrictEqual(ratedAfter, { count: 2, average: 40, ...none, wallet: 1, paymentAddress: 1 })
     }))
 
   it.effect("says it does not know everything when the RPC has no old blocks", () =>
@@ -249,7 +249,7 @@ DevnetTest.layer(Local, { isolate: true })("Reviews", (it) => {
       yield* holdNft(account.address)
       const { value: { ubid } } = yield* Write.send(register).pipe(Effect.provide(layer))
 
-      const { reviews } = yield* Effect.gen(function*() {
+      const { items: reviews } = yield* Effect.gen(function*() {
         yield* Write.send([Reviews.star({ nft }), Reviews.rate({ nft, rating: 70 })])
         yield* Write.send(attest(
           ubid,
@@ -293,7 +293,7 @@ DevnetTest.layer(Local, { isolate: true })("Reviews", (it) => {
       yield* holdNft(account.address, own)
       const via = NftWallet.via({ nft: { chainId: 1, ...own } })
 
-      const [address, { value }, { reviews }] = yield* Effect.all([
+      const [address, { value }, { items: reviews }] = yield* Effect.all([
         NftWallet.getAddress({ nft: { chainId: 1, ...own } }),
         Write.send(Reviews.star({ nft }), { via }),
         Reviews.list({ nft })
@@ -322,13 +322,13 @@ DevnetTest.layer(Local, { isolate: true })("Reviews", (it) => {
         getReviews: ({ cursor }) =>
           Effect.succeed(
             cursor === undefined
-              ? { reviews: [review(3), review(2)], cursor: "next" }
-              : { reviews: [review(2), review(1, true), review(0)], cursor: null }
+              ? { items: [review(3), review(2)], cursor: "next" }
+              : { items: [review(2), review(1, true), review(0)], cursor: null }
           )
       })
       const texts = Effect.map(
         Reviews.list({ nft }),
-        ({ reviews }) => reviews.map((review) => review.type === "comment" ? [review.date.getTime(), review.text] : [])
+        ({ items }) => items.map((review) => review.type === "comment" ? [review.date.getTime(), review.text] : [])
       )
       yield* Write.send(Reviews.comment({ nft, text: "From the chain" })).pipe(Effect.provide(layer))
 

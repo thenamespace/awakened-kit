@@ -29,16 +29,16 @@ import type * as Nft from "./Nft.ts"
  * **Details**
  *
  * - `"registered"`: an NFT got an agent.
- * - `"file_changed"`: the agent points to another file. The file it was registered with has no event of its own.
- * - `"payments_changed"`: the agent is paid somewhere else, or nowhere any more.
- * - `"metadata_changed"`: a value stored on the agent changed.
- * - `"holder_changed"`: the NFT has another holder, who manages the agent now.
+ * - `"file-changed"`: the agent points to another file. The file it was registered with has no event of its own.
+ * - `"payments-changed"`: the agent is paid somewhere else, or nowhere any more.
+ * - `"metadata-changed"`: a value stored on the agent changed.
+ * - `"holder-changed"`: the NFT has another holder, who manages the agent now.
  *
  * @stability unstable
  * @category models
  * @since 0.1.0
  */
-export type Type = "registered" | "file_changed" | "payments_changed" | "metadata_changed" | "holder_changed"
+export type Type = "registered" | "file-changed" | "payments-changed" | "metadata-changed" | "holder-changed"
 
 /**
  * Where an event happened.
@@ -97,7 +97,7 @@ export interface Registered extends AgentPlace {
  * @since 0.1.0
  */
 export interface FileChanged extends AgentPlace {
-  readonly type: "file_changed"
+  readonly type: "file-changed"
   readonly event: "AgentURISet"
   readonly args: {
     readonly agentId: bigint
@@ -114,7 +114,7 @@ export interface FileChanged extends AgentPlace {
  * @since 0.1.0
  */
 export interface PaymentsSet extends AgentPlace {
-  readonly type: "payments_changed"
+  readonly type: "payments-changed"
   readonly event: "AgentWalletSet"
   readonly args: {
     readonly agentId: bigint
@@ -131,7 +131,7 @@ export interface PaymentsSet extends AgentPlace {
  * @since 0.1.0
  */
 export interface PaymentsCleared extends AgentPlace {
-  readonly type: "payments_changed"
+  readonly type: "payments-changed"
   readonly event: "AgentWalletUnset"
   readonly args: {
     readonly agentId: bigint
@@ -147,7 +147,7 @@ export interface PaymentsCleared extends AgentPlace {
  * @since 0.1.0
  */
 export interface MetadataChanged extends AgentPlace {
-  readonly type: "metadata_changed"
+  readonly type: "metadata-changed"
   readonly event: "MetadataSet"
   readonly args: {
     readonly agentId: bigint
@@ -171,7 +171,7 @@ export interface MetadataChanged extends AgentPlace {
  * @since 0.1.0
  */
 export interface HolderChanged extends Place {
-  readonly type: "holder_changed"
+  readonly type: "holder-changed"
   readonly event: "Transfer"
   readonly nft: Nft.Nft
   readonly agentId: null
@@ -196,7 +196,7 @@ export type Event = Registered | FileChanged | PaymentsSet | PaymentsCleared | M
  *
  * **Details**
  *
- * - For a chain there is no `"holder_changed"`: it would be every NFT on it.
+ * - For a chain there is no `"holder-changed"`: it would be every NFT on it.
  * - There is none for ERC-1155 and ERC-6909 tokens either. Many can hold one, so it has no holder to change.
  *
  * @stability unstable
@@ -223,7 +223,7 @@ export type Where =
     readonly nft?: undefined
     readonly collection?: undefined
     /** Only events of these types. */
-    readonly types?: ReadonlyArray<Exclude<Type, "holder_changed">> | undefined
+    readonly types?: ReadonlyArray<Exclude<Type, "holder-changed">> | undefined
   }
 
 /**
@@ -299,7 +299,7 @@ export declare namespace get {
  * ```ts
  * import { Event } from "@awakened-fun/sdk"
  *
- * const events = await Event.get(awakened, { nft, fromBlock: 26_000_000n, types: ["holder_changed"] })
+ * const events = await Event.get(awakened, { nft, fromBlock: 26_000_000n, types: ["holder-changed"] })
  * const holders = events.map((event) => event.event === "Transfer" ? event.args.to : null)
  * ```
  *
@@ -381,7 +381,7 @@ export declare namespace watch {
  *   nft,
  *   onEvents: (events) => {
  *     for (const event of events) {
- *       if (event.type === "holder_changed") console.log("sold to", event.args.to)
+ *       if (event.type === "holder-changed") console.log("sold to", event.args.to)
  *       if (event.event === "AgentURISet") console.log("new file", event.args.newURI)
  *     }
  *   },

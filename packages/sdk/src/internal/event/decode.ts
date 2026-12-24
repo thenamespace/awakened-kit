@@ -11,10 +11,10 @@ type Decoded<E> = E extends { readonly event: infer Name; readonly args: infer A
 
 const typeOf = {
   AgentBound: "registered",
-  AgentURISet: "file_changed",
-  AgentWalletSet: "payments_changed",
-  AgentWalletUnset: "payments_changed",
-  MetadataSet: "metadata_changed"
+  AgentURISet: "file-changed",
+  AgentWalletSet: "payments-changed",
+  AgentWalletUnset: "payments-changed",
+  MetadataSet: "metadata-changed"
 } as const satisfies Record<string, Event.Type>
 
 // `Transfer` has one topic for every contract. ERC-721 indexes all three arguments, CryptoKitties none, and an ERC-20
@@ -45,7 +45,7 @@ export const decodeLog = (chainId: number, adapter: Address, log: Log): Event.Ev
     const { args } = decoded
 
     return {
-      type: "holder_changed",
+      type: "holder-changed",
       event: "Transfer",
       nft: { chainId, address: contract, tokenId: args.tokenId },
       agentId: null,

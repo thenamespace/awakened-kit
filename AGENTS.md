@@ -105,6 +105,10 @@ fix there ports here.
 - Names: a module or function says the job in normal words (`Identity.setFileUrl`), a value keeps the standard's word when
   it is clear (`agentId`, `ubid`), and a name developers say already stays (`X402`). The docs of a function name its ERC
   and contract function, and the README lists them, so a search for `setAgentURI` finds it.
+- Values: a string value is in kebab case (`past-holder`), a field in camel case (`pastHolder`), and a code in upper snake case
+  (`NOT_HOLDER`). A word of another standard stays as it is, such as x402's `insufficient_funds`.
+- Lists: a function that always gives everything returns an array. One that can miss some returns `items` with `isComplete`,
+  and one with pages returns `items` with `cursor`.
 - A public function is `Effect.fn("Module.name")`. `Write.send` gives each write a span named by its `operation`.
 - An app's own Effects (`Write.via`, `Name.Issuer`, `Sale.Orders`) are generic in their errors, which pass through as they are.
 - A module imports the `internal/` folder of its own feature or the root one, never another feature's.

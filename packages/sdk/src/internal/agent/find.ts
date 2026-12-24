@@ -88,7 +88,7 @@ export const find = Effect.fn("Agent.find")(function*(
         (chain) => [chainId, chain] as const
       ))
   )
-  const confirmed = yield* Effect.forEach(page.agents, (agent) => {
+  const confirmed = yield* Effect.forEach(page.items, (agent) => {
     const context = chainOf.get(agent.nft.chainId)
     const isWanted = address === undefined || isAddressEqual(agent.nft.address, address)
 

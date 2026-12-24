@@ -209,7 +209,7 @@ describe("AdapterScan", () => {
       const second = yield* getReviews(first.cursor ?? undefined)
 
       assert.deepStrictEqual(first, {
-        reviews: [{
+        items: [{
           id: attestation.attestationId,
           author: "0x56609a8e0601B9aFAbC90923bF20DF0523993cA6",
           type: 3,

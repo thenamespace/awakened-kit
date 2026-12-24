@@ -39,7 +39,7 @@ const read = Effect.fnUntraced(function*(
   const [token, agent] = yield* Effect.all([readToken(context), findAgent(context, options.agentId)], {
     concurrency: "unbounded"
   })
-  if (agent === undefined) return { feedback: [], isComplete: true }
+  if (agent === undefined) return { items: [], isComplete: true }
 
   const { agentId } = agent
   const authors = dedupeAuthors(
@@ -82,7 +82,7 @@ const read = Effect.fnUntraced(function*(
     })
     : { statements: Arr.map(feedback, (each) => ({ ...each, relation: null })), isComplete: true }
 
-  return { feedback: related.statements, isComplete: related.isComplete && authors.length <= maxAuthors }
+  return { items: related.statements, isComplete: related.isComplete && authors.length <= maxAuthors }
 })
 
 /** @internal */
@@ -111,7 +111,7 @@ export const getSummary = Effect.fn("Reputation.getSummary")(function*(
   awakened: Awakened.Awakened,
   { include, ...options }: Reputation.getSummary.Parameters
 ): Effect.fn.Return<Reputation.Summary, Reputation.getSummary.ErrorType> {
-  const { feedback, isComplete } = yield* read(awakened, options, "Reputation.getSummary", include !== "all")
+  const { isComplete, items: feedback } = yield* read(awakened, options, "Reputation.getSummary", include !== "all")
   const counted = Arr.filter(feedback, ({ relation }) => relation === null)
 
   return {

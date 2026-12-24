@@ -62,26 +62,26 @@ DevnetTest.layer(Local, { isolate: true })("Event", (it) => {
       })
       assert.deepStrictEqual(rest.map(({ agentId, args, event, type }) => ({ type, event, agentId, args })), [
         {
-          type: "file_changed",
+          type: "file-changed",
           event: "AgentURISet",
           agentId,
           args: { agentId, newURI: "https://example.com/momo.json", updatedBy: holder }
         },
         {
-          type: "payments_changed",
+          type: "payments-changed",
           event: "AgentWalletSet",
           agentId,
           args: { agentId, newWallet: wallet, updatedBy: holder }
         },
-        { type: "payments_changed", event: "AgentWalletUnset", agentId, args: { agentId, updatedBy: holder } },
+        { type: "payments-changed", event: "AgentWalletUnset", agentId, args: { agentId, updatedBy: holder } },
         {
-          type: "metadata_changed",
+          type: "metadata-changed",
           event: "MetadataSet",
           agentId,
           args: { agentId, metadataKey: "mood", metadataValue: "0x6177616b65", updatedBy: holder }
         },
         {
-          type: "holder_changed",
+          type: "holder-changed",
           event: "Transfer",
           agentId: null,
           args: { from: holder, to: spender, tokenId: 2222n }
@@ -111,21 +111,21 @@ DevnetTest.layer(Local, { isolate: true })("Event", (it) => {
           Event.get({ collection, fromBlock }),
           Event.get({ collection: { chainId: 1, address: kitty.address }, fromBlock }),
           Event.get({ chainId: 1, fromBlock }),
-          Event.get({ collection, fromBlock, types: ["file_changed"] }),
+          Event.get({ collection, fromBlock, types: ["file-changed"] }),
           Event.get({ nft, fromBlock, types: [] })
         ])
       }).pipe(Effect.provide(layer))
 
       assert.deepStrictEqual(summary(ofNft), [
         ["registered", "AgentBound", 2222n],
-        ["file_changed", "AgentURISet", 2222n]
+        ["file-changed", "AgentURISet", 2222n]
       ])
       assert.deepStrictEqual(summary(ofCollection), [
         ["registered", "AgentBound", 2222n],
         ["registered", "AgentBound", 2223n],
-        ["file_changed", "AgentURISet", 2223n],
-        ["file_changed", "AgentURISet", 2222n],
-        ["holder_changed", "Transfer", 2223n]
+        ["file-changed", "AgentURISet", 2223n],
+        ["file-changed", "AgentURISet", 2222n],
+        ["holder-changed", "Transfer", 2223n]
       ])
       assert.deepStrictEqual(ofKitties, [])
       assert.deepStrictEqual(ofChain, ofCollection.slice(0, 4))
@@ -142,7 +142,7 @@ DevnetTest.layer(Local, { isolate: true })("Event", (it) => {
 
       const events = yield* Event.get({ nft: { chainId: 1, ...awakenedKitty }, fromBlock }).pipe(Effect.provide(layer))
 
-      assert.deepStrictEqual(summary(events), [["holder_changed", "Transfer", 92044n]])
+      assert.deepStrictEqual(summary(events), [["holder-changed", "Transfer", 92044n]])
       assert.strictEqual(events[0]?.event === "Transfer" ? events[0].args.to.toLowerCase() : null, spender)
     }))
 
@@ -163,7 +163,7 @@ DevnetTest.layer(Local, { isolate: true })("Event", (it) => {
         })
       })
 
-      const read = { chainId: 1, fromBlock, types: ["file_changed"] } as const
+      const read = { chainId: 1, fromBlock, types: ["file-changed"] } as const
       const events = yield* Event.get(read).pipe(Effect.provide(picky))
       const refused = yield* code(Event.get({ ...read, maxRequests: 3 })).pipe(Effect.provide(picky))
 
@@ -225,7 +225,7 @@ DevnetTest.layer(Local, { isolate: true })("Event", (it) => {
       const event = yield* Queue.take(watched)
 
       assert.strictEqual(early, 0)
-      assert.deepStrictEqual(summary([event]), [["file_changed", "AgentURISet", 2222n]])
+      assert.deepStrictEqual(summary([event]), [["file-changed", "AgentURISet", 2222n]])
     }))
 
   it.effect("loses no event to a failed poll, follows an agent the NFT gets, and stops when told", () =>
@@ -274,9 +274,9 @@ DevnetTest.layer(Local, { isolate: true })("Event", (it) => {
         "RPC_REQUEST_FAILED",
         "Event.watch"
       ]])
-      assert.deepStrictEqual(summary(sale), [["holder_changed", "Transfer", 2222n]])
+      assert.deepStrictEqual(summary(sale), [["holder-changed", "Transfer", 2222n]])
       assert.deepStrictEqual(summary(registered), [["registered", "AgentBound", 2222n]])
-      assert.deepStrictEqual(summary(changed), [["file_changed", "AgentURISet", 2222n]])
+      assert.deepStrictEqual(summary(changed), [["file-changed", "AgentURISet", 2222n]])
       assert.strictEqual(yield* Queue.size(watched), 0)
     }))
 })

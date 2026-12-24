@@ -35,15 +35,15 @@ import type * as Write from "./Write.ts"
  * **Details**
  *
  * - `holder`: they hold the NFT now.
- * - `past_holder`: they held it when they wrote this.
+ * - `past-holder`: they held it when they wrote this.
  * - `wallet`: it is the NFT's own wallet.
- * - `payment_address`: the agent's payments go to them.
+ * - `payment-address`: the agent's payments go to them.
  *
  * @stability unstable
  * @category models
  * @since 0.1.0
  */
-export type Relation = "holder" | "past_holder" | "wallet" | "payment_address"
+export type Relation = "holder" | "past-holder" | "wallet" | "payment-address"
 
 /**
  * How many a summary left out, by why.
@@ -52,7 +52,12 @@ export type Relation = "holder" | "past_holder" | "wallet" | "payment_address"
  * @category models
  * @since 0.1.0
  */
-export type LeftOut = Readonly<Record<Relation, number>>
+export interface LeftOut {
+  readonly holder: number
+  readonly pastHolder: number
+  readonly wallet: number
+  readonly paymentAddress: number
+}
 
 /**
  * What every review has.
@@ -144,7 +149,7 @@ export type Review = Star | Rating | Comment | TransactionRating
  */
 export interface Listed {
   /** The newest first. */
-  readonly reviews: ReadonlyArray<Review>
+  readonly items: ReadonlyArray<Review>
   /**
    * `false` when reviews can be missing, or when a `relation` can be: the RPC or the indexer did not have everything. What is
    * listed is true.
@@ -485,7 +490,7 @@ export declare namespace revoke {
  * ```ts
  * import { Reviews, Write } from "@awakened-fun/sdk"
  *
- * const { reviews } = await Reviews.list(awakened, { nft, author: me, type: "comment" })
+ * const { items } = await Reviews.list(awakened, { nft, author: me, type: "comment" })
  * await Write.send(awakened, reviews.map(Reviews.revoke))
  * ```
  *
@@ -562,8 +567,8 @@ export declare namespace list {
  * ```ts
  * import { Reviews } from "@awakened-fun/sdk"
  *
- * const { reviews } = await Reviews.list(awakened, { nft, type: "rating" })
- * const own = reviews.filter(({ relation }) => relation !== null)
+ * const { items } = await Reviews.list(awakened, { nft, type: "rating" })
+ * const own = items.filter(({ relation }) => relation !== null)
  * ```
  *
  * @see getSummary

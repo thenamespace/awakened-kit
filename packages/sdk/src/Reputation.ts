@@ -60,7 +60,7 @@ export interface Feedback {
  * @since 0.1.0
  */
 export interface Listed {
-  readonly feedback: ReadonlyArray<Feedback>
+  readonly items: ReadonlyArray<Feedback>
   /**
    * `false` when feedback can be missing, or when a `relation` can be: the RPC did not have everything, or there is too much.
    * What is listed is true.
@@ -232,7 +232,7 @@ export declare namespace revoke {
  * ```ts
  * import { Reputation, Write } from "@awakened-fun/sdk"
  *
- * const { feedback } = await Reputation.list(awakened, { nft, authors: [me] })
+ * const { items } = await Reputation.list(awakened, { nft, authors: [me] })
  * await Write.send(awakened, feedback.map(Reputation.revoke))
  * ```
  *
@@ -295,7 +295,7 @@ export declare namespace respond {
  * ```ts
  * import { Reputation, Write } from "@awakened-fun/sdk"
  *
- * const { feedback: [first] } = await Reputation.list(awakened, { nft })
+ * const { items: [first] } = await Reputation.list(awakened, { nft })
  * if (first !== undefined) {
  *   await Write.send(awakened, Reputation.respond({ ...first, url: "https://example.com/answers/1.json" }))
  * }
@@ -376,8 +376,8 @@ export declare namespace list {
  * import { Reputation } from "@awakened-fun/sdk"
  * import { formatUnits } from "viem"
  *
- * const { feedback } = await Reputation.list(awakened, { nft, authors: partners, tags: ["starred"] })
- * const values = feedback.map(({ decimals, value }) => formatUnits(value, decimals))
+ * const { items } = await Reputation.list(awakened, { nft, authors: partners, tags: ["starred"] })
+ * const values = items.map(({ decimals, value }) => formatUnits(value, decimals))
  * ```
  *
  * @see getSummary

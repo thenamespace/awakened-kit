@@ -201,7 +201,7 @@ export declare namespace watch {
  * import { Event } from "@awakened-fun/sdk/effect"
  * import { Stream } from "effect"
  *
- * const program = Event.watch({ nft, types: ["holder_changed"] }).pipe(Stream.take(1), Stream.runCollect)
+ * const program = Event.watch({ nft, types: ["holder-changed"] }).pipe(Stream.take(1), Stream.runCollect)
  * ```
  *
  * @stability unstable

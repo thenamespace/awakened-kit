@@ -46,10 +46,10 @@ DevnetTest.layer(Local, { isolate: true })("Reputation", (it) => {
 
         return { before, refused, sends, indexes: value.map(({ index }) => index) }
       }).pipe(Effect.provide(layer))
-      yield* Write.send(Reputation.respond({ ...before.feedback[1]!, url: "https://example.com/answer.json" })).pipe(
+      yield* Write.send(Reputation.respond({ ...before.items[1]!, url: "https://example.com/answer.json" })).pipe(
         Effect.provide(otherLayer)
       )
-      yield* Write.send(Reputation.revoke(before.feedback[1]!)).pipe(Effect.provide(layer))
+      yield* Write.send(Reputation.revoke(before.items[1]!)).pipe(Effect.provide(layer))
       const after = yield* Reputation.list({ nft, authors: [account.address] }).pipe(Effect.provide(layer))
       const responses = yield* ethereum.use((client) =>
         client.readContract({
@@ -65,7 +65,7 @@ DevnetTest.layer(Local, { isolate: true })("Reputation", (it) => {
       const measured = { ...base, index: 2n, value: 9977n, decimals: 2, tags: ["uptime", "day"] }
       assert.deepStrictEqual(indexes, [1n, 2n])
       assert.deepStrictEqual(before, {
-        feedback: [
+        items: [
           { ...base, author: other.address, index: 1n, value: 1n, decimals: 0, tags: [] },
           starred,
           measured
@@ -75,7 +75,7 @@ DevnetTest.layer(Local, { isolate: true })("Reputation", (it) => {
       assert.strictEqual(refused, "INVALID_ARGUMENT")
       assert.strictEqual(sends, 2)
       assert.strictEqual(responses, 1n)
-      assert.deepStrictEqual(after, { feedback: [measured], isComplete: true })
+      assert.deepStrictEqual(after, { items: [measured], isComplete: true })
     }))
 
   it.effect("averages values with different decimals, for the tags and the authors asked for", () =>
@@ -113,7 +113,7 @@ DevnetTest.layer(Local, { isolate: true })("Reputation", (it) => {
           Reputation.getSummary({ nft, ...options }),
           ({ average, count, isComplete, leftOut }) => ({ average, count, isComplete, ...leftOut })
         ).pipe(Effect.provide(layer))
-      const none = { isComplete: true, holder: 0, past_holder: 0, wallet: 0, payment_address: 0 }
+      const none = { isComplete: true, holder: 0, pastHolder: 0, wallet: 0, paymentAddress: 0 }
 
       const refused = yield* Effect.gen(function*() {
         yield* Write.send(Payments.set({ nft, to: other.address, signer: other }))
@@ -134,10 +134,10 @@ DevnetTest.layer(Local, { isolate: true })("Reputation", (it) => {
       const sold = yield* summary()
 
       assert.deepStrictEqual(refused, ["OWN_AGENT", "OWN_AGENT"])
-      assert.deepStrictEqual(held, { count: 1, average: 20, ...none, holder: 1, wallet: 1, payment_address: 1 })
+      assert.deepStrictEqual(held, { count: 1, average: 20, ...none, holder: 1, wallet: 1, paymentAddress: 1 })
       assert.deepStrictEqual(everybody, { count: 4, average: 80, ...none })
       // The one from when the account held the NFT does not count, and the one after it was sold does.
-      assert.deepStrictEqual(sold, { count: 2, average: 40, ...none, past_holder: 1, wallet: 1, payment_address: 1 })
+      assert.deepStrictEqual(sold, { count: 2, average: 40, ...none, pastHolder: 1, wallet: 1, paymentAddress: 1 })
     }))
 
   it.effect("reads more authors than one call takes, and says when there are too many", () =>
@@ -146,7 +146,7 @@ DevnetTest.layer(Local, { isolate: true })("Reputation", (it) => {
       const strangers = (count: number) =>
         Array.from({ length: count }, (_, index): Address => numberToHex(index + 1, { size: 20 }))
       const read = (authors: ReadonlyArray<Address>) =>
-        Effect.map(Reputation.list({ nft, authors }), ({ feedback, isComplete }) => [feedback.length, isComplete])
+        Effect.map(Reputation.list({ nft, authors }), ({ isComplete, items }) => [items.length, isComplete])
 
       const answers = yield* Effect.gen(function*() {
         yield* Write.send(Reputation.give({ nft, value: 1 }))
@@ -198,7 +198,7 @@ DevnetTest.layer(Local, { isolate: true })("Reputation", (it) => {
       ]).pipe(Effect.provide(layer))
 
       assert.strictEqual(refused, "NOT_REGISTERED")
-      assert.deepStrictEqual(listed, { feedback: [], isComplete: true })
+      assert.deepStrictEqual(listed, { items: [], isComplete: true })
     }))
 
   it.effect("refuses what the registry cannot store, before the wallet opens", () =>

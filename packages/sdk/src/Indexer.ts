@@ -124,7 +124,7 @@ export interface IndexedAgent {
  * @since 0.1.0
  */
 export interface IndexedPage {
-  readonly agents: ReadonlyArray<IndexedAgent>
+  readonly items: ReadonlyArray<IndexedAgent>
   /** What the next page is asked with, in a form of the indexer's own. `null` on the last page. */
   readonly cursor: string | null
 }
@@ -159,7 +159,7 @@ export interface IndexedReview {
  * @since 0.1.0
  */
 export interface IndexedReviews {
-  readonly reviews: ReadonlyArray<IndexedReview>
+  readonly items: ReadonlyArray<IndexedReview>
   /** What the next page is asked with, in a form of the indexer's own. `null` on the last page. */
   readonly cursor: string | null
 }

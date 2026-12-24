@@ -110,7 +110,7 @@ export const get = Effect.fn("Skills.get")(function*(
 export const list = Effect.fn("Skills.list")(function*(
   awakened: Awakened.Awakened,
   options: Skills.list.Parameters
-): Effect.fn.Return<Skills.List, Skills.list.ErrorType> {
+): Effect.fn.Return<Skills.Listed, Skills.list.ErrorType> {
   const { contracts, fromBlock = BigInt(0) } = options
   const context = yield* contextOf(awakened, options, "Skills.list")
   const { nft, reader } = context
@@ -145,5 +145,5 @@ export const list = Effect.fn("Skills.list")(function*(
     concurrency: "unbounded"
   })
 
-  return { skills: Arr.filter(skills, Predicate.isNotUndefined).filter(({ owner }) => isOurs(owner)), isComplete }
+  return { items: Arr.filter(skills, Predicate.isNotUndefined).filter(({ owner }) => isOurs(owner)), isComplete }
 })

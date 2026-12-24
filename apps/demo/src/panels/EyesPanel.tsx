@@ -1,0 +1,37 @@
+import type { Appearance } from "@awakened-fun/widget"
+
+import { Color } from "../controls/Color.tsx"
+import { File } from "../controls/File.tsx"
+import { PackGrid } from "../controls/PackGrid.tsx"
+import { Slider } from "../controls/Slider.tsx"
+import { usePlayground } from "../playground/Playground.tsx"
+import { useSettings } from "../playground/useSettings.ts"
+import { eyes } from "./choices.ts"
+
+export const EyesPanel = () => {
+  const { nft } = usePlayground()
+  const [{ awakeImage = null, band, eye, image = null, size = 1, style = "visor" }, change] = useSettings("eyes")
+
+  return (
+    <>
+      <PackGrid
+        choices={eyes}
+        nft={nft}
+        value={style}
+        onChoose={({ key }) => change({ style: key as NonNullable<Appearance.Eyes["style"]> })}
+      />
+      <div className="grid gap-2">
+        <Color label="Band" value={band ?? null} onChange={(value) => change({ band: value ?? undefined })} />
+        <Color label="Eyes" value={eye ?? null} onChange={(value) => change({ eye: value ?? undefined })} />
+      </div>
+      <Slider label="Size" min={0.5} max={1.5} value={size} onChange={(value) => change({ size: value })} />
+      <File
+        label="Your own, asleep"
+        hint="A picture with a see-through background, about 2 wide by 1 high."
+        value={image}
+        onChange={(url) => change({ image: url, style: url === null ? "visor" : "image" })}
+      />
+      <File label="Your own, awake" value={awakeImage} onChange={(url) => change({ awakeImage: url })} />
+    </>
+  )
+}

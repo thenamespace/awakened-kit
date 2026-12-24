@@ -40,6 +40,24 @@
   "overrides": [
     {
       "files": [
+        "apps/demo/**"
+      ],
+      "plugins": [
+        "react",
+        "jsx-a11y"
+      ],
+      "rules": {
+        "react/react-in-jsx-scope": "off",
+        "react/rules-of-hooks": "error",
+        "react/exhaustive-deps": "error",
+        "react/no-array-index-key": "off",
+        "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
+        "effect/no-bigint-literals": "off",
+        "effect/no-import-from-barrel-package": "off"
+      }
+    },
+    {
+      "files": [
         "**/{test,typetest,scripts,scratchpad}/**",
         "ai-docs/**",
         "**/vitest.*.ts"

@@ -10,7 +10,7 @@
     "ai-docs": "node scripts/bin.ts ai-docs",
     "api-parity": "node scripts/bin.ts api-parity",
     "api-snapshot": "node scripts/bin.ts api-snapshot",
-    "build": "tsc -b tsconfig.packages.json && pnpm --recursive --parallel --filter \"./packages/*\" run build",
+    "build": "tsc -b tsconfig.packages.json && pnpm --recursive --parallel --filter \"./packages/*\" --filter \"./apps/*\" run build",
     "bundle-size": "node scripts/bin.ts bundle-size",
     "changeset": "changeset",
     "check": "pnpm format:check && pnpm lint && pnpm docs:check && pnpm typecheck && pnpm api-parity && pnpm circular && pnpm codegen --check && pnpm ai-docs --check && pnpm test && pnpm test:types && pnpm test:docs && pnpm build && pnpm check:dist && pnpm api-snapshot --check && pnpm bundle-size && pnpm pack:check",
@@ -37,8 +37,8 @@
     "test:live": "vitest run --config vitest.live.ts",
     "test:types": "tstyche",
     "test:watch": "vitest",
-    "typecheck": "effect-tsgo tsrs -b tsconfig.json",
-    "typecheck:tsc": "tsc -b tsconfig.json"
+    "typecheck": "effect-tsgo tsrs -b tsconfig.json && pnpm --recursive --filter \"./apps/*\" run typecheck",
+    "typecheck:tsc": "tsc -b tsconfig.json && pnpm --recursive --filter \"./apps/*\" run typecheck"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",
@@ -65,7 +65,7 @@
     "publint": "0.3.25",
     "tstyche": "7.2.5",
     "typescript": "catalog:",
-    "vite": "8.4.2",
+    "vite": "catalog:",
     "vitest": "5.1.2"
   },
   "engines": {

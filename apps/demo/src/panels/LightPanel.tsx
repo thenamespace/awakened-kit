@@ -1,0 +1,55 @@
+import { Light } from "@awakened-fun/widget"
+
+import { Choice } from "../controls/Choice.tsx"
+import { Color } from "../controls/Color.tsx"
+import { File } from "../controls/File.tsx"
+import { Slider } from "../controls/Slider.tsx"
+import { useSettings } from "../playground/useSettings.ts"
+
+export const LightPanel = () => {
+  const [settings, change] = useSettings("light")
+  const {
+    amount = 1,
+    field = "rays",
+    particleImage = null,
+    particles = "foil",
+    screen = "dots",
+    speed = 1,
+    strength = 1
+  } = settings
+  const [first = null, second = null] = settings.colors ?? []
+
+  return (
+    <>
+      <p className="text-xs leading-snug text-quiet">
+        Press Play again under the preview to see it burst with new settings.
+      </p>
+      <Choice label="Light" of={Light.fields} value={field} onChange={(value) => change({ field: value })} />
+      <Choice label="Printed as" of={Light.screens} value={screen} onChange={(value) => change({ screen: value })} />
+      <Slider label="Brightness" min={0} max={2} value={strength} onChange={(value) => change({ strength: value })} />
+      <Color
+        label="Its colour"
+        value={first}
+        onChange={(value) => change({ colors: value === null ? null : [value, second ?? value] })}
+      />
+      {first === null ?
+        null :
+        (
+          <Color
+            label="Its other colour"
+            value={second}
+            onChange={(value) => change({ colors: [first, value ?? first] })}
+          />
+        )}
+      <Choice
+        label="What flies out"
+        of={Light.particles}
+        value={particles}
+        onChange={(value) => change({ particles: value })}
+      />
+      <File label="Or your own picture" value={particleImage} onChange={(url) => change({ particleImage: url })} />
+      <Slider label="How many" min={0} max={3} value={amount} onChange={(value) => change({ amount: value })} />
+      <Slider label="Speed" min={0.5} max={2} unit="×" value={speed} onChange={(value) => change({ speed: value })} />
+    </>
+  )
+}

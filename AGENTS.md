@@ -18,6 +18,8 @@ that match the task.
 - `packages/widget`: `@awakened-fun/widget`, a button any website can embed to turn a visitor's NFT into an agent.
   A Lit custom element in a shadow root, with a three.js stage. Lit without decorators: Vite's oxc transform
   only handles the legacy kind, so use `static properties` and `declare` fields.
+  Every setting starts in `Appearance.ts` and gets its default in `src/internal/look/resolve.ts`. `Awakening` in
+  `src/internal/element/awakening.ts` holds the steps, and the site's `Actions` do what needs a wallet or a server.
   `NftSource.ts` finds the NFTs a visitor can choose from: it is the widget's, not the SDK's. Only `src/internal/run.ts` runs effects.
   It is `private` until its first release: the release publishes every public package npm does not have yet.
 - `packages/*`: publishable packages, each with its own public boundary.
@@ -27,6 +29,7 @@ that match the task.
 - `skills/awakened-kit/SKILL.md`: the skill users install (`npx skills add thenamespace/awakened-kit`). It points at the
   `AGENTS.md` in the package, so keep it short.
 - `apps/*`: runnable applications (private).
+- `apps/demo`: the widget's playground: every setting, live, with a pretend wallet. `pnpm --filter @awakened-fun/demo dev`.
 - `scripts/`: the repository's tooling, one Effect CLI (`node scripts/bin.ts <command>`).
 - `scratchpad/`: ad hoc probes: `scratchpad/<name>.ts`, run with `node`, deleted afterwards (git
   ignores everything there but its skeleton).

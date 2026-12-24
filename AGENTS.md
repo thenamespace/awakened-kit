@@ -92,7 +92,7 @@ fix there ports here.
   `src/internal/`. Only `src/internal/run.ts` runs effects.
 - `Wagmi.ts` stays out of the barrels, so an app without wagmi never loads it, and so do the modules few
   apps need: `Budget.ts`, `Claim.ts`, `Jobs.ts` and `JobError.ts`, `NftWalletAccess.ts`, `OpenSea.ts`, `Risk.ts`, `Sale.ts`
-  and `SaleError.ts`, and `Skills.ts` and `SkillError.ts`. A barrel leaves modules out with `// @barrel(*.ts, !Claim.ts, !Wagmi.ts)`.
+  and `SaleError.ts`, and `Skills.ts` and `SkillError.ts`. Examples import them whole: `import * as Sale from "@awakened-fun/sdk/Sale"`. A barrel leaves modules out with `// @barrel(*.ts, !Claim.ts, !Wagmi.ts)`.
 - A function's `ErrorType`, in its namespace, lists what it can fail with, and its implementation uses it. The Effect twin
   has the same `ErrorType` in a namespace of its own. Never return the whole `AwakenedError` union. Translate a failed
   read with `fromRead` and a failed call with `fromViem` (`src/internal/errors/fromViem.ts`).

@@ -196,6 +196,9 @@ catalogs:
       specifier: 7.0.2
       version: 7.0.2
 
+patchedDependencies:
+  '@effect-kit/jsdocs@0.1.0': 8e5085855ca5e187f6bb5ddb99462576c0e018f01e0a82e1141471ad740dd26f
+
 importers:
 
   .:
@@ -226,7 +229,7 @@ importers:
         version: 21.3.0
       '@effect-kit/jsdocs':
         specifier: 0.1.0
-        version: 0.1.0
+        version: 0.1.0(patch_hash=8e5085855ca5e187f6bb5ddb99462576c0e018f01e0a82e1141471ad740dd26f)
       '@effect-kit/oxc':
         specifier: 0.1.0
         version: 0.1.0(oxlint@1.97.0)
@@ -3648,7 +3651,7 @@ snapshots:
   '@dprint/win32-x64@0.66.3':
     optional: true
 
-  '@effect-kit/jsdocs@0.1.0':
+  '@effect-kit/jsdocs@0.1.0(patch_hash=8e5085855ca5e187f6bb5ddb99462576c0e018f01e0a82e1141471ad740dd26f)':
     dependencies:
       effect: 4.2.1
       glob: 14.0.9

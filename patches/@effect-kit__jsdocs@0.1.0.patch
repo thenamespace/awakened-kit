@@ -1,0 +1,14 @@
+diff --git a/dist/Jsdocs.js b/dist/Jsdocs.js
+index 1c26e930e00237b09963be4d5cca2257e67f7737..79131ee83604cf892899899aad97f0678b0ecab0 100644
+--- a/dist/Jsdocs.js
++++ b/dist/Jsdocs.js
+@@ -1920,7 +1920,8 @@ function validateExampleImports(code, policy) {
+       continue;
+     }
+     if (clause.namedBindings !== undefined && ts.isNamespaceImport(clause.namedBindings)) {
+-      if (namedAllowed !== undefined || namedModule !== undefined) {
++      // A module outside the barrel reads like one inside it: `Sale.list(…)`.
++      if (namedAllowed !== undefined && namedModule === undefined) {
+         diagnostics.push(diagnostic("example-import-style", `JSDoc examples should use named imports from "${source}"`));
+       }
+       continue;

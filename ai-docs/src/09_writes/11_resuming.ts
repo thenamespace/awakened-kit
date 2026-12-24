@@ -13,6 +13,9 @@ export const program = async (awakened: Awakened.Awakened) => {
 
   const finished: Array<string> = []
   for (const progress of unfinished) {
+    // A transaction the RPC does not know can still be on its way, so this waits for
+    // it and fails with `ReceiptTimeout`. Pass `ifMissing: "resend"` only when you know
+    // that it can never land.
     const { plan } = await Write.resume(awakened, progress)
     finished.push(plan.operation)
   }

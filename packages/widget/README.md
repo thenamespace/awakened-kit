@@ -78,6 +78,9 @@ const { items, cursor, failures } = await NftSource.list(awakened, {
 | `openSea({ apiKey })`       | Any NFT on Ethereum, Base and Robinhood Chain                      | An OpenSea key |
 | `fromPromise({ id, list })` | What your own API answers. `make` is the same for an Effect `list` | Your API       |
 
+The pack is drawn from the NFT's picture, so the picture's server has to let other sites read it. OpenSea's does. Alchemy's
+often does not, and then the widget tries the original link, which can be slow, and draws the token's number when that fails too.
+
 ### Without a key
 
 `contracts()` works for Bored Apes, Pudgy Penguins, Azuki and Doodles. Many newer collections, such as Moonbirds, cannot

@@ -292,7 +292,7 @@ export class AwakenButton extends LitElement {
 
   /** @internal */
   protected override render(): TemplateResult {
-    const key = keyOf(this.awakening.look ?? this.look)
+    const key = keyOf(this.isOpen ? this.awakening.look ?? this.look : this.look)
     const { font } = this.settings.page
     this.style.setProperty("--key", key.face)
     this.style.setProperty("--key-ink", key.ink)

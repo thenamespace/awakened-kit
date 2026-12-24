@@ -55,8 +55,8 @@ const leading = ({ finish, motif, scene, scheme }: Recipe): Theme => {
 }
 
 const eyesFor = (theme: Theme, { busy, name: motif }: Motif, art: Art, chance: number): Eyes => {
-  // The outline has eyes of its own.
-  if (motif === "outline") return { style: "none" }
+  // The eyes are what wakes, so only their band makes way for the drawing.
+  if (motif === "outline") return { style: "bare" }
   if (art.pixel > 0.6) return { style: "pixel" }
   if (theme === "soft" && busy < 0.4) return { style: "bare" }
 
@@ -122,16 +122,25 @@ const partsFor = ({ colors, material, pattern }: Appearance) => {
   }
 }
 
+/** A rainbow over a dark colour turns it to mud. */
+const cleanness = (scheme: Scheme, finish: Finish): number =>
+  scheme.colors.mood === "dark" && finish.name === "holographic" ? 0 : 1
+
 const likeness = (a: Recipe, b: Recipe): number =>
   (a.motif === b.motif ? 0.5 : 0) + (a.scheme === b.scheme ? 0.3 : 0) + (a.finish === b.finish ? 0.15 : 0) +
   (a.scene === b.scene ? 0.05 : 0)
+
+/** How many combinations with the same pattern are compared. */
+const perMotif = 40
 
 /** The best first, and each unlike the ones before it. */
 const pickApart = (drafts: ReadonlyArray<Draft>, count: number): ReadonlyArray<Draft> => {
   const rest = [...drafts]
   const picked: Array<Draft> = []
   while (picked.length < count && rest.length > 0) {
-    const worth = (draft: Draft) => draft.score - 2.4 * Math.max(0, ...picked.map((other) => likeness(draft, other)))
+    const worth = (draft: Draft) =>
+      draft.score - 2.4 * Math.max(0, ...picked.map((other) => likeness(draft, other))) -
+      picked.filter(({ motif }) => motif === draft.motif).length
     let best = 0
     for (let i = 1; i < rest.length; i++) if (worth(rest[i]!) > worth(rest[best]!)) best = i
     picked.push(...rest.splice(best, 1))
@@ -186,8 +195,9 @@ export const draft = (
   const byFinish = rate<Finish>(parts.finishes, "finish", 0.2)
   const byScene = rate<Scene>(scenes, "scene", 0.2)
   const forTheme = total({ theme: 1 }, taste)
+  const forClean = total({ clean: 1 }, taste)
 
-  // Only the theme depends on more than one part, so the rest is added up, and most combinations never become an object.
+  // Only the theme and the cleanness depend on more than one part, so the rest is added up, and most combinations never become an object.
   const combinations = byScheme.length * byMotif.length * byFinish.length * byScene.length
   const scores = new Float64Array(combinations)
   const at = (i: number) => {
@@ -201,9 +211,18 @@ export const draft = (
   for (let i = 0; i < combinations; i++) {
     const { finish, motif, scene, scheme } = at(i)
     scores[i] = scheme.score + motif.score + finish.score + scene.score +
-      forTheme * togetherness(scheme.part.themes, motif.part.themes, finish.part.themes, scene.part.themes)
+      forTheme * togetherness(scheme.part.themes, motif.part.themes, finish.part.themes, scene.part.themes) +
+      forClean * cleanness(scheme.part, finish.part)
   }
-  const best = Array.from(scores.keys()).sort((a, b) => (scores[b] ?? 0) - (scores[a] ?? 0)).slice(0, 1200)
+  // Without a limit, the best pattern would be all there is to choose from.
+  const taken = new Map<number, number>()
+  const best = Array.from(scores.keys()).sort((a, b) => (scores[b] ?? 0) - (scores[a] ?? 0)).filter((i) => {
+    const motif = Math.floor(i / (byScene.length * byFinish.length)) % byMotif.length
+    const uses = taken.get(motif) ?? 0
+    taken.set(motif, uses + 1)
+
+    return uses < perMotif
+  })
 
   return pickApart(
     best.map((i) => {
@@ -220,6 +239,7 @@ export const draft = (
           ...finish.marks,
           ...scene.marks,
           theme: togetherness(scheme.part.themes, motif.part.themes, finish.part.themes, scene.part.themes),
+          clean: cleanness(scheme.part, finish.part),
           // Lets two NFTs that are nearly the same come out differently.
           chance: [scheme, motif, finish, scene].reduce((sum, { marks }) => sum + (marks["chance"] ?? 0), 0)
         },

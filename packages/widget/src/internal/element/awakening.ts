@@ -62,6 +62,11 @@ export interface Speech {
   readonly said: number
 }
 
+/** How long the first step takes to come in, in seconds. */
+const arrival = 0.7
+/** How long somebody who connected waits for the pictures of their NFTs, in seconds. */
+const patience = 2
+
 const sample: Woken = { name: "", agent: "#22791", wallet: "0x1f0a4c3b2d5e6f708192a3b4c5d6e7f8091a2b3c" }
 
 /** @internal */
@@ -85,6 +90,7 @@ export class Awakening {
   readonly woken = new Map<string, Woken>()
   private readonly host: Host
   private isBusy = false
+  private isListing = false
   /** What a preview prints on the card. */
   private sample: Woken | null = null
   /** Goes up whenever something else goes on the stage, so what was still loading is dropped. */
@@ -113,6 +119,11 @@ export class Awakening {
     else this.step = step
     await this.refresh()
     if (nft !== null) await this.put(nft, from)
+    else if (step === "connect") {
+      // While they connect is the time to draw what comes after it.
+      await wait(arrival)
+      if (this.step === "connect") void this.backstage.list()
+    }
   }
 
   /** The site's properties changed while it was open. */
@@ -120,10 +131,29 @@ export class Awakening {
     if (this.step !== "connect" && this.step !== "choose") return
     const { nft, step } = this.first()
     if (this.isBusy || (step === this.step && nft === null)) return
+    if (nft !== null) {
+      this.request = "idle"
+      return this.put(nft, null)
+    }
+    if (step === "choose") return this.list()
     this.request = "idle"
-    if (nft === null) this.move(step)
-    else await this.put(nft, null)
-    if (nft === null && step === "choose") void this.backstage.prime()
+    this.move(step)
+  }
+
+  /** Goes on to the list, once its first packs are there to be seen. */
+  private async list(): Promise<void> {
+    this.request = "asking"
+    if (this.isListing) return
+    this.isListing = true
+    const { run } = this
+    await this.refresh()
+    await Promise.race([this.backstage.list(), wait(patience)])
+    this.isListing = false
+    if (run !== this.run || this.step !== "connect") return
+    this.request = "idle"
+    if (this.first().step !== "choose") return this.follow()
+    this.move("choose")
+    void this.backstage.prime()
   }
 
   /** Shows a step at once, for a preview. */
@@ -176,8 +206,8 @@ export class Awakening {
       if (asked !== this.asked) return
       this.request = "idle"
       this.host.step(false)
-      await this.refresh()
       await this.follow()
+      await this.refresh()
     } catch (error) {
       if (asked !== this.asked) return
       this.host.step(false)

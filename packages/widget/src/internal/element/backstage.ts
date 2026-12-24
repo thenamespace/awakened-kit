@@ -3,7 +3,8 @@ import type { OwnedNft } from "../../OwnedNft.ts"
 import type { Player } from "../audio/player.ts"
 import type { Stage } from "../stage/stage.ts"
 import type { Host, Step } from "./awakening.ts"
-import { fan } from "./looks.ts"
+import { faceOf, fan } from "./looks.ts"
+import { whenIdle } from "./page.ts"
 
 /** three.js is large, so it is a file of its own. */
 const loadStage = () => import("../stage/stage.ts")
@@ -16,6 +17,14 @@ const fanWidth = () => Math.min(290, window.innerHeight * 0.4) * 0.92 * 0.77 * s
 const firstRows = 8
 
 const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+/** Has the browser keep a picture. One that cannot be loaded holds nothing up. */
+const fetchFace = async (link: string | null): Promise<void> => {
+  if (link === null) return
+  const image = new Image()
+  image.src = link
+  await image.decode().catch(() => undefined)
+}
 
 /** @internal */
 export interface Needs extends Pick<Host, "looks" | "root" | "site" | "tell"> {
@@ -32,6 +41,8 @@ export class Backstage {
   private readonly needs: Needs
   /** An NFT somebody chose is on it, or is about to be. */
   private isTaken = false
+  /** Somebody waits for it to open, so what comes after that has to wait. */
+  private isHurried = false
   private raising: Promise<Stage | null> | null = null
   private priming: Promise<void> | null = null
 
@@ -46,9 +57,30 @@ export class Backstage {
     const pictures = step === "connect"
       ? fan.map((one) => looks.picture(one, fanWidth()))
       : nft === null
-      ? (this.needs.site().nfts ?? []).slice(0, firstRows).map((one) => looks.picture(one, tileWidth()))
+      ? [this.list()]
       : [looks.of(nft)]
     await Promise.all([loadStage(), this.needs.player.prepare(), ...pictures])
+    // Some sites know the NFTs before anybody connects.
+    if (step === "connect") void this.listAhead()
+  }
+
+  /** Draws the list one pack at a time, and leaves the rest when somebody opens it. */
+  private async listAhead(): Promise<void> {
+    const looks = this.needs.looks()
+    for (const one of (this.needs.site().nfts ?? []).slice(0, firstRows)) {
+      await new Promise<void>((resolve) => {
+        whenIdle(resolve)
+      })
+      if (this.isHurried) return
+      await looks.picture(one, tileWidth())
+    }
+  }
+
+  /** Draws the packs of the list that show first. */
+  async list(): Promise<void> {
+    const looks = this.needs.looks()
+    const first = (this.needs.site().nfts ?? []).slice(0, firstRows)
+    await Promise.all(first.flatMap((one) => [looks.picture(one, tileWidth()), fetchFace(faceOf(one))]))
   }
 
   /** The stage, for what somebody is about to see. */
@@ -67,7 +99,9 @@ export class Backstage {
 
   /** Answers when opening shows everything at once, with its sounds. */
   async ready(): Promise<void> {
+    this.isHurried = true
     await Promise.all([this.load(), this.prime(), this.needs.player.running()])
+    this.isHurried = false
   }
 
   /** Frees the stage. */

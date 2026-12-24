@@ -27,8 +27,8 @@ export const contrast = (a: number, b: number): number => (Math.max(a, b) + 0.05
 
 let reader: CanvasRenderingContext2D | null = null
 
-/** Whether something in `ink` can be read on what is printed in a part of a canvas. @internal */
-export const canRead = (canvas: HTMLCanvasElement, ink: string, { h, w, x, y }: Box): boolean => {
+/** Whether something in `ink` can be read on what is printed in a part of a canvas. `lose` is the share that may be lost. @internal */
+export const canRead = (canvas: HTMLCanvasElement, ink: string, { h, w, x, y }: Box, lose = allowed): boolean => {
   reader ??= makeCanvas(small.w, small.h, { willReadFrequently: true }).context
   reader.imageSmoothingQuality = "high"
   reader.drawImage(canvas, x, y, w, h, 0, 0, small.w, small.h)
@@ -41,5 +41,5 @@ export const canRead = (canvas: HTMLCanvasElement, ink: string, { h, w, x, y }: 
   const at = (part: number) => under[Math.floor(part * (under.length - 1))] ?? 0
   const lost = under.filter((light) => contrast(own, light) < enough).length
 
-  return lost / under.length <= allowed && contrast(at(0.92), at(0.08)) <= busy
+  return lost / under.length <= lose && contrast(at(1 - lose * 0.8), at(lose * 0.8)) <= busy
 }

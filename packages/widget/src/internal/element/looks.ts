@@ -1,6 +1,7 @@
 import type { Appearance } from "../../Appearance.ts"
 import type { OwnedNft } from "../../OwnedNft.ts"
-import { idOf, loadLook, type Look } from "../look/look.ts"
+import { loadLook } from "../look/loadLook.ts"
+import { idOf, type Look } from "../look/look.ts"
 import { loadFonts } from "../print/type.ts"
 
 /** Pictures of packs are drawn in steps of this many pixels, so one that was drawn ahead fits. */
@@ -56,6 +57,10 @@ export class Looks {
     return typeof this.appearance === "function" ? this.appearance(null) : this.appearance
   }
 }
+
+/** The small picture on a pack in the list. @internal */
+export const faceOf = ({ image: { thumbnailUrl, url } }: OwnedNft): string | null =>
+  [thumbnailUrl, url].find((link) => link !== null && /^(?:https|data|blob):/iu.test(link)) ?? null
 
 /** Stands in for an NFT that is not known yet. Its picture is a drawing in a colour of its own. @internal */
 export const standIn = (index: number): OwnedNft => ({

@@ -15,6 +15,7 @@ export const weights: Marks = {
   finish: 0.8,
   scene: 0.7,
   theme: 1.7,
+  clean: 1.3,
   calm: 1.1,
   harmony: 0.7,
   kinship: 1,

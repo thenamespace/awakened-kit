@@ -1,11 +1,9 @@
-import type { Appearance } from "../../Appearance.ts"
 import type { OwnedNft } from "../../OwnedNft.ts"
 import * as Pattern from "../../Pattern.ts"
 import { type Artwork, readArtwork } from "./artwork.ts"
 import { makePalette, type Palette } from "./palette.ts"
-import { loadPicture } from "./pictures.ts"
 import { randomFrom, seedOf } from "./random.ts"
-import { resolve, type Resolved } from "./resolve.ts"
+import type { Resolved } from "./resolve.ts"
 
 /** One layer of print with everything the seed decides decided. @internal */
 export interface Layer {
@@ -84,43 +82,6 @@ const layerOf = (nft: OwnedNft, palette: Palette) => (pattern: Pattern.Pattern, 
       ? "tone"
       : pattern.colors,
     random: () => randomFrom(`${source}/${index}/drawing`)
-  }
-}
-
-const pictureLinks = ({ card, eyes, light, material, patterns, print }: Resolved): ReadonlyArray<string> =>
-  [
-    ...patterns.map((pattern) => pattern.type === "image" ? pattern.url : null),
-    print.logo,
-    print.wrap,
-    ...print.stickers.map(({ image }) => image ?? null),
-    eyes.style === "image" ? eyes.image : null,
-    eyes.style === "image" ? eyes.awakeImage : null,
-    card.back,
-    material.shineMap,
-    material.embossMap,
-    light.particleImage
-  ].filter((link) => link !== null).filter((link) => link !== "")
-
-/**
- * Reads everything an NFT needs to be drawn in an appearance.
- *
- * @internal
- */
-export const loadLook = async (nft: OwnedNft, appearance: Appearance): Promise<Look> => {
-  const artwork = await artworkOf(nft)
-  // Nothing of the designer loads for a site that chose a look itself.
-  const designed = appearance.preset === "auto"
-    ? (await import("../design/designer.ts")).design(nft, artwork, appearance, 1)[0]?.appearance
-    : undefined
-  const resolved = resolve(appearance, designed)
-  const loaded = await Promise.all(
-    pictureLinks(resolved).map((link) => loadPicture(link).then((image) => [link, image] as const))
-  )
-
-  return {
-    ...dress(nft, artwork, resolved),
-    pictures: new Map(loaded.filter((entry): entry is [string, HTMLImageElement] => entry[1] !== null)),
-    unreadable: loaded.filter(([, image]) => image === null).map(([link]) => link)
   }
 }
 

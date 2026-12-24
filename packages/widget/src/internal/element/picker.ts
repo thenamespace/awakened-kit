@@ -5,10 +5,10 @@ import { styleMap } from "lit/directives/style-map.js"
 
 import type { OwnedNft } from "../../OwnedNft.ts"
 import type { Words } from "../../Words.ts"
-import { idOf, titleOf } from "../look/look.ts"
+import { idOf, numberOf, titleOf } from "../look/look.ts"
 import type { Awakening } from "./awakening.ts"
 import { icons } from "./icons.ts"
-import { fan, type Looks } from "./looks.ts"
+import { faceOf, fan, type Looks } from "./looks.ts"
 
 /** From this many on, there is a search field. */
 const manyFrom = 13
@@ -39,9 +39,6 @@ export const renderConnect = (awakening: Awakening, looks: Looks, words: Words):
     </div>
   `
 }
-
-const imageOf = ({ image: { thumbnailUrl, url } }: OwnedNft): string | null =>
-  [thumbnailUrl, url].find((link) => link !== null && /^(?:https|data|blob):/iu.test(link)) ?? null
 
 /** @internal */
 export interface Picker {
@@ -112,7 +109,7 @@ export const renderPicker = (
         html`<li style="--i: ${i}" aria-hidden="true"><div class="waiting"></div></li>`)
       : repeat(shown, idOf, (nft, i) => {
         const woken = awakening.woken.get(idOf(nft))
-        const image = imageOf(nft)
+        const image = faceOf(nft)
         const sub = woken === undefined ? nft.collection.name : words.awakeMark
 
         return html`
@@ -127,7 +124,7 @@ export const renderPicker = (
                 <awakened-pack aria-hidden="true" .looks=${looks} .nft=${nft}></awakened-pack>
                 ${image === null ? nothing : html`<img class="face" src=${image} alt="" decoding="async">`}
                 <span class="caption">
-                  ${woken?.name || titleOf(nft)}
+                  ${woken?.name || nft.name || numberOf(nft)}
                   ${sub === null ? nothing : html`<small>${sub}</small>`}
                 </span>
               </button>

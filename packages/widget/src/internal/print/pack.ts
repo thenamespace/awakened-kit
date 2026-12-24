@@ -95,12 +95,14 @@ const printText = (context: Context, look: Look, type: Type) => {
   const edge = width * 0.082
   const x = isCentred ? width / 2 : edge
   const title = print.title === null ? "" : write(fill(print.title, look))
-  const subtitle = print.subtitle === null ? "" : write(fill(print.subtitle, look))
+  const under = print.subtitle === null ? "" : write(fill(print.subtitle, look))
+  // An NFT without a name is called after its collection, and one line says that once.
+  const subtitle = title.includes(under) ? "" : under
   context.fontStretch = "semi-condensed"
   context.textBaseline = "alphabetic"
 
-  const needsLabel = (box: Box) =>
-    print.label === null ? !canRead(context.canvas, palette.ink, box) : print.label !== "none"
+  const needsLabel = (box: Box, lose?: number) =>
+    print.label === null ? !canRead(context.canvas, palette.ink, box, lose) : print.label !== "none"
   const plate = (box: Box) => {
     context.fillStyle = palette.foil
     context.beginPath()
@@ -110,7 +112,7 @@ const printText = (context: Context, look: Look, type: Type) => {
 
   let ink = palette.ink
   context.letterSpacing = `${-width * 0.0035}px`
-  fit(context, title, (size) => font(weight, size), width * 0.135, width * 0.84)
+  const size = fit(context, title, (size) => font(weight, size), width * 0.135, width * 0.84)
   if (title !== "" || subtitle !== "") {
     // As much room over the capitals as under the last line.
     const room = height * 0.023
@@ -122,7 +124,13 @@ const printText = (context: Context, look: Look, type: Type) => {
       context.fillStyle = palette.ink
       context.fillRect(0, box.y, width, box.h)
       ink = palette.foil
-    } else if (needsLabel(box)) plate(box)
+    } else {
+      // The shapes of a pattern hide whole letters when the letters are small.
+      const lose = 0.1 * (size / (width * 0.135)) ** 2
+      const line = { x, y: height * 0.86, w: width * 0.5, h: height * 0.03 }
+      const isLost = needsLabel(box, lose) || (subtitle !== "" && !isCentred && needsLabel(line, 0.02))
+      if (isLost) plate(box)
+    }
   }
   context.textAlign = isCentred ? "center" : "left"
   context.fillStyle = ink

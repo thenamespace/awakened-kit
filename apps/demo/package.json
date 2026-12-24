@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "description": "A place to play with every setting of the Awakened widget",
+  "description": "Awakened Studio: every setting of the Awakened widget, live",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite dev",
     "build": "vite build",
-    "preview": "vite preview",
+    "start": "node --env-file-if-exists=.env.local .output/server/index.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
@@ -19,6 +19,7 @@
     "@fontsource-variable/geist-mono": "5.3.1",
     "@tanstack/react-query": "5.108.9",
     "@tanstack/react-router": "1.172.1",
+    "@tanstack/react-start": "1.170.3",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "effect": "catalog:",
@@ -31,10 +32,11 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
-    "@tanstack/router-plugin": "1.170.3",
+    "@types/node": "catalog:",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
+    "nitro": "3.0.26122300",
     "tailwindcss": "4.3.5",
     "typescript": "catalog:",
     "vite": "catalog:"

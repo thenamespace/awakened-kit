@@ -3,28 +3,29 @@ import type { OwnedNft } from "@awakened-fun/widget"
 import type { Address } from "viem"
 
 import { idOf } from "../nfts/idOf.ts"
+import { useServer } from "../server/useServer.ts"
 import { Button } from "../ui/Button.tsx"
 import { nameOfChain } from "./mainnets.ts"
 import { NftTile } from "./NftTile.tsx"
-import { type Finder, useAwake, useHoldings } from "./useHoldings.ts"
+import { useAwake, useHoldings } from "./useHoldings.ts"
 
 const grid = "grid grid-cols-[repeat(auto-fill,minmax(min(150px,42vw),1fr))] gap-3"
 
 /** The real NFTs of whoever is connected. */
 export const Collection = (
-  { chainId, client, finder, onOpen, owner, woken }: {
+  { chainId, client, onOpen, owner, woken }: {
     readonly client: Awakened.Awakened
     readonly owner: Address
-    readonly finder: Finder | null
     readonly chainId: number | null
     /** The ones that woke on this page: the index hears of them a few minutes later. */
     readonly woken: ReadonlySet<string>
     readonly onOpen: (nft: OwnedNft.OwnedNft) => void
   }
 ) => {
+  const { hasOpenSea } = useServer()
   const { data, error, fetchNextPage, hasNextPage, isFetchingNextPage, isPending, refetch } = useHoldings(client, {
     owner,
-    finder,
+    hasOpenSea,
     chainId
   })
   const { data: awake } = useAwake(client, owner)
@@ -63,9 +64,9 @@ export const Collection = (
       {nfts.length === 0 && error === null && !hasNextPage
         ? (
           <p className="rounded-2xl bg-panel p-8 text-center text-[13px] text-pretty text-quiet shadow-raised">
-            {finder === null
-              ? "None found. Without a key only Bored Apes, Pudgy Penguins, Azuki and Doodles can be found: see .env.example."
-              : "This wallet has no NFTs here."}
+            {hasOpenSea
+              ? "This wallet has no NFTs here."
+              : "None found. Without an OpenSea key only Bored Apes, Pudgy Penguins, Azuki and Doodles can be found: see .env.example."}
           </p>
         )
         : (

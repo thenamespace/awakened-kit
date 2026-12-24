@@ -31,9 +31,10 @@ that match the task.
 - `skills/awakened-kit/SKILL.md`: the skill users install (`npx skills add thenamespace/awakened-kit`). It points at the
   `AGENTS.md` in the package, so keep it short.
 - `apps/*`: runnable applications (private).
-- `apps/demo`: the widget's playground: every setting, live, with a pretend wallet. The studio and the site never send
+- `apps/demo`: Awakened Studio, a TanStack Start app: every setting of the widget, live, with a pretend wallet. The studio and the site never send
   anything. "Testnet" (`src/testnet`) sends on Sepolia, and "Dashboard" (`src/dashboard`) sends real transactions on the mainnets.
-  Never wake an NFT there to test it. API keys stay in `.env.local` and `proxy.ts`, never in a `VITE_` variable.
+  Never wake an NFT there to test it. API keys stay in `.env.local` and `src/server`,
+  never in a `VITE_` variable. The server renders only the document and `src/Loading.tsx`: the rest needs a browser.
   `pnpm --filter @awakened-fun/demo dev`.
   `src/ui` holds the controls (Base UI and Tailwind): use them, never a plain browser control.
 - `scripts/`: the repository's tooling, one Effect CLI (`node scripts/bin.ts <command>`).

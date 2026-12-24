@@ -1,38 +1,58 @@
-import { Tooltip } from "@base-ui/react/tooltip"
-import { createRootRoute, Link, Outlet } from "@tanstack/react-router"
+import { createRootRoute, HeadContent, lazyRouteComponent, Scripts } from "@tanstack/react-router"
+import type { ReactNode } from "react"
 
-import { CodeDialog } from "../panels/CodeDialog.tsx"
+import { Loading } from "../Loading.tsx"
+import { NotFound } from "../NotFound.tsx"
+import { headOf } from "../seo/headOf.ts"
+import { isPage } from "../seo/pages.ts"
+import { describeServer } from "../server/describeServer.ts"
+import styles from "../styles.css?url"
 
-const link =
-  "rounded-lg px-3 py-1.5 whitespace-nowrap max-sm:px-2 text-[13px] font-medium text-quiet transition-colors duration-150 hover:text-white aria-[current=page]:bg-field aria-[current=page]:text-white"
-
-const Mark = () => (
-  <svg viewBox="0 0 32 32" className="size-7" aria-hidden="true">
-    <rect width="32" height="32" rx="9" fill="#f5b90b" />
-    <rect x="4" y="10" width="24" height="12" rx="6" fill="#0d0d0f" />
-    <path d="M8 15q2 3 5 0m6 0q3 3 5 0" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
-  </svg>
+const Document = ({ children }: { readonly children: ReactNode }) => (
+  <html lang="en">
+    <head>
+      <HeadContent />
+    </head>
+    <body>
+      {children}
+      <Scripts />
+    </body>
+  </html>
 )
 
-const Root = () => (
-  <Tooltip.Provider delay={400}>
-    <div className="isolate flex h-dvh flex-col">
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-3 max-sm:gap-1.5">
-        <Mark />
-        <span className="text-sm font-semibold max-sm:hidden">Awakened widget</span>
-        <nav className="flex flex-1 gap-1 sm:ml-3">
-          <Link to="/" className={link}>Studio</Link>
-          <Link to="/site" className={link}>On a site</Link>
-          <Link to="/testnet" className={link}>Testnet</Link>
-          <Link to="/dashboard" className={link}>Dashboard</Link>
-        </nav>
-        <CodeDialog />
-      </header>
-      <div className="min-h-0 flex-1">
-        <Outlet />
-      </div>
-    </div>
-  </Tooltip.Provider>
-)
+export const Route = createRootRoute({
+  head: ({ loaderData, matches }) => {
+    // For an address without a page there is only this route.
+    const path = matches.length > 1 ? matches.at(-1)?.pathname ?? "" : ""
+    const page = loaderData !== undefined && isPage(path)
+      ? headOf(loaderData.origin, path)
+      : { meta: [{ title: "Not found" }, { name: "robots", content: "noindex" }], links: [] }
 
-export const Route = createRootRoute({ component: Root })
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { name: "theme-color", content: "#0a0a0b" },
+        { name: "color-scheme", content: "dark" },
+        ...page.meta
+      ],
+      links: [
+        { rel: "stylesheet", href: styles },
+        { rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
+        { rel: "icon", href: "/icon-32.png", type: "image/png", sizes: "32x32" },
+        { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+        { rel: "manifest", href: "/site.webmanifest" },
+        ...page.links
+      ]
+    }
+  },
+  // The server says what it has keys for and what the page is about. 3D, custom elements and a wallet need a browser.
+  ssr: "data-only",
+  loader: () => describeServer(),
+  staleTime: Number.POSITIVE_INFINITY,
+  shellComponent: Document,
+  pendingComponent: Loading,
+  pendingMinMs: 0,
+  notFoundComponent: NotFound,
+  component: lazyRouteComponent(() => import("../App.tsx"), "App")
+})

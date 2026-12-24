@@ -11,10 +11,9 @@ import { mainnet } from "wagmi/chains"
 import { Toggle } from "../controls/Toggle.tsx"
 import { Collection } from "../dashboard/Collection.tsx"
 import { mainnets } from "../dashboard/mainnets.ts"
-import { type Finder, finders, firstFinder } from "../dashboard/useHoldings.ts"
 import { idOf } from "../nfts/idOf.ts"
-import { hasAlchemy, hasOpenSea } from "../nfts/providers.ts"
 import { usePlayground } from "../playground/Playground.tsx"
+import { useServer } from "../server/useServer.ts"
 import { Button } from "../ui/Button.tsx"
 import { Popover } from "../ui/Popover.tsx"
 import { Segmented } from "../ui/Segmented.tsx"
@@ -35,7 +34,7 @@ const Dashboard = () => {
   const button = useRef<AwakenButton.AwakenButton>(null)
   const [refused, setRefused] = useState(false)
   const [chain, setChain] = useState(everywhere)
-  const [finder, setFinder] = useState<Finder | null>(firstFinder)
+  const { hasOpenSea } = useServer()
   const [features, setFeatures] = useState({ wallet: false, payments: false })
   const [chosen, setChosen] = useState<OwnedNft.OwnedNft | null>(null)
   const [woken, setWoken] = useState<ReadonlySet<string>>(new Set())
@@ -93,7 +92,7 @@ const Dashboard = () => {
           : (
             <>
               <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
-                {finder === null ? null : (
+                {!hasOpenSea ? null : (
                   <Segmented
                     label="Chain"
                     isCompact
@@ -125,22 +124,12 @@ const Dashboard = () => {
                       value={features.payments}
                       onChange={(payments) => setFeatures((before) => ({ ...before, payments }))}
                     />
-                    {finder === null || !hasAlchemy || !hasOpenSea ? null : (
-                      <Segmented
-                        label="Who finds your NFTs"
-                        of={finders}
-                        value={finder}
-                        labelOf={(value) => value === "opensea" ? "OpenSea" : "Alchemy"}
-                        onChange={setFinder}
-                      />
-                    )}
                   </div>
                 </Popover>
               </div>
               <Collection
                 client={client}
                 owner={address}
-                finder={finder}
                 chainId={chain === everywhere ? null : Number(chain)}
                 woken={woken}
                 onOpen={open}

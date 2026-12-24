@@ -11,8 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SiteRouteImport } from './routes/site'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TestnetRouteImport } from './routes/testnet'
+import { Route as ApiOpenseaSplatRouteImport } from './routes/api/opensea.$'
+import { Route as ApiRpcNetworkRouteImport } from './routes/api/rpc.$network'
+import { Route as ApiAlchemyNetworkGetNFTsForOwnerRouteImport } from './routes/api/alchemy.$network.getNFTsForOwner'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -24,9 +29,19 @@ const DashboardRoute = DashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SiteRoute = SiteRouteImport.update({
   id: '/site',
   path: '/site',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TestnetRoute = TestnetRouteImport.update({
@@ -34,39 +49,103 @@ const TestnetRoute = TestnetRouteImport.update({
   path: '/testnet',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiOpenseaSplatRoute = ApiOpenseaSplatRouteImport.update({
+  id: '/api/opensea/$',
+  path: '/api/opensea/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRpcNetworkRoute = ApiRpcNetworkRouteImport.update({
+  id: '/api/rpc/$network',
+  path: '/api/rpc/$network',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAlchemyNetworkGetNFTsForOwnerRoute =
+  ApiAlchemyNetworkGetNFTsForOwnerRouteImport.update({
+    id: '/api/alchemy/$network/getNFTsForOwner',
+    path: '/api/alchemy/$network/getNFTsForOwner',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/site': typeof SiteRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/testnet': typeof TestnetRoute
+  '/api/opensea/$': typeof ApiOpenseaSplatRoute
+  '/api/rpc/$network': typeof ApiRpcNetworkRoute
+  '/api/alchemy/$network/getNFTsForOwner': typeof ApiAlchemyNetworkGetNFTsForOwnerRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/site': typeof SiteRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/testnet': typeof TestnetRoute
+  '/api/opensea/$': typeof ApiOpenseaSplatRoute
+  '/api/rpc/$network': typeof ApiRpcNetworkRoute
+  '/api/alchemy/$network/getNFTsForOwner': typeof ApiAlchemyNetworkGetNFTsForOwnerRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/site': typeof SiteRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/testnet': typeof TestnetRoute
+  '/api/opensea/$': typeof ApiOpenseaSplatRoute
+  '/api/rpc/$network': typeof ApiRpcNetworkRoute
+  '/api/alchemy/$network/getNFTsForOwner': typeof ApiAlchemyNetworkGetNFTsForOwnerRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dashboard' | '/site' | '/testnet'
+  fullPaths:
+    | '/'
+    | '/dashboard'
+    | '/robots.txt'
+    | '/site'
+    | '/sitemap.xml'
+    | '/testnet'
+    | '/api/opensea/$'
+    | '/api/rpc/$network'
+    | '/api/alchemy/$network/getNFTsForOwner'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dashboard' | '/site' | '/testnet'
-  id: '__root__' | '/' | '/dashboard' | '/site' | '/testnet'
+  to:
+    | '/'
+    | '/dashboard'
+    | '/robots.txt'
+    | '/site'
+    | '/sitemap.xml'
+    | '/testnet'
+    | '/api/opensea/$'
+    | '/api/rpc/$network'
+    | '/api/alchemy/$network/getNFTsForOwner'
+  id:
+    | '__root__'
+    | '/'
+    | '/dashboard'
+    | '/robots.txt'
+    | '/site'
+    | '/sitemap.xml'
+    | '/testnet'
+    | '/api/opensea/$'
+    | '/api/rpc/$network'
+    | '/api/alchemy/$network/getNFTsForOwner'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
   SiteRoute: typeof SiteRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TestnetRoute: typeof TestnetRoute
+  ApiOpenseaSplatRoute: typeof ApiOpenseaSplatRoute
+  ApiRpcNetworkRoute: typeof ApiRpcNetworkRoute
+  ApiAlchemyNetworkGetNFTsForOwnerRoute: typeof ApiAlchemyNetworkGetNFTsForOwnerRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -85,11 +164,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/site': {
       id: '/site'
       path: '/site'
       fullPath: '/site'
       preLoaderRoute: typeof SiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/testnet': {
@@ -99,15 +192,50 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TestnetRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/opensea/$': {
+      id: '/api/opensea/$'
+      path: '/api/opensea/$'
+      fullPath: '/api/opensea/$'
+      preLoaderRoute: typeof ApiOpenseaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/rpc/$network': {
+      id: '/api/rpc/$network'
+      path: '/api/rpc/$network'
+      fullPath: '/api/rpc/$network'
+      preLoaderRoute: typeof ApiRpcNetworkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/alchemy/$network/getNFTsForOwner': {
+      id: '/api/alchemy/$network/getNFTsForOwner'
+      path: '/api/alchemy/$network/getNFTsForOwner'
+      fullPath: '/api/alchemy/$network/getNFTsForOwner'
+      preLoaderRoute: typeof ApiAlchemyNetworkGetNFTsForOwnerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
   SiteRoute: SiteRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TestnetRoute: TestnetRoute,
+  ApiOpenseaSplatRoute: ApiOpenseaSplatRoute,
+  ApiRpcNetworkRoute: ApiRpcNetworkRoute,
+  ApiAlchemyNetworkGetNFTsForOwnerRoute: ApiAlchemyNetworkGetNFTsForOwnerRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}

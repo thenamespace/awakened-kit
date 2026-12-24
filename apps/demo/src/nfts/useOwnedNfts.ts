@@ -4,11 +4,13 @@ import { useQuery } from "@tanstack/react-query"
 import type { Address } from "viem"
 import { useConfig } from "wagmi"
 
-import { alchemy, hasAlchemy, listable } from "./providers.ts"
+import { useServer } from "../server/useServer.ts"
+import { alchemy, listable } from "./providers.ts"
 
 /** The real NFTs of an account, through the widget's own sources. `apiKey` is one that was typed in the page. */
 export const useOwnedNfts = (owner: Address | null, apiKey = "") => {
   const config = useConfig()
+  const { hasAlchemy } = useServer()
 
   return useQuery({
     queryKey: ["nfts", owner, apiKey],

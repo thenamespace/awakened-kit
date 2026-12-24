@@ -1,8 +1,5 @@
 import { NftSource } from "@awakened-fun/widget"
 
-export const hasAlchemy = import.meta.env.VITE_HAS_ALCHEMY
-export const hasOpenSea = import.meta.env.VITE_HAS_OPENSEA
-
 export const alchemy = NftSource.alchemy({ url: "/api/alchemy" })
 export const openSea = NftSource.openSea({ url: "/api/opensea" })
 

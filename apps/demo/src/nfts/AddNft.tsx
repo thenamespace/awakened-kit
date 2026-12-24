@@ -8,12 +8,12 @@ import { File } from "../controls/File.tsx"
 import { Group } from "../controls/Group.tsx"
 import { Text } from "../controls/Text.tsx"
 import { usePlayground } from "../playground/Playground.tsx"
+import { useServer } from "../server/useServer.ts"
 import { Button } from "../ui/Button.tsx"
 import { Dialog } from "../ui/Dialog.tsx"
 import { useConnectWallet } from "../wallet/useConnectWallet.ts"
 import { idOf } from "./idOf.ts"
 import { nftOfPicture } from "./ownPicture.ts"
-import { hasAlchemy } from "./providers.ts"
 import { useOwnedNfts } from "./useOwnedNfts.ts"
 import { pictureOf, titleOf } from "./words.ts"
 
@@ -24,6 +24,7 @@ const Found = (
     readonly onChoose: (nft: OwnedNft.OwnedNft) => void
   }
 ) => {
+  const { hasAlchemy } = useServer()
   const { data, error, isPending } = useOwnedNfts(owner, apiKey)
   if (isPending) return <output className="text-xs text-quiet">Looking for NFTs</output>
   if (error !== null) return <p role="alert" className="text-xs text-red-300">{error.message}</p>
@@ -63,6 +64,7 @@ const Found = (
 /** Brings an NFT that is not in the list: any picture, or one from a wallet. */
 export const AddNft = () => {
   const { choose } = usePlayground()
+  const { hasAlchemy } = useServer()
   const { address } = useAccount()
   const { mutate: disconnect } = useDisconnect()
   const connect = useConnectWallet()

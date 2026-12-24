@@ -4,29 +4,22 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import type { Address } from "viem"
 
 import { idOf } from "../nfts/idOf.ts"
-import { alchemy, hasAlchemy, hasOpenSea, listable, openSea } from "../nfts/providers.ts"
+import { listable, openSea } from "../nfts/providers.ts"
 import { mainnets } from "./mainnets.ts"
-
-export const finders = ["opensea", "alchemy"] as const
-export type Finder = typeof finders[number]
-
-/** The provider there is a key for. OpenSea finds more. */
-export const firstFinder: Finder | null = hasOpenSea ? "opensea" : hasAlchemy ? "alchemy" : null
-
-const sources = { opensea: openSea, alchemy } as const
 
 /** Every NFT of an account on the chosen chains, a page at a time. */
 export const useHoldings = (
   client: Awakened.Awakened,
-  { chainId, finder, owner }: {
+  { chainId, hasOpenSea, owner }: {
     readonly owner: Address | undefined
-    readonly finder: Finder | null
+    /** Without it only a few collections can be found. */
+    readonly hasOpenSea: boolean
     /** `null` for all of them. */
     readonly chainId: number | null
   }
 ) =>
   useInfiniteQuery({
-    queryKey: ["holdings", owner, finder, chainId],
+    queryKey: ["holdings", owner, hasOpenSea, chainId],
     enabled: owner !== undefined,
     retry: false,
     staleTime: 60_000,
@@ -39,9 +32,9 @@ export const useHoldings = (
           owner,
           cursor: pageParam,
           signal,
-          ...(finder === null
-            ? { collections: listable }
-            : { source: sources[finder], chains: chainId === null ? mainnets.map(({ id }) => id) : [chainId] })
+          ...(hasOpenSea
+            ? { source: openSea, chains: chainId === null ? mainnets.map(({ id }) => id) : [chainId] }
+            : { collections: listable })
         })
   })
 

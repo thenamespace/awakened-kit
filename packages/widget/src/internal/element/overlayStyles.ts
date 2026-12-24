@@ -293,7 +293,9 @@ export const overlayStyles = css`
     width: 16px;
     height: 16px;
     border: 1px solid rgb(255 255 255 / 0.6);
-    box-shadow: 0 0 3px rgb(0 0 0 / 0.25);
+    /* It has to show on a white picture too. */
+    background: rgb(0 0 0 / 0.22);
+    box-shadow: 0 0 3px rgb(0 0 0 / 0.35);
   }
   .touch[aria-pressed="false"]::after {
     animation: ripple 1.8s 1.6s ease-out 3;

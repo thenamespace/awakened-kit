@@ -56,6 +56,7 @@ export const overlayStyles = css`
     -webkit-user-select: none;
     touch-action: manipulation;
     outline: none;
+    container-type: size;
   }
   .scene {
     position: absolute;
@@ -113,9 +114,22 @@ export const overlayStyles = css`
     font-stretch: 94%;
     font-weight: 650;
     letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+  /* A long one takes a second line, upwards: what is under it stays where it is. */
+  .words .title {
+    display: grid;
+    grid-auto-rows: max-content;
+    align-content: end;
+    height: 32px;
+    padding-bottom: 3px;
+  }
+  .words .title > span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 26px;
   }
   .text {
     font-size: 15px;
@@ -146,6 +160,9 @@ export const overlayStyles = css`
     align-items: center;
     gap: 8px;
   }
+  .row .key {
+    max-width: calc(100vw - 9rem);
+  }
   .gap {
     width: 44px;
   }
@@ -158,7 +175,7 @@ export const overlayStyles = css`
     font-weight: 600;
     letter-spacing: -0.01em;
     white-space: nowrap;
-    max-width: calc(100vw - 9rem);
+    max-width: calc(100vw - 2rem);
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--key-ink);
@@ -271,9 +288,6 @@ export const overlayStyles = css`
   .trouble .key {
     margin-top: 20px;
   }
-  .trouble .title {
-    white-space: normal;
-  }
   @keyframes appear {
     from {
       opacity: 0;
@@ -289,6 +303,22 @@ export const overlayStyles = css`
     from {
       opacity: 0;
       transform: translateY(16px) scale(0.94);
+    }
+  }
+  /* Low windows have no room for a second row. */
+  @container (max-height: 440px) {
+    .rise {
+      grid-auto-flow: column;
+      align-items: center;
+    }
+  }
+  /* A phone on its side, with its keyboard open. The card asks for the name already. */
+  @container (max-height: 240px) {
+    .words .title {
+      visibility: hidden;
+    }
+    .rise {
+      margin-top: 4px;
     }
   }
   @media (prefers-reduced-motion: reduce) {

@@ -8,7 +8,7 @@ import { card, pack } from "../print/measures.ts"
 import { createBackdrop } from "./backdrop.ts"
 import { createCard } from "./card.ts"
 import { buildEnvironment, disposeAll } from "./environment.ts"
-import { type Act, packUnitOf, packY, poses, type Size, unitOf } from "./layout.ts"
+import { type Act, liftOf, packUnitOf, packY, poses, type Size, unitOf } from "./layout.ts"
 import { createPack, tearY } from "./pack.ts"
 import { createParticles, flights } from "./particles.ts"
 import { createSeam, seamSize } from "./seam.ts"
@@ -72,6 +72,8 @@ export class Scene {
   /** The move is shown only while nobody is making it. */
   protected isOffering = false
   private hintTime = 0
+  /** Everything is drawn this much higher, in pixels. */
+  private lift = 0
   /** The fingertip that shows the move. */
   mark: HTMLElement | null = null
   private isGone = false
@@ -166,8 +168,9 @@ export class Scene {
     this.camera.position.set(0, 0, distance)
     this.camera.near = distance / 6
     this.camera.far = distance * 3
-    this.camera.updateProjectionMatrix()
-    this.wall.mesh.scale.set(w, h, 1)
+    this.lift = liftOf(size)
+    this.camera.setViewOffset(w, h, 0, this.lift, w, h)
+    this.wall.mesh.scale.set(w, h + this.lift * 2, 1)
     this.wall.uniforms.uReach.value = Math.hypot(w, h) * 0.6
     this.wall.uniforms.uUnit.value = this.unit
     if (this.wakeUp === null) this.pose(this.act, true)
@@ -332,7 +335,7 @@ export class Scene {
   }
 
   protected toWorld(x: number, y: number): { readonly x: number; readonly y: number } {
-    return { x: x - this.size.w / 2, y: this.size.h / 2 - y }
+    return { x: x - this.size.w / 2, y: this.size.h / 2 - this.lift - y }
   }
 
   protected tearPoint(p: number): { readonly x: number; readonly y: number } {
@@ -462,7 +465,7 @@ export class Scene {
     if (this.mark === null) return
     const from = this.tearPoint(0)
     const x = this.size.w / 2 + from.x + (shown * 0.3 * pack.w - 13) * this.packUnit
-    const y = this.size.h / 2 - from.y - (pack.band / 2) * this.packUnit
+    const y = this.size.h / 2 - this.lift - from.y - (pack.band / 2) * this.packUnit
     const seen = this.isOffering ? clamp(t / 0.25) * (1 - clamp((t - 1.5) / 0.2)) : 0
     const press = smooth(0.12, 0.34, t) * (1 - smooth(1.42, 1.6, t))
     this.mark.style.opacity = seen.toFixed(3)

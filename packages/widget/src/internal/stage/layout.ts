@@ -13,6 +13,10 @@ const packScale = 1.08
 export const packY = 44
 /** Words go this far under the middle. */
 const wordsY = 182
+/** What is on the stage reaches this far over the middle. */
+const reach = 252
+/** The words and the button under them need this much, in pixels, however small the rest is. */
+const wordsRoom = 114
 
 /** @internal */
 export const poses: Readonly<Record<Act, { readonly y: number; readonly size: number }>> = {
@@ -53,13 +57,22 @@ export interface Size {
 /** @internal */
 export const unitOf = ({ h, w }: Size): number => Math.min(w / frame.w, h / frame.h, largest)
 
+/** How far everything moves up, in pixels, so the button fits in a low window: a phone on its side, or one with its keyboard open. @internal */
+export const liftOf = (size: Size): number => {
+  const unit = unitOf(size)
+  const missing = wordsRoom - (size.h / 2 - wordsY * unit)
+
+  return Math.max(0, Math.min(missing, size.h / 2 - reach * unit))
+}
+
 /** @internal */
 export const packUnitOf = (size: Size): number => unitOf(size) * packScale
 
 /** @internal */
 export const placesIn = (size: Size): Places => {
   const unit = unitOf(size)
-  const box = (y: number, w: number, h: number): Box => ({ x: (size.w - w) / 2, y: size.h / 2 - y - h / 2, w, h })
+  const middle = size.h / 2 - liftOf(size)
+  const box = (y: number, w: number, h: number): Box => ({ x: (size.w - w) / 2, y: middle - y - h / 2, w, h })
   const cardBox = ({ size: h, y }: typeof poses[Act]) => box(y * unit, ((h * card.w) / card.h) * unit, h * unit)
   const named = poses.naming
   const plate = ((named.size * card.plate) / card.h) * unit
@@ -69,6 +82,6 @@ export const placesIn = (size: Size): Places => {
     sleeper: cardBox(poses.asleep),
     card: cardBox(poses.awake),
     plate: box((named.y - named.size / 2) * unit + plate / 2, ((named.size * card.w) / card.h) * unit, plate),
-    words: size.h / 2 + wordsY * unit
+    words: middle + wordsY * unit
   }
 }

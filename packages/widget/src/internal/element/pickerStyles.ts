@@ -20,7 +20,6 @@ export const pickerStyles = css`
   .picker .title {
     font-size: clamp(22px, 4vh, 30px);
     line-height: 1.2;
-    white-space: normal;
     text-align: center;
   }
   .search {
@@ -64,9 +63,19 @@ export const pickerStyles = css`
     gap: 20px 12px;
     mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 48px), transparent);
   }
+  /* A few of them stand in the middle. With more to come they would jump. */
+  .list:not(:has(.end)) {
+    align-content: safe center;
+    padding-bottom: 12vh;
+  }
   .list li {
     width: clamp(132px, 21vw, 172px);
     animation: rise 420ms calc(var(--i) * 35ms) var(--spring) both;
+  }
+  .list .end {
+    width: 100%;
+    height: 1px;
+    animation: none;
   }
   .tile {
     position: relative;

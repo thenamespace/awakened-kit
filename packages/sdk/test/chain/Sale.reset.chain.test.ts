@@ -23,11 +23,13 @@ const abi = parseAbi([
 const code = <A, R>(effect: Effect.Effect<A, AwakenedError.AwakenedError, R>) =>
   Effect.map(Effect.flip(effect), (error) => error.code)
 
-// A token that says `spender` may take 1 from `owner`, whatever anybody does. An empty call makes it say so.
+// A token that says `spender` may take 1 from `owner`, whatever anybody does. An empty call makes it say so. It refuses to
+// change that, except to an account that calls it straight away, which the NFT's wallet never is in a transaction.
 const stubbornToken = (owner: Address) =>
   concat([
-    "0x3615601f57", // An empty call goes to the event.
-    "0x5f3560e01c63dd62ed3e14601657", // So does `allowance`, to its answer.
+    "0x3615602557", // An empty call goes to the event.
+    "0x5f3560e01c63dd62ed3e14601c57", // So does `allowance`, to its answer.
+    "0x333214601c57", // A direct call gets it too.
     "0x5f5ffd", // Anything else reverts.
     "0x5b60015f5260205ff3",
     "0x5b73",

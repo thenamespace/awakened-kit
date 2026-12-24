@@ -679,7 +679,7 @@ export declare namespace requirePayment {
     /**
      * Who gets the money.
      *
-     * @default the payment address of the NFT's agent
+     * @default the payment address of the NFT's agent, when that can be paid on the price's chain
      */
     readonly payTo?: Address | undefined
     /** The NFT whose agent sells. The answer names it, so payers can check it (ERC-8478). */
@@ -743,7 +743,9 @@ export declare namespace requirePayment {
  *
  * **Gotchas**
  *
- * A payer refuses an agent whose file does not have the server. Put `X402.toService` into `services`.
+ * - A payer refuses an agent whose file does not have the server. Put `X402.toService` into `services`.
+ * - Give `payTo` for a price on another chain than the NFT's when the agent is paid at a contract, such as the NFT's wallet. It
+ *   has no wallet at that address there, so it fails with `InputError` (`InvalidArgument`) instead of asking for lost money.
  *
  * **Example** (Selling an answer)
  *
@@ -1002,7 +1004,8 @@ export declare namespace wasUsed {
  *
  * **Gotchas**
  *
- * - `false` can still become `true` until the payment expires.
+ * - `false` can still become `true` until the payment expires, by the chain's clock. Wait until the newest block is later than
+ *   `expires` before you pay again: a device's own clock can be wrong.
  * - Pass `chainId` for a payment on another chain than the client's. A `PaymentError` has it.
  *
  * **Example** (After a lost connection)

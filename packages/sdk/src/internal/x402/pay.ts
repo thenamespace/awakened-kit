@@ -12,7 +12,7 @@ import type * as X402 from "../../X402.ts"
 import { authorizationAbi } from "../abis.ts"
 import { invalidArgument, requireAddress } from "../errors/invalidArgument.ts"
 import { nftContext } from "../nft/reader.ts"
-import { readContract } from "../rpc/readContract.ts"
+import { blockTimestamp, readContract } from "../rpc/readContract.ts"
 import { type Reader, readerOn } from "../rpc/reader.ts"
 import { type Choice, choose } from "./choose.ts"
 import { readPaymentRequired, toHeader } from "./message.ts"
@@ -136,9 +136,12 @@ export const sign = Effect.fnUntraced(function*(
   const { amount, maxTimeoutSeconds, payTo, requirements, token } = choice
   const domain = yield* requireDomain(reader, token, choice.domain)
   const { address: payer, sign: signAs } = yield* payerOf(reader, from)
-  yield* requireBalance(reader, payer, choice)
+  const [blockTime] = yield* Effect.all([blockTimestamp(reader), requireBalance(reader, payer, choice)], {
+    concurrency: "unbounded"
+  })
 
-  const now = Math.floor((yield* Clock.currentTimeMillis) / 1000)
+  // The token goes by the chain's time, and with a clock that is behind it the payment would be over already.
+  const now = Math.max(Math.floor((yield* Clock.currentTimeMillis) / 1000), Number(blockTime))
   const validBefore = now + Math.ceil(Math.min(maxTimeoutSeconds, maxSeconds))
   const nonce = bytesToHex(crypto.getRandomValues(new Uint8Array(32)))
   const signature = yield* signAs({

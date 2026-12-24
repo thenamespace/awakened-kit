@@ -74,6 +74,8 @@ const attempt = Effect.fnUntraced(function*(
           ...headers
         },
         signal,
+        // Another server must not get the key and the seller's signature.
+        redirect: "manual",
         ...(body === undefined ? {} : {
           method: "POST",
           // OpenSea writes large numbers as text.

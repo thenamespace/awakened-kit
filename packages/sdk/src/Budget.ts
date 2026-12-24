@@ -259,6 +259,12 @@ export declare namespace spend {
  *   whole budget.
  * - It fails with `ChainError` (`ContractReverted`) before it is sent when the period's budget is used up, the budget
  *   ended, or the holder took it back. The `detail` of the reason has the words of the contract.
+ * - It also fails with `InputError` (`InvalidArgument`) when the transaction moved no tokens from `payer` to `to`.
+ *
+ * **Gotchas**
+ *
+ * A grant from somebody else, such as a client of your server, can say anything. Check its `token` and its `payer` before you
+ * work for its money.
  *
  * **Example** (Spending from a server)
  *

@@ -143,7 +143,8 @@ export const checkPayee = Effect.fnUntraced(function*(
     // A key has the same address on every EVM chain. A contract does not have to.
     if (
       isSamePayee(payTo, agentWallet)
-      && (isRegistryChain || (evm.test(network) && !(yield* hasContractCode(reader, agentWallet))))
+      && (isRegistryChain ||
+        (evm.test(network) && !(yield* hasContractCode(reader, agentWallet).pipe(orNotRead("code")))))
     ) {
       return answer("verified-wallet", { isHolder: yield* isHolder })
     }

@@ -18,6 +18,7 @@ import { executeCalls } from "../nftWallet/execute.ts"
 import { readExposure } from "../nftWallet/exposure.ts"
 import { requireBlock } from "../nftWallet/history.ts"
 import { make as makePlan } from "../plan/plan.ts"
+import { isExhausted } from "../rpc/batch.ts"
 import { call } from "../rpc/readContract.ts"
 import { make as makeWrite } from "../write/write.ts"
 import { holderOf, paidElsewhere } from "./report.ts"
@@ -46,13 +47,27 @@ const closingCalls = ({ allowances, nfts, operators }: NftWallet.Exposure): Read
   ]
 }
 
-// Anybody can make a token that says it has an allowance and refuses to close it. One must not stop all the others.
-const canRun = ({ reader }: NftContext, wallet: Address, { data, to }: Plan.Call): Effect.Effect<boolean, ReadError> =>
-  call(reader, { from: wallet, to, data }).pipe(
+// Anybody can make a token that says it has an allowance and refuses to close it. One must not stop all the others. It runs as
+// it will in the transaction, from the holder and through the wallet: a token can tell the difference.
+const canRun = (
+  context: NftContext,
+  { holder, wallet }: { readonly holder: Address; readonly wallet: Address },
+  closing: Plan.Call
+): Effect.Effect<boolean, ReadError> => {
+  const { nft, reader } = context
+
+  return Effect.forEach(
+    executeCalls(context, { nft }, wallet, [closing]),
+    ({ data, to }) => call(reader, { from: holder, to, data }),
+    { discard: true }
+  ).pipe(
     Effect.as(true),
-    Effect.catchIf((failure) => isRevert(failure.cause), () => Effect.succeed(false)),
-    Effect.mapError((failure) => fromRead(failure.cause, { ...reader.context, contract: to, functionName: "eth_call" }))
+    Effect.catchIf(({ cause }) => isRevert(cause) || isExhausted(cause), () => Effect.succeed(false)),
+    Effect.mapError(({ cause }) =>
+      fromRead(cause, { ...reader.context, contract: closing.to, functionName: "eth_call" })
+    )
   )
+}
 
 /**
  * The calls the NFT's wallet closes its allowances with, and a warning when some stay open.
@@ -61,8 +76,7 @@ const canRun = ({ reader }: NftContext, wallet: Address, { data, to }: Plan.Call
  */
 export const closeAllowances = Effect.fnUntraced(function*(
   context: NftContext,
-  wallet: Address,
-  fromBlock: bigint
+  { fromBlock, holder, wallet }: { readonly fromBlock: bigint; readonly holder: Address; readonly wallet: Address }
 ): Effect.fn.Return<
   { readonly calls: ReadonlyArray<Plan.Call>; readonly warnings: ReadonlyArray<Plan.Warning> },
   ReadError
@@ -82,7 +96,7 @@ export const closeAllowances = Effect.fnUntraced(function*(
     }
   }
 
-  const calls = yield* Effect.filter(wanted, (closing) => canRun(context, wallet, closing), {
+  const calls = yield* Effect.filter(wanted, (closing) => canRun(context, { holder, wallet }, closing), {
     concurrency: "unbounded"
   })
 
@@ -158,7 +172,7 @@ export const reset = (options: Sale.reset.Options): Write.Write<void, Sale.reset
       const [paid, file, closing] = yield* Effect.all([
         paidElsewhere(context, agentIds, wallet),
         replaceFile(context, agentIds[0], fileUrl),
-        closeAllowances(context, wallet, fromBlock)
+        closeAllowances(context, { fromBlock, holder, wallet })
       ], { concurrency: "unbounded" })
       const calls = [
         ...Arr.map(paid, ({ agentId }) => clearPayment(context, agentId)),

@@ -408,7 +408,10 @@ export interface TermsRequest {
 export interface Terms {
   /** Who gets a share of the price. `100` basis points are 1%. */
   readonly fees: ReadonlyArray<{ readonly recipient: Address; readonly basisPoints: number }>
-  /** The Seaport conduit that moves the NFT. 32 zero bytes stand for Seaport itself. */
+  /**
+   * The Seaport conduit that moves the NFT. 32 zero bytes stand for Seaport itself. `Sale.list` takes OpenSea's too, and any
+   * other only when the seller names it in `conduits`.
+   */
   readonly conduitKey: Hex
   /** A contract that checks each purchase, for a market that has one. */
   readonly zone?: Address | undefined
@@ -460,6 +463,8 @@ export interface Signature {
  * - An order book keeps the order and the signature of each listing. It holds no NFT and no money.
  * - It is trusted with little. The SDK builds the order, reads what a buyer sees from the order itself, and asks the chain
  *   whether it can still be bought. An order book can hide a listing, and it cannot change one.
+ * - It does set the fees and the conduit of a new listing. `Sale.list` shows the seller the fees, and refuses a conduit nobody
+ *   named.
  * - A `SaleError` that a method rejects with stays as it is. Anything else becomes one (`MarketFailed`), with it as the `cause`.
  *
  * **Example** (An order book on your own server)
@@ -520,6 +525,13 @@ export declare namespace list {
     /** For how long: more than 0 and at most 365. Markets take less: OpenSea about 180. */
     readonly days: number
     /**
+     * Keys of Seaport conduits you trust, for a market that has its own. Whoever controls a conduit can take **every** NFT and
+     * token you approve for it, so read who does first. Seaport itself and OpenSea's conduits need no mention.
+     *
+     * @default []
+     */
+    readonly conduits?: ReadonlyArray<Hex> | undefined
+    /**
      * Locks the NFT's wallet until the listing ends, so a buyer sees that you cannot empty it. Nobody can undo that, and the
      * buyer has to wait for the end of it too.
      *
@@ -554,7 +566,10 @@ export declare namespace list {
  * - The first time, the market also needs an approval: `setApprovalForAll` for the collection, or `approve` for a collection older
  *   than ERC-721. After that, a listing is a signature and no transaction.
  * - `lock` calls `lock` on the ERC-6551 account, for exactly as long as the listing.
- * - The plan has the warning `CHEAPER_LISTING_ACTIVE` when somebody can still buy the NFT for less.
+ * - The signature in the plan's `requirements` says the price, and what is left of it after the market's fees.
+ * - The plan has the warning `CHEAPER_LISTING_ACTIVE` when somebody can still buy the NFT for less, `OTHER_LISTING_ACTIVE` when
+ *   they can for another currency, and `HIGH_FEES` when the market takes more than 15%.
+ * - It fails with `SaleError` (`OrderMismatch`) for a market with a conduit of its own that is not in `conduits`.
  *
  * **Gotchas**
  *
@@ -798,6 +813,10 @@ export declare namespace buy {
  * - **Without `expect`, the seller can empty the NFT's wallet just before you buy it.** `expect` needs a wallet that sends atomic
  *   batches: it fails with `WalletError` (`WalletBatchUnsupported`) otherwise, and never becomes a check afterwards. It also
  *   fails while the NFT's wallet is locked, with `NftWalletError` (`NftWalletLocked`).
+ * - `expect` cannot prove a token whose `transfer` returns `false` instead of failing, such as Compound's cTokens. It fails with
+ *   `InputError` (`InvalidArgument`) for one.
+ * - A seller can make a token that lets nobody close its allowance once the purchase is sent, and the purchase fails with it.
+ *   `reset: false` buys anyway. Send `Sale.reset` after that.
  * - `expect` covers the moment of the purchase. Somebody the seller let in after the plan was made can still take a token later,
  *   so send `Sale.reset` once more, or move what is worth much.
  *

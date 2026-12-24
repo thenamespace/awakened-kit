@@ -18,7 +18,7 @@ import { walletAddress } from "../nftWallet/address.ts"
 import { readPaymentAddress } from "../payments/get.ts"
 import { currentBlock, firstBlock } from "../rpc/block.ts"
 import { readerOn } from "../rpc/reader.ts"
-import { maxWindow, readWalletEvent, typedDataOf } from "./delegation.ts"
+import { hasContractCode, maxWindow, readWalletEvent, typedDataOf } from "./delegation.ts"
 import { toHeader } from "./message.ts"
 import { requireAmount } from "./pay.ts"
 import { accountPayer, nftWalletPayer } from "./payer.ts"
@@ -58,6 +58,16 @@ export const requirePayment = Effect.fn("X402.requirePayment")(function*(
     const nftReads = yield* nftContext(awakened, nft, { operation })
     const { chainId: nftChainId } = nftReads.nft
     const { address, agentId } = yield* requirePaymentAddress(nftReads, options.agentId)
+    // A key has the same address on every chain. At a contract's address, another chain has nothing or somebody else.
+    const isElsewhere = options.payTo === undefined && chainId !== nftChainId
+    if (isElsewhere && (yield* hasContractCode(nftReads.reader, address))) {
+      return yield* invalidArgument(
+        "payTo",
+        undefined,
+        `the agent is paid at ${address}, a contract on chain ${nftChainId}: give an address you control on ${chainId}`,
+        context
+      )
+    }
 
     return {
       address,

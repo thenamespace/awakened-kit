@@ -435,7 +435,7 @@ DevnetTest.layer(Local, { isolate: true })("X402.pay", (it) => {
 
   it.effect("lets a payment live as long as the server asks, and 10 minutes at most", () =>
     Effect.gen(function*() {
-      const { layer } = yield* withFacilitator
+      const { ethereum, layer } = yield* withFacilitator
       const lifetimeOf = (maxTimeoutSeconds: number) =>
         Effect.map(
           X402.pay({ required: { x402Version: 2, accepts: [{ ...price, maxTimeoutSeconds }] }, limit }),
@@ -443,14 +443,19 @@ DevnetTest.layer(Local, { isolate: true })("X402.pay", (it) => {
         )
 
       const lifetimes = yield* Effect.gen(function*() {
-        yield* TestClock.setTime(1_800_000_000_000)
+        yield* TestClock.setTime(1_900_000_000_000)
+        const [minute, day] = yield* Effect.all([lifetimeOf(60), lifetimeOf(86_400)])
+        // Now the device's clock is behind the chain, whose time decides.
+        yield* ethereum.use((client) => client.setNextBlockTimestamp({ timestamp: 1_900_000_100n }))
+        yield* ethereum.use((client) => client.mine({ blocks: 1 }))
 
-        return yield* Effect.all([lifetimeOf(60), lifetimeOf(86_400)])
+        return { minute, day, clockBehind: yield* lifetimeOf(60) }
       }).pipe(Effect.provide(layer), Effect.provide(TestClock.layer()))
 
-      assert.deepStrictEqual(lifetimes, [
-        [1_800_000_060, "2027-01-15T08:01:00.000Z"],
-        [1_800_000_600, "2027-01-15T08:10:00.000Z"]
-      ])
+      assert.deepStrictEqual(lifetimes, {
+        minute: [1_900_000_060, "2030-03-17T17:47:40.000Z"],
+        day: [1_900_000_600, "2030-03-17T17:56:40.000Z"],
+        clockBehind: [1_900_000_160, "2030-03-17T17:49:20.000Z"]
+      })
     }))
 })

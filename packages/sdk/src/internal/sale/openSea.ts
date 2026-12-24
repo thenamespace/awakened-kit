@@ -12,6 +12,7 @@ import type * as OpenSea from "../../OpenSea.ts"
 import type * as Sale from "../../Sale.ts"
 import type * as SaleError from "../../SaleError.ts"
 import { run } from "../run.ts"
+import { openSeaConduits } from "./conduit.ts"
 import { marketFailed } from "./market.ts"
 import { type HttpConfig, RequestFailure, send } from "./openSeaHttp.ts"
 
@@ -20,17 +21,18 @@ const publicUrl = "https://api.opensea.io"
 // The same contract on every chain.
 const { seaport } = Deployments.ethereum.contracts
 
+// OpenSea names chains instead of numbering them.
+const chainNames: Readonly<Record<number, string>> = { 1: "ethereum", 8453: "base", 4663: "robinhood" }
+
 interface Chain {
   readonly name: string
-  /** The conduit it moves NFTs through. */
   readonly conduitKey: Hex
 }
 
-// OpenSea names chains instead of numbering them.
-const chains: Readonly<Record<number, Chain>> = {
-  1: { name: "ethereum", conduitKey: "0x0000007b02230091a7ed01230072f7006a004d60a8d4e71d599b8104250f0000" },
-  8453: { name: "base", conduitKey: "0x0000007b02230091a7ed01230072f7006a004d60a8d4e71d599b8104250f0000" },
-  4663: { name: "robinhood", conduitKey: "0x61159fefdfada89302ed55f8b9e89e2d67d8258712b3a3f89aa88525877f1d5e" }
+const chainOf = (chainId: number): Chain | undefined => {
+  const [name, conduitKey] = [chainNames[chainId], openSeaConduits[chainId]]
+
+  return name === undefined || conduitKey === undefined ? undefined : { name, conduitKey }
 }
 
 const Party = Schema.String.pipe(Schema.refine((text): text is Address => isAddress(text, { strict: false })))
@@ -124,7 +126,7 @@ export const make = (options: OpenSea.Options): EffectSale.Orders<SaleError.Sale
     chainId: number,
     use: (chain: Chain) => Effect.Effect<A, RequestFailure>
   ): Effect.Effect<A, SaleError.SaleError> => {
-    const chain = chains[chainId]
+    const chain = chainOf(chainId)
 
     return Effect.mapError(
       chain === undefined ? new RequestFailure({ detail: `it does not serve chain ${chainId}` }) : use(chain),

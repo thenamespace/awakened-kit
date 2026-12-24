@@ -6,6 +6,7 @@ import {
   erc20Abi,
   isAddress,
   isAddressEqual,
+  parseEventLogs,
   zeroAddress,
   zeroHash
 } from "viem"
@@ -75,6 +76,19 @@ export const spend = (options: Budget.spend.Options): Write.Write<void, Budget.s
         }]
       })
     }),
-    value: () => undefined
+    value: () => undefined,
+    // A grant names its own contract, and one that is made up can take the call and do nothing.
+    confirmed: Effect.fnUntraced(function*({ receipts }) {
+      const { grant, to } = options
+      const isPaid = parseEventLogs({
+        abi: erc20Abi,
+        eventName: "Transfer",
+        logs: receipts.flatMap(({ logs }) => logs)
+      }).some(({ address, args }) =>
+        isAddressEqual(address, grant.token) && isAddressEqual(args.from, grant.payer) && isAddressEqual(args.to, to)
+        && args.value > BigInt(0)
+      )
+      if (!isPaid) return yield* invalid("grant", grant, "the transaction was sent, and its contract moved no tokens")
+    })
   })
 }

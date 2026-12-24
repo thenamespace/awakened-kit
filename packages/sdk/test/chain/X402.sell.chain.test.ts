@@ -1,5 +1,5 @@
 import { X402 as PromiseX402 } from "@awakened-fun/sdk"
-import { Identity, Write, X402 } from "@awakened-fun/sdk/effect"
+import { Identity, Payments, Write, X402 } from "@awakened-fun/sdk/effect"
 import { assert } from "@effect/vitest"
 import { Devnet } from "devnet/effect"
 import { DevnetTest } from "devnet/vitest/effect"
@@ -97,6 +97,36 @@ DevnetTest.layer(Local, { isolate: true })("X402.requirePayment", (it) => {
         noTime: "INVALID_ARGUMENT",
         payable: "ok",
         notPayable: "TOKEN_NOT_PAYABLE"
+      })
+    }))
+
+  it.effect("asks for no money on another chain at the address of a contract, which is not there", () =>
+    Effect.gen(function*() {
+      const { account, ethereum, layer } = yield* withSeller()
+
+      const codes = yield* Effect.gen(function*() {
+        const ask = (options: Partial<PromiseX402.requirePayment.Parameters>) =>
+          Effect.map(
+            failure(
+              X402.requirePayment({ url, price: { token: usdcOnBase, amount: 1n, chainId: 8453 }, nft, ...options })
+            ),
+            ({ code }) => code
+          )
+        const nftWallet = yield* ask({})
+        const given = yield* ask({ payTo: treasury })
+        yield* Write.send(Payments.set({ nft, to: account.address }))
+        const key = yield* ask({})
+        yield* ethereum.use((client) => client.setCode({ address: account.address, bytecode: "0x00" }))
+
+        return { nftWallet, given, key, contract: yield* ask({}) }
+      }).pipe(Effect.provide(layer))
+
+      assert.deepStrictEqual(codes, {
+        nftWallet: "INVALID_ARGUMENT",
+        // These get as far as the token, which this copy of Base does not have.
+        given: "TOKEN_NOT_PAYABLE",
+        key: "TOKEN_NOT_PAYABLE",
+        contract: "INVALID_ARGUMENT"
       })
     }))
 })

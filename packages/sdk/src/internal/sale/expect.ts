@@ -8,13 +8,14 @@ import type * as Plan from "../../Plan.ts"
 import type * as Sale from "../../Sale.ts"
 import * as SaleError from "../../SaleError.ts"
 import { nftAbi } from "../abis.ts"
-import type { ReadError } from "../errors/fromViem.ts"
+import { fromRead, isRevert, type ReadError } from "../errors/fromViem.ts"
 import { invalidArgument, requireAddress } from "../errors/invalidArgument.ts"
 import { type NftContext, nftContext } from "../nft/reader.ts"
 import { standardOf } from "../nft/token.ts"
 import { walletAddress } from "../nftWallet/address.ts"
 import { transferData } from "../nftWallet/send.ts"
-import { nativeBalance, probeContract } from "../rpc/readContract.ts"
+import { isExhausted } from "../rpc/batch.ts"
+import { call, nativeBalance, probeContract } from "../rpc/readContract.ts"
 import type { Explainer } from "../write/explain.ts"
 
 interface Expected {
@@ -77,6 +78,48 @@ export const findGone = Effect.fnUntraced(function*(
   }
 
   return undefined
+})
+
+/**
+ * Fails for a token whose `transfer` does not revert when the sender has too little: it would prove nothing. Some return
+ * `false` instead, or an error's number, and the NFT's wallet does not look at that.
+ *
+ * @internal
+ */
+export const requireProof = Effect.fnUntraced(function*(
+  { reader }: NftContext,
+  wallet: Address,
+  { tokens }: Expected
+): Effect.fn.Return<void, InputError.InputError | ReadError> {
+  yield* Effect.forEach(tokens, ({ token }) =>
+    Effect.gen(function*() {
+      const held = yield* probeContract(reader, {
+        address: token,
+        abi: erc20Abi,
+        functionName: "balanceOf",
+        args: [wallet]
+      })
+      // `findGone` says that it is no token.
+      if (held === undefined || held === maxUint256) return
+      // Twice as much, because a token that counts in shares rounds.
+      const tooMuch = held > maxUint256 / BigInt(2) ? maxUint256 : held * BigInt(2) + BigInt(1)
+      const data = encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [wallet, tooMuch] })
+      const fails = yield* call(reader, { from: wallet, to: token, data }).pipe(
+        Effect.as(false),
+        Effect.catchIf(({ cause }) => isRevert(cause) || isExhausted(cause), () => Effect.succeed(true)),
+        Effect.mapError(({ cause }) =>
+          fromRead(cause, { ...reader.context, contract: token, functionName: "eth_call" })
+        )
+      )
+      if (fails) return
+
+      return yield* invalidArgument(
+        "expect.tokens",
+        token,
+        "its `transfer` does not fail when there is too little, so the purchase could not prove it",
+        reader.context
+      )
+    }), { concurrency: "unbounded", discard: true })
 })
 
 /**

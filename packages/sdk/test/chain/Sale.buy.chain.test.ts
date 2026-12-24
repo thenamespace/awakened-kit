@@ -390,6 +390,21 @@ DevnetTest.layer(Local, { isolate: true })("Sale.buy with expect", (it) => {
       assert.deepStrictEqual(sent(wallet.requests), [])
     }))
 
+  it.effect("does not trust a token that never fails to prove itself", () =>
+    Effect.gen(function*() {
+      const { ethereum, layer, list, orders } = yield* withContents({ atomic: true })
+      const listing = yield* list()
+      const token = "0x00000000000000000000000000000000000000e1"
+      // It answers 500 to everything, so `transfer` never reverts. Compound's cTokens do so too when there is too little.
+      yield* ethereum.use((client) => client.setCode({ address: token, bytecode: "0x6101f45f5260205ff3" }))
+
+      const refused = yield* failure(
+        Write.prepare(Sale.buy({ listing, orders, expect: { tokens: [{ token, amount: 500n }] } }))
+      ).pipe(Effect.provide(layer))
+
+      assert.deepInclude(refused, { code: "INVALID_ARGUMENT", argument: "expect.tokens", input: token })
+    }))
+
   it.effect("needs a wallet with batches, and an NFT's wallet that is not locked", () =>
     Effect.gen(function*() {
       const { layer, list, orders, sellerLayer, wallet } = yield* withContents()

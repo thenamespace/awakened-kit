@@ -243,6 +243,24 @@ describe("OpenSea", () => {
       assert.strictEqual(error.code, "MARKET_FAILED")
     }))
 
+  it.effect("sends the key to no other server, also when it is redirected there", () =>
+    Effect.gen(function*() {
+      const keys: Array<string | null> = []
+      server.use(
+        http.get(paths.collection, () => HttpResponse.redirect("https://elsewhere.example/", 307)),
+        http.get("https://elsewhere.example/", ({ request }) => {
+          keys.push(request.headers.get("x-api-key"))
+
+          return HttpResponse.json(collection)
+        })
+      )
+
+      const refused = yield* failure(orders.getTerms({ nft, currency: null }))
+
+      assert.deepInclude(refused, { code: "MARKET_FAILED", status: 307 })
+      assert.deepStrictEqual(keys, [])
+    }))
+
   it.effect("reaches a proxy without a key, and stops when the caller does", () =>
     Effect.gen(function*() {
       const headers: Array<readonly [string | null, string | null]> = []

@@ -6,7 +6,7 @@ import * as SaleError from "@awakened-fun/sdk/SaleError"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Data, Effect } from "effect"
-import { type Address, encodeFunctionData, erc721Abi, parseAbi, parseEther, zeroHash } from "viem"
+import { type Address, encodeFunctionData, erc721Abi, type Hex, padHex, parseAbi, parseEther, zeroHash } from "viem"
 
 import { kitty, moreTokenIds, nft as ape, openSeaConduit, usdc } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
@@ -78,6 +78,10 @@ DevnetTest.layer(Local, { isolate: true })("Sale.list", (it) => {
         const { value: listing } = yield* Write.send(plan)
 
         assert.deepStrictEqual(plan.requirements.map(({ kind }) => kind), ["signature"])
+        // The market takes 2.5%, and the holder sees what is left before they sign.
+        const [requirement] = plan.requirements
+        assert.include(requirement?.kind === "signature" ? requirement.description : "", "for 6 ETH until")
+        assert.include(requirement?.kind === "signature" ? requirement.description : "", "You get 5.85 ETH")
         assert.deepStrictEqual([copied, before], ["PLAN_UNSIGNED", []])
         assert.deepStrictEqual(yield* Sale.getListing({ nft, orders }), listing)
       }).pipe(Effect.provide(layer))
@@ -95,8 +99,48 @@ DevnetTest.layer(Local, { isolate: true })("Sale.list", (it) => {
         const cheapest = yield* Write.send(Sale.list({ ...options, orders, price: 4n, currency: usdc }))
 
         assert.deepStrictEqual([otherMoney.hash, otherMoney.hashes, published.length], ["0x", [], 4])
-        assert.deepStrictEqual([otherMoney.plan.warnings, cheapest.plan.warnings], [[], []])
-        assert.deepStrictEqual(cheaper.plan.warnings.map(({ code }) => code), ["CHEAPER_LISTING_ACTIVE"])
+        assert.deepStrictEqual(cheapest.plan.warnings, [])
+        assert.deepStrictEqual(
+          [otherMoney, cheaper].map(({ plan }) => plan.warnings.map(({ code }) => code)),
+          [["OTHER_LISTING_ACTIVE"], ["CHEAPER_LISTING_ACTIVE"]]
+        )
+      }).pipe(Effect.provide(layer))
+    }))
+
+  it.effect("uses a market's own conduit only when the seller names it, and warns about high fees", () =>
+    Effect.gen(function*() {
+      const { account, ethereum, layer, operates, options, orders } = yield* withApe
+      // A key starts with the address of whoever makes the conduit.
+      const conduitKey = padHex(account.address, { dir: "right", size: 32 })
+      const conduits = parseAbi([
+        "function createConduit(bytes32 key, address owner) returns (address)",
+        "function getConduit(bytes32 key) view returns (address conduit, bool exists)"
+      ])
+      const { controller } = openSeaConduit
+      yield* ethereum.send({
+        account,
+        to: controller,
+        data: encodeFunctionData({ abi: conduits, functionName: "createConduit", args: [conduitKey, account.address] })
+      })
+      const [conduit] = yield* ethereum.use((client) =>
+        client.readContract({ address: controller, abi: conduits, functionName: "getConduit", args: [conduitKey] })
+      )
+      const market = (basisPoints: number) => ({
+        ...orders,
+        getTerms: () => Effect.succeed({ fees: [{ recipient: spender, basisPoints }], conduitKey })
+      })
+
+      yield* Effect.gen(function*() {
+        const refused = yield* code(Write.send(Sale.list({ ...options, orders: market(1_500) })))
+        const isApprovedBefore = yield* operates(conduit)
+        const { plan } = yield* Write.send(Sale.list({ ...options, orders: market(1_500), conduits: [conduitKey] }))
+        const expensive = yield* Write.prepare(
+          Sale.list({ ...options, price: price / 2n, orders: market(1_501), conduits: [conduitKey] })
+        )
+
+        assert.deepStrictEqual([refused, isApprovedBefore], ["ORDER_MISMATCH", false])
+        assert.deepStrictEqual([yield* operates(conduit), plan.warnings], [true, []])
+        assert.deepStrictEqual(expensive.warnings.map(({ code }) => code), ["HIGH_FEES"])
       }).pipe(Effect.provide(layer))
     }))
 
@@ -189,8 +233,9 @@ DevnetTest.layer(Local, { isolate: true })("Sale.list", (it) => {
       const { layer, options, orders, otherLayer, published, wallet } = yield* withApe
       const list = (changes: Partial<Parameters<typeof Sale.list<never>>[0]>) =>
         code(Write.send(Sale.list({ ...options, orders, ...changes })))
-      const terms = (changes: Partial<PromiseSale.Terms>) =>
+      const terms = (changes: Partial<PromiseSale.Terms>, conduits: ReadonlyArray<Hex> = []) =>
         list({
+          conduits,
           orders: {
             ...orders,
             getTerms: () => Effect.succeed({ fees: [], conduitKey: zeroHash, ...changes })
@@ -213,7 +258,8 @@ DevnetTest.layer(Local, { isolate: true })("Sale.list", (it) => {
         terms({ zone: mistyped }),
         terms({ conduitKey: "0x01" })
       ]).pipe(Effect.provide(layer))
-      const unknown = yield* terms({ conduitKey: `0x${"11".repeat(32)}` }).pipe(Effect.provide(layer))
+      const conduitKey = `0x${"11".repeat(32)}` as const
+      const unknown = yield* terms({ conduitKey }, [conduitKey]).pipe(Effect.provide(layer))
       const stranger = yield* list({}).pipe(Effect.provide(otherLayer))
 
       assert.deepStrictEqual(invalid, Array.from({ length: 6 }, () => "INVALID_ARGUMENT"))

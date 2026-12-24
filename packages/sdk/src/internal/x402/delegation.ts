@@ -20,7 +20,7 @@ import { getCode } from "viem/actions"
 import type * as AgentFile from "../../AgentFile.ts"
 import type * as X402 from "../../X402.ts"
 import { agentMetadataAbi } from "../abis.ts"
-import type { ReadError } from "../errors/fromViem.ts"
+import { fromRead, type ReadError } from "../errors/fromViem.ts"
 import { makeScanner, scanLogs } from "../event/scan.ts"
 import { probeContract } from "../rpc/readContract.ts"
 import { blockOf, type Reader } from "../rpc/reader.ts"
@@ -177,16 +177,16 @@ const delegatedCode = /^0xef0100[0-9a-f]{40}$/iu
  *
  * @internal
  */
-export const hasContractCode = (reader: Reader, address: Address): Effect.Effect<boolean, NotRead> =>
-  Effect.tryPromise(() => getCode(reader.client, { address, ...blockOf(reader) })).pipe(
-    Effect.map((code = "0x") => code !== "0x" && !delegatedCode.test(code)),
-    orNotRead("code")
-  )
+export const hasContractCode = (reader: Reader, address: Address): Effect.Effect<boolean, ReadError> =>
+  Effect.tryPromise({
+    try: () => getCode(reader.client, { address, ...blockOf(reader) }),
+    catch: (cause) => fromRead(cause, { ...reader.context, contract: address, functionName: "eth_getCode" })
+  }).pipe(Effect.map((code = "0x") => code !== "0x" && !delegatedCode.test(code)))
 
 const isSigned = Effect.fnUntraced(function*(reader: Reader, wallet: Address, delegation: X402.Delegation) {
   const { signature } = delegation
   const hash = hashTypedData(typedDataOf(delegation.message))
-  if (yield* hasContractCode(reader, wallet)) {
+  if (yield* hasContractCode(reader, wallet).pipe(orNotRead("code"))) {
     const answer = yield* probeContract(reader, {
       address: wallet,
       abi: erc1271Abi,

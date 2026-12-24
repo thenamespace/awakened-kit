@@ -304,4 +304,27 @@ DevnetTest.layer(Local, { isolate: true })("Budget", (it) => {
       ])
       assert.strictEqual(yield* received, 0n)
     }))
+
+  it.effect("does not take a transaction that moved no money for a payment", () =>
+    Effect.gen(function*() {
+      const { account, agent, ethereum, token } = yield* withBudgets()
+      const accepting = "0x00000000000000000000000000000000000000e1"
+      // Takes every call and does nothing.
+      yield* ethereum.use((client) => client.setCode({ address: accepting, bytecode: "0x00" }))
+      const grant: Budget.Grant = {
+        chainId: 1,
+        payer: account.address,
+        spender: other.address,
+        token,
+        amount: "10",
+        period: 86_400,
+        expires: null,
+        delegationManager: accepting,
+        context: "0x"
+      }
+
+      const forged = yield* code(Write.send(Budget.spend({ grant, to: shop, amount: 1n })).pipe(Effect.provide(agent)))
+
+      assert.strictEqual(forged, "INVALID_ARGUMENT")
+    }))
 })

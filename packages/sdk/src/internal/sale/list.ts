@@ -6,6 +6,7 @@ import {
   type Address,
   bytesToBigInt,
   encodeFunctionData,
+  formatEther,
   type Hex,
   isAddressEqual,
   maxUint256,
@@ -18,9 +19,10 @@ import * as AgentError from "../../AgentError.ts"
 import type * as EffectSale from "../../effect/Sale.ts"
 import type * as Plan from "../../Plan.ts"
 import type * as Sale from "../../Sale.ts"
+import type * as SaleError from "../../SaleError.ts"
 import type * as Write from "../../Write.ts"
 import { approvalAbi } from "../abis.ts"
-import { fromViem } from "../errors/fromViem.ts"
+import { fromViem, type ReadError } from "../errors/fromViem.ts"
 import { invalidArgument, requireAddress } from "../errors/invalidArgument.ts"
 import { type NftContext, nftContext } from "../nft/reader.ts"
 import { lockStep } from "../nftWallet/lock.ts"
@@ -28,14 +30,17 @@ import { make as makePlan } from "../plan/plan.ts"
 import { blockTimestamp, readContract } from "../rpc/readContract.ts"
 import type { Signer } from "../write/signer.ts"
 import { make as makeWrite } from "../write/write.ts"
+import { openSeaConduits } from "./conduit.ts"
 import { askTerms } from "./market.ts"
-import { moneyItem, nftItem, orderTypes, toListing } from "./order.ts"
+import { mismatch, moneyItem, nftItem, orderTypes, toListing } from "./order.ts"
 import { holderOf } from "./report.ts"
 import { isApproved, operatorOf, readStatus, seaportAbi, seaportOf } from "./seaport.ts"
 
 const day = 86_400
 // The NFT's wallet takes no longer lock, and markets take no longer listing.
 const maxDays = 365
+// In percent. OpenSea's own fee and the most a creator asks for together stay below it.
+const highFees = BigInt(15)
 
 // Restricted, for a zone that checks each purchase, or open to everybody.
 const restricted = 2
@@ -96,24 +101,57 @@ const signOrder = (
     catch: (cause) => fromViem(cause, { ...reader.context, contract: seaport, functionName: "eth_signTypedData_v4" })
   })
 
-// Anybody can still buy a cheaper listing of the same NFT, until its seller cancels it.
-const cheaperWarning = Effect.fnUntraced(function*<E>(
+// Whoever controls a conduit can take every NFT and token its users approved it for, so a market cannot just name one.
+const requireTrusted = (
+  { nft, reader }: NftContext,
+  { conduitKey }: Sale.Terms,
+  conduits: ReadonlyArray<Hex>
+): Effect.Effect<void, SaleError.SaleError> =>
+  Arr.some(
+      [zeroHash, openSeaConduits[nft.chainId], ...conduits],
+      (trusted) => trusted?.toLowerCase() === conduitKey.toLowerCase()
+    )
+    ? Effect.void
+    : Effect.fail(mismatch(
+      `the market moves NFTs through the conduit ${conduitKey}, which could take all others you approve too. `
+        + "Name it in `conduits` when you trust it",
+      reader.context
+    ))
+
+const amountText = (amount: bigint, { currency }: Sale.Listing) =>
+  currency === null ? `${formatEther(amount)} ETH` : `${amount} units of ${currency}`
+
+const feesOf = ({ fees }: Sale.Listing) => Arr.reduce(fees, BigInt(0), (total, { amount }) => total + amount)
+
+// A market sets its fees itself. The holder signs them in a wallet that may show numbers without a meaning.
+const feeWarning = (listing: Sale.Listing): ReadonlyArray<Plan.Warning> => {
+  const fees = feesOf(listing)
+
+  return fees * BigInt(100) <= listing.price * highFees ? [] : [{
+    code: "HIGH_FEES",
+    message: `The market takes ${amountText(fees, listing)} of ${amountText(listing.price, listing)}.`
+  }]
+}
+
+// Anybody can still buy another listing of the same NFT, until its seller cancels it.
+const otherWarning = Effect.fnUntraced(function*<E>(
   context: NftContext,
   orders: EffectSale.Orders<E>,
   { currency, price }: Sale.Listing
-) {
+): Effect.fn.Return<ReadonlyArray<Plan.Warning>, E | ReadError | SaleError.SaleError> {
   const order = yield* orders.find(context.nft)
   const found = order === null
     ? undefined
     : Result.getOrUndefined(toListing(context.nft, order, context.reader.context))
-  if (found === undefined || found.price >= price || found.currency?.toLowerCase() !== currency?.toLowerCase()) {
-    return []
-  }
+  if (found === undefined) return []
+  const isSameCurrency = found.currency?.toLowerCase() === currency?.toLowerCase()
+  if (isSameCurrency && found.price >= price) return []
   if ((yield* readStatus(context, found)) !== undefined) return []
 
   return [{
-    code: "CHEAPER_LISTING_ACTIVE",
-    message: `Anybody can still buy this NFT for ${found.price}, until you cancel that listing.`
+    // Nobody here knows what another currency is worth.
+    code: isSameCurrency ? "CHEAPER_LISTING_ACTIVE" : "OTHER_LISTING_ACTIVE",
+    message: `Anybody can still buy this NFT for ${amountText(found.price, found)}, until you cancel that listing.`
   }]
 })
 
@@ -148,7 +186,7 @@ export const list = <E>(
     // The market can have its approval already, and then a signature is all it takes.
     mayBeEmpty: true,
     plan: Effect.fnUntraced(function*({ account, awakened, earlier, sender }) {
-      const { currency = zeroAddress, days, lock = false, orders, price } = options
+      const { conduits = [], currency = zeroAddress, days, lock = false, orders, price } = options
       const context = yield* nftContext(awakened, options.nft, { operation, account })
       const { nft, reader } = context
       yield* requireAddress("currency", currency, reader.context)
@@ -166,6 +204,7 @@ export const list = <E>(
 
       const money = isAddressEqual(currency, zeroAddress) ? null : currency
       const terms = yield* askTerms(orders, { nft, currency: money }, reader.context)
+      yield* requireTrusted(context, terms, conduits)
       const operator = yield* operatorOf(context, terms.conduitKey)
       const [approved, counter, now] = yield* Effect.all([
         isApproved(context, holder, operator),
@@ -191,7 +230,7 @@ export const list = <E>(
       const locking = lock
         ? [yield* lockStep(context, { nft, until: listing.expires }, { earlier, sender: from })]
         : []
-      const warnings = yield* cheaperWarning(context, orders, listing)
+      const warnings = [...feeWarning(listing), ...yield* otherWarning(context, orders, listing)]
       const plan = makePlan({
         operation,
         chainId: nft.chainId,
@@ -206,7 +245,11 @@ export const list = <E>(
         ],
         requirements: [{
           kind: "signature",
-          description: `Offer ${nft.address} #${nft.tokenId} for sale until ${listing.expires.toISOString()}`,
+          description:
+            `Offer ${nft.address} #${nft.tokenId} for ${
+              amountText(price, listing)
+            } until ${listing.expires.toISOString()}. `
+            + `You get ${amountText(price - feesOf(listing), listing)}`,
           account: holder
         }],
         warnings

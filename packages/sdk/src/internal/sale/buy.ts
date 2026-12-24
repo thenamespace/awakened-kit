@@ -37,7 +37,7 @@ import { make as makePlan } from "../plan/plan.ts"
 import { nativeBalance, readContract } from "../rpc/readContract.ts"
 import type { Explainer } from "../write/explain.ts"
 import { make as makeWrite } from "../write/write.ts"
-import { expectedOf, explainGone, findGone, proofCalls } from "./expect.ts"
+import { expectedOf, explainGone, findGone, proofCalls, requireProof } from "./expect.ts"
 import { askSignature } from "./market.ts"
 import { checkListing, mismatch } from "./order.ts"
 import { clearPayment, closeAllowances, replaceFile } from "./reset.ts"
@@ -156,7 +156,7 @@ const proveContent = Effect.fnUntraced(function*(
   const { reader } = context
   const [until, reason, isCreated, proof] = yield* Effect.all([
     readLock(context, wallet),
-    findGone(context, wallet, expected),
+    Effect.andThen(requireProof(context, wallet, expected), findGone(context, wallet, expected)),
     isWalletCreated(context, wallet),
     proofCalls(context, wallet, expected)
   ], { concurrency: "unbounded" })
@@ -214,7 +214,9 @@ export const buy = <E>(
       const [{ proof, setup }, file, closing] = yield* Effect.all([
         proveContent(context, wallet, options.expect),
         replaceFile(context, agents[0]?.agentId, fileUrl),
-        reset ? closeAllowances(context, wallet, fromBlock) : Effect.succeed({ calls: [], warnings: [] })
+        reset
+          ? closeAllowances(context, { fromBlock, holder: listing.seller, wallet })
+          : Effect.succeed({ calls: [], warnings: [] })
       ], { concurrency: "unbounded" })
       // Last, because a market's answer can end soon.
       const signature = yield* askSignature(orders, { listing, buyer }, reader.context)

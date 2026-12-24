@@ -3,7 +3,7 @@ import * as Wagmi from "@awakened-fun/sdk/Wagmi"
 import { type Config, Feature } from "@awakened-fun/widget"
 import { createFileRoute } from "@tanstack/react-router"
 import { type ReactNode, useMemo, useState } from "react"
-import { useAccount, useConfig, useDisconnect, usePublicClient, useWriteContract } from "wagmi"
+import { useAccount, useConfig, useDisconnect, usePublicClient, useSwitchChain, useWriteContract } from "wagmi"
 
 import { Toggle } from "../controls/Toggle.tsx"
 import { issuer } from "../live/issuer.ts"
@@ -21,13 +21,23 @@ const Section = ({ children, title }: { readonly title: string; readonly childre
 
 /** Mints a test NFT for whoever is connected, and tells when it is there. */
 const Mint = ({ onMinted }: { readonly onMinted: () => void }) => {
-  const { address } = useAccount()
+  const { address, chainId } = useAccount()
   const client = usePublicClient({ chainId: testNfts.chainId })
+  const { mutateAsync: switchChain } = useSwitchChain()
   const { mutateAsync } = useWriteContract()
-  const [state, setState] = useState<"idle" | "minting" | "failed" | "done">("idle")
+  const [state, setState] = useState<"idle" | "switching" | "minting" | "elsewhere" | "failed" | "done">("idle")
 
   const mint = async () => {
     if (address === undefined) return
+    if (chainId !== testNfts.chainId) {
+      setState("switching")
+      try {
+        await switchChain({ chainId: testNfts.chainId })
+      } catch {
+        setState("elsewhere")
+        return
+      }
+    }
     setState("minting")
     try {
       const hash = await mutateAsync({ ...testNfts, functionName: "mint", args: [address] })
@@ -39,14 +49,18 @@ const Mint = ({ onMinted }: { readonly onMinted: () => void }) => {
     }
   }
 
+  const isBusy = state === "switching" || state === "minting"
+
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Button look="primary" disabled={address === undefined || state === "minting"} onClick={() => void mint()}>
-        {state === "minting" ? "Minting…" : "Mint a test NFT"}
+      <Button look="primary" disabled={address === undefined || isBusy} onClick={() => void mint()}>
+        {state === "switching" ? "Switching to Sepolia…" : state === "minting" ? "Minting…" : "Mint a test NFT"}
       </Button>
       <output className="text-xs text-quiet">
         {address === undefined
           ? "Connect a wallet first."
+          : state === "elsewhere"
+          ? "Switch your wallet to Sepolia to mint one."
           : state === "failed"
           ? "It was not minted. Do you have test ETH?"
           : state === "done"

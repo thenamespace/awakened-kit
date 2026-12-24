@@ -181,7 +181,7 @@ export type Reason = JobNotFound | JobNotReady | NotJobRole | PriceChanged | Ref
  * @category errors
  * @since 0.1.0
  */
-export class JobError extends Data.TaggedError("JobError")<
+export class JobError extends internal.family("JobError")<
   { readonly reason: Reason } & AwakenedError.Context
 > implements AwakenedError.Fields {
   readonly [TypeId]: typeof TypeId = TypeId

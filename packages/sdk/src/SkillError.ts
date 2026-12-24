@@ -136,7 +136,7 @@ export type Reason = SkillEncrypted | SkillNotFound | SkillNotVerified | SkillUn
  * @category errors
  * @since 0.1.0
  */
-export class SkillError extends Data.TaggedError("SkillError")<
+export class SkillError extends internal.family("SkillError")<
   { readonly reason: Reason } & AwakenedError.Context
 > implements AwakenedError.Fields {
   readonly [TypeId]: typeof TypeId = TypeId

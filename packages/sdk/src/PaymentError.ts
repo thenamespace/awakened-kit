@@ -300,7 +300,7 @@ export type Reason =
  * @category errors
  * @since 0.1.0
  */
-export class PaymentError extends Data.TaggedError("PaymentError")<
+export class PaymentError extends internal.family("PaymentError")<
   { readonly reason: Reason } & AwakenedError.Context
 > implements AwakenedError.Fields {
   readonly [TypeId]: typeof TypeId = TypeId

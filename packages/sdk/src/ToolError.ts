@@ -153,7 +153,7 @@ export type Reason = ManifestNotVerified | ManifestUnavailable | NotToolCreator 
  * @category errors
  * @since 0.1.0
  */
-export class ToolError extends Data.TaggedError("ToolError")<
+export class ToolError extends internal.family("ToolError")<
   { readonly reason: Reason } & AwakenedError.Context
 > implements AwakenedError.Fields {
   readonly [TypeId]: typeof TypeId = TypeId

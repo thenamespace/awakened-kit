@@ -188,7 +188,7 @@ export type Reason = ContentGone | MarketFailed | NotSeller | OrderMismatch | Or
  * @category errors
  * @since 0.1.0
  */
-export class SaleError extends Data.TaggedError("SaleError")<
+export class SaleError extends internal.family("SaleError")<
   { readonly reason: Reason } & AwakenedError.Context
 > implements AwakenedError.Fields {
   readonly [TypeId]: typeof TypeId = TypeId

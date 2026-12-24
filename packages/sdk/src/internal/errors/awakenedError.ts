@@ -1,4 +1,6 @@
 import * as Arr from "effect/Array"
+import * as Data from "effect/Data"
+import { NodeInspectSymbol } from "effect/Inspectable"
 import * as Predicate from "effect/Predicate"
 
 import type * as AwakenedError from "../../AwakenedError.ts"
@@ -15,6 +17,42 @@ export const TypeId = "~@awakened-fun/sdk/AwakenedError" as const
 
 /** @internal */
 export const isAwakenedError = (u: unknown): u is AwakenedError.AwakenedError => Predicate.hasProperty(u, TypeId)
+
+/**
+ * `Data.TaggedError` for a family. Effect prints its errors as plain fields in Node.js, so a logged one would show neither
+ * its message nor its stack.
+ *
+ * **Details**
+ *
+ * - The cause is not printed: viem's errors carry the RPC's URL, which often has a key in it.
+ * - Not internal: each family's declaration extends it.
+ */
+export const family: typeof Data.TaggedError = (tag) => {
+  const Family = Data.TaggedError(tag)
+  Object.defineProperty(Family.prototype, NodeInspectSymbol, {
+    value(this: Error) {
+      return this.stack ?? `${this.name}: ${this.message}`
+    }
+  })
+
+  return Family
+}
+
+/**
+ * Points the stack of an Awakened error at the code that called the SDK. The error is made while the effect runs, where
+ * the stack no longer has it.
+ *
+ * @internal
+ */
+export const withCaller = (error: unknown, caller: Error): unknown => {
+  if (Predicate.isError(error) && isAwakenedError(error)) {
+    // V8 starts a stack with the error's name, and the others with the first frame.
+    const frames = (caller.stack ?? "").replace(/^Error.*\n/u, "")
+    error.stack = `${error.name}: ${error.message}\n${frames}`
+  }
+
+  return error
+}
 
 // There is no documentation site yet: each family's source documents its reasons.
 const docsOrigin = "https://github.com/thenamespace/awakened-kit/blob/main"

@@ -161,7 +161,7 @@ export type Reason = InvalidName | LabelTaken | IssuerFailed | RequestInvalid | 
  * @category errors
  * @since 0.1.0
  */
-export class NameError extends Data.TaggedError("NameError")<
+export class NameError extends internal.family("NameError")<
   { readonly reason: Reason } & AwakenedError.Context
 > implements AwakenedError.Fields {
   readonly [TypeId]: typeof TypeId = TypeId

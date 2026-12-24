@@ -171,7 +171,7 @@ export type Reason = BundlerRefused | NftWalletLocked | NftWalletNotCreated | No
  * @category errors
  * @since 0.1.0
  */
-export class NftWalletError extends Data.TaggedError("NftWalletError")<
+export class NftWalletError extends internal.family("NftWalletError")<
   { readonly reason: Reason } & AwakenedError.Context
 > implements AwakenedError.Fields {
   readonly [TypeId]: typeof TypeId = TypeId

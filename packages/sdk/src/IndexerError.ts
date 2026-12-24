@@ -200,7 +200,7 @@ export type Reason =
  * @category errors
  * @since 0.1.0
  */
-export class IndexerError extends Data.TaggedError("IndexerError")<
+export class IndexerError extends internal.family("IndexerError")<
   { readonly reason: Reason } & AwakenedError.Context
 > implements AwakenedError.Fields {
   readonly [TypeId]: typeof TypeId = TypeId

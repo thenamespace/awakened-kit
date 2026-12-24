@@ -19,9 +19,17 @@ guaranteed backports.
 
 ## Scope
 
-Reports about input validation, injection, authentication, data exposure and dependency integrity
-are welcome. Documentation that leads to unsafe use is also in scope.
+The SDK builds transactions and signatures that move NFTs and money. These matter most:
+
+- a write that sends or signs something its plan did not show
+- text or a URL from an agent's file, a name, a review, a server or an indexer that changes what is sent, or that is shown as
+  checked when it is not
+- a second agent registered for an NFT that has one
+- a key, an RPC URL or a signature in an error or a log
+
+Documentation that leads to unsafe use is also in scope.
 Package publishing and release integrity (npm provenance, tarball contents) are in scope too.
+A flaw in a contract the SDK calls belongs to that contract's authors. Tell us as well when the SDK should warn about it.
 Vulnerabilities solely in a dependency should be reported to that project's security channel.
 
 ## Disclosure

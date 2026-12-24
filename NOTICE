@@ -1,0 +1,19 @@
+awakened-kit
+Copyright 2026 Namespace Inc.
+
+The published package, @awakened-fun/sdk, contains no third-party code. The
+repository also has these files, which only its tests use:
+
+- packages/sdk/test/devnet/contracts/erc-8183.json
+  Bytecode compiled from https://github.com/erc-8183/base-contracts at commit
+  142e669c1fd318486a4628395b629f033654dd06. MIT, see erc-8183.LICENSE beside it.
+
+- packages/sdk/test/devnet/contracts/erc-8338.json
+  packages/sdk/test/unit/vectors/erc-8338.json
+  packages/sdk/test/unit/vectors/erc-8478.json
+  Bytecode and test vectors from the assets of ERC-8338 and ERC-8478 in
+  https://github.com/ethereum/ERCs. CC0-1.0.
+
+- packages/sdk/test/devnet/captured/
+  Bytecode and storage of public contracts, read from Ethereum. They belong to
+  their authors.

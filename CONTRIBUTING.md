@@ -32,6 +32,9 @@ scratchpad/     Ad hoc probes (ignored by git)
 
 Keep changes within the package that owns the behaviour.
 
+The SDK's API is frozen. `pnpm check` fails when a public type changes without a new `packages/sdk/api-snapshot.txt`. Open an
+issue first when your change needs one, and explain in its changeset what users have to do.
+
 ## Checks
 
 Run everything CI runs before opening a pull request:
@@ -41,21 +44,23 @@ pnpm check
 pnpm test:chain
 ```
 
-| Command            | What it does                                            |
-| ------------------ | ------------------------------------------------------- |
-| `pnpm format`      | Format with dprint                                      |
-| `pnpm lint:fix`    | Apply oxlint's automatic fixes                          |
-| `pnpm typecheck`   | Type-check with the Effect language service             |
-| `pnpm test`        | Run the tests once (`pnpm test:watch` to watch)         |
-| `pnpm test:chain`  | Run the tests on local chains                           |
-| `pnpm build`       | Build every package                                     |
-| `pnpm test:types`  | Run the type tests                                      |
-| `pnpm test:docs`   | Run the examples in the TSDoc                           |
-| `pnpm docs:check`  | Check the TSDoc                                         |
-| `pnpm codegen`     | Regenerate the barrels and the `exports` maps           |
-| `pnpm api-parity`  | Check that both APIs export the same names              |
-| `pnpm bundle-size` | Check bundle sizes against their budgets, after a build |
-| `pnpm pack:check`  | Check the packed packages with publint and attw         |
+| Command             | What it does                                                             |
+| ------------------- | ------------------------------------------------------------------------ |
+| `pnpm format`       | Format with dprint                                                       |
+| `pnpm lint:fix`     | Apply oxlint's automatic fixes                                           |
+| `pnpm typecheck`    | Type-check with the Effect language service                              |
+| `pnpm test`         | Run the tests once (`pnpm test:watch` to watch)                          |
+| `pnpm test:chain`   | Run the tests on local chains                                            |
+| `pnpm build`        | Build every package                                                      |
+| `pnpm test:types`   | Run the type tests                                                       |
+| `pnpm test:docs`    | Run the examples in the TSDoc                                            |
+| `pnpm docs:check`   | Check the TSDoc                                                          |
+| `pnpm codegen`      | Regenerate the barrels and the `exports` maps                            |
+| `pnpm api-parity`   | Check that both APIs export the same names                               |
+| `pnpm api-snapshot` | Write the public types to `packages/sdk/api-snapshot.txt`, after a build |
+| `pnpm ai-docs`      | Regenerate the guides from `ai-docs/src`                                 |
+| `pnpm bundle-size`  | Check bundle sizes against their budgets, after a build                  |
+| `pnpm pack:check`   | Check the packed packages with publint and attw                          |
 
 The Git hooks format and lint staged files on commit, check the commit message, and run lint, type
 checking and tests before a push.

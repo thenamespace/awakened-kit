@@ -9,6 +9,8 @@ import { wait } from "../stage/timeline.ts"
 
 /** A single NFT is not shown before it is known whether it is awake, but for no longer than this, in seconds. */
 const patience = 2.5
+/** A page that could not be read is asked for again after this long, in seconds, while its place in the list can be seen. */
+const pause = 4
 
 /** @internal */
 export interface Needs {
@@ -28,6 +30,8 @@ export class Holdings {
   nfts: ReadonlyArray<OwnedNft> | undefined
   /** Where the next page is, and `null` when there is none. */
   next: string | null = null
+  /** How often a later page could not be read. */
+  misses = 0
   /** The first page could not be read. */
   hasFailed = false
   private readonly needs: Needs
@@ -108,8 +112,13 @@ export class Holdings {
     } catch (error) {
       if (run !== this.run) return
       this.needs.tell(error)
-      // What is there already stays. The rest is asked for again when somebody looks for it.
       if (cursor === undefined) this.hasFailed = true
+      else {
+        // What is there already stays.
+        await wait(pause)
+        if (run !== this.run) return
+        this.misses += 1
+      }
     }
     this.isAsking = false
     this.needs.changed()

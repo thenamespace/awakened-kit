@@ -53,6 +53,8 @@ export interface Picker {
   readonly hasFailed: boolean
   /** Where the next page is, and `null` when these are all. */
   readonly next: string | null
+  /** How often a page after the first could not be loaded. */
+  readonly misses: number
   readonly search: string
   readonly canConnect: boolean
   readonly onSearch: (text: string) => void
@@ -86,7 +88,7 @@ const renderEmpty = (title: string, text: string, button: string | null, onPress
   </div>
 `
 
-/** Asks for the next page once it comes into view. Each page has an end of its own, so a short one asks again. */
+/** Asks for the next page once it comes into view. Each page has an end of its own, so a short one asks again, and so does one that failed. */
 class ListEnd extends AsyncDirective {
   private seen: IntersectionObserver | null = null
 
@@ -113,7 +115,8 @@ const listEnd = directive(ListEnd)
 
 /** @internal */
 export const renderPicker = (
-  { awakening, canConnect, hasFailed, looks, next, nfts, onEnd, onPick, onRetry, onSearch, search, words }: Picker
+  { awakening, canConnect, hasFailed, looks, misses, next, nfts, onEnd, onPick, onRetry, onSearch, search, words }:
+    Picker
 ): TemplateResult => {
   if (hasFailed) return renderEmpty(words.listFailedTitle, words.listFailedText, words.retry, onRetry)
   if (nfts?.length === 0 && next === null) {
@@ -179,7 +182,11 @@ export const renderPicker = (
             </li>`
       })
   }
-        ${next !== null ? keyed(next, html`<li class="end" aria-hidden="true" ${listEnd(onEnd)}></li>`) : nothing}
+        ${
+    next !== null
+      ? keyed(`${misses}:${next}`, html`<li class="end" aria-hidden="true" ${listEnd(onEnd)}></li>`)
+      : nothing
+  }
       </ul>
     </div>
   `

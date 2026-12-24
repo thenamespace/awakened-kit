@@ -424,6 +424,7 @@ export class AwakenButton extends LitElement {
         nfts: this.site.nfts,
         hasFailed: this.holdings.hasFailed,
         next: this.holdings.next,
+        misses: this.holdings.misses,
         search: this.search,
         canConnect: this.actions.connect !== undefined,
         onRetry: () => void this.holdings.retry(),

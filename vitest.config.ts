@@ -38,10 +38,15 @@ export default defineConfig({
     projects: [
       project("scripts", "scripts"),
       project("@awakened-fun/sdk", "packages/sdk", { test: { include: ["test/unit/**/*.test.ts"] } }),
-      project("@awakened-fun/widget", "packages/widget"),
+      project("@awakened-fun/widget", "packages/widget", { test: { include: ["test/unit/**/*.test.ts"] } }),
       // Chain tests run on devnet, one per worker, so they need anvil. `pnpm test` leaves them out.
       project("@awakened-fun/sdk/devnet", "packages/sdk", {
         plugins: [devnet({ config: "./test/devnet/index.ts", export: "Local", slots: 2 })],
+        test: { include: ["test/chain/**/*.chain.test.ts"], sequence: { groupOrder: 1 } }
+      }),
+      // On the SDK's chains, which have the real collections in them.
+      project("@awakened-fun/widget/devnet", "packages/widget", {
+        plugins: [devnet({ config: "../sdk/test/devnet/index.ts", export: "Local", slots: 2 })],
         test: { include: ["test/chain/**/*.chain.test.ts"], sequence: { groupOrder: 1 } }
       })
     ]

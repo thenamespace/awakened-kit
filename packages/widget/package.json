@@ -34,6 +34,7 @@
     "./package.json": "./package.json",
     ".": "./src/index.ts",
     "./*": "./src/*.ts",
+    "./internal/*": null,
     "./index": null,
     "./*/index": null
   },
@@ -52,6 +53,7 @@
       "./package.json": "./package.json",
       ".": "./dist/index.js",
       "./*": "./dist/*.js",
+      "./internal/*": null,
       "./index": null,
       "./*/index": null
     }
@@ -70,7 +72,9 @@
   },
   "devDependencies": {
     "@types/three": "0.188.0",
+    "devnet": "catalog:",
     "effect": "catalog:",
-    "viem": "2.58.14"
+    "msw": "catalog:",
+    "viem": "catalog:"
   }
 }

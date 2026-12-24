@@ -18,6 +18,7 @@ that match the task.
 - `packages/widget`: `@awakened-fun/widget`, a button any website can embed to turn a visitor's NFT into an agent.
   A Lit custom element in a shadow root, with a three.js stage. Lit without decorators: Vite's oxc transform
   only handles the legacy kind, so use `static properties` and `declare` fields.
+  `NftSource.ts` finds the NFTs a visitor can choose from: it is the widget's, not the SDK's. Only `src/internal/run.ts` runs effects.
   It is `private` until its first release: the release publishes every public package npm does not have yet.
 - `packages/*`: publishable packages, each with its own public boundary.
 - `ai-docs`: the guides and examples the SDK ships to coding agents, as in Effect. `src/` holds them, and `pnpm ai-docs`

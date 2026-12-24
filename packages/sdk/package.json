@@ -80,7 +80,7 @@
   "devDependencies": {
     "devnet": "catalog:",
     "effect": "catalog:",
-    "msw": "3.0.13",
+    "msw": "catalog:",
     "viem": "catalog:",
     "wagmi": "catalog:"
   }

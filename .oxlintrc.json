@@ -70,7 +70,8 @@
     },
     {
       "files": [
-        "packages/sdk/src/**"
+        "packages/sdk/src/**",
+        "packages/widget/src/**"
       ],
       "rules": {
         "awakened/no-effect-run": "error",
@@ -79,7 +80,8 @@
     },
     {
       "files": [
-        "packages/sdk/src/internal/run.ts"
+        "packages/sdk/src/internal/run.ts",
+        "packages/widget/src/internal/run.ts"
       ],
       "rules": {
         "awakened/no-effect-run": "off"

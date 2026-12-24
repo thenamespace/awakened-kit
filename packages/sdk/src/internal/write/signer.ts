@@ -1,10 +1,10 @@
 import * as Effect from "effect/Effect"
-import { type Account, type Address, createClient, custom } from "viem"
+import { type Account, type Address, createClient } from "viem"
 
 import type * as Awakened from "../../Awakened.ts"
 import * as WalletError from "../../WalletError.ts"
 import { stateOf } from "../awakened/awakened.ts"
-import { addressOf, isLocalAccount, type WalletClient } from "../awakened/wallet.ts"
+import { addressOf, isLocalAccount, transportOf, type WalletClient } from "../awakened/wallet.ts"
 import type { CallError } from "../errors/fromViem.ts"
 import { onChain } from "./chainSwitch.ts"
 
@@ -36,7 +36,7 @@ export const resolveSigner = Effect.fnUntraced(function*(
   const reader = state.clientOf(chainId)
   const wallet = configured ??
     (isLocalAccount(account) && reader !== undefined
-      ? createClient({ account, chain: reader.chain, transport: custom(reader) })
+      ? createClient({ account, chain: reader.chain, transport: transportOf(reader) })
       : undefined)
   if (wallet === undefined) {
     return yield* new WalletError.WalletError({ reason: new WalletError.WalletNotConfigured({}), ...context })

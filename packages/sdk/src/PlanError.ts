@@ -118,6 +118,26 @@ export class PlanRouteRequired extends Data.TaggedError("PlanRouteRequired")<Awa
 }
 
 /**
+ * The plan is being sent already, by this process or another tab of the browser.
+ *
+ * **Details**
+ *
+ * Code `PLAN_IN_PROGRESS`. Retrying can succeed, once the other send ends.
+ *
+ * @stability stable
+ * @category errors
+ * @since 0.1.0
+ */
+export class PlanInProgress extends Data.TaggedError("PlanInProgress")<AwakenedError.ReasonFields> {
+  readonly code = "PLAN_IN_PROGRESS"
+  readonly isRetryable: boolean = true
+  readonly hint: string = "Wait for the other send. `Write.resume` then sends what is left, if anything is."
+  override get message(): string {
+    return internal.withDetail("The plan is being sent already", this.detail)
+  }
+}
+
+/**
  * A custom route (`Write.via`) failed with an error that is not an Awakened error.
  *
  * **Details**
@@ -197,6 +217,7 @@ export type Reason =
   | PlanAccountMismatch
   | PlanInvalid
   | PlanRouteRequired
+  | PlanInProgress
   | RouteFailed
   | PlanNotFound
   | PlanUnsigned

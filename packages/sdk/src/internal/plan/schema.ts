@@ -48,6 +48,7 @@ const PlanSchema = Schema.Struct({
   operation: Schema.String,
   chainId: Schema.Number,
   account: Schema.optional(Address),
+  via: Schema.optional(Schema.String),
   steps: Schema.Array(Step),
   calls: Schema.Array(Call),
   requirements: Schema.Array(Requirement),
@@ -88,13 +89,38 @@ export const isPlan: (u: unknown) => u is Plan.Plan = Schema.is(PlanSchema)
 export const toJson = (value: Plan.Plan | Plan.Progress): string =>
   "plan" in value ? Schema.encodeSync(ProgressJson)(value) : Schema.encodeSync(PlanJson)(value)
 
+// An app shows `calls` and sends `steps`: in text from elsewhere they could differ. Progress is kept by step id.
+const consistent = (plan: Plan.Plan): string | undefined => {
+  const ids = new Set(plan.steps.map(({ id }) => id))
+  if (ids.size !== plan.steps.length) return "two of its steps have one id"
+  const calls = plan.steps.flatMap((step) => step.calls)
+  const isSame = calls.length === plan.calls.length && calls.every(({ data, to, value }, index) => {
+    const call = plan.calls[index]
+
+    return call?.to === to && call.data === data && call.value === value
+  })
+
+  return isSame ? undefined : "its calls are not the calls of its steps"
+}
+
+const checked = <A>(value: A, plan: Plan.Plan): Result.Result<A, PlanError.PlanError> => {
+  const detail = consistent(plan)
+
+  return detail === undefined ? Result.succeed(value) : Result.fail(
+    new PlanError.PlanError({ reason: new PlanError.PlanInvalid({ detail }), operation: "Plan.fromJson" })
+  )
+}
+
 /**
  * The plan `toJson` wrote, or `PlanInvalid`.
  *
  * @internal
  */
 export const fromJson = (text: string): Result.Result<Plan.Plan, PlanError.PlanError> =>
-  Result.mapError(Schema.decodeUnknownResult(PlanJson)(text), invalid)
+  Schema.decodeUnknownResult(PlanJson)(text).pipe(
+    Result.mapError(invalid),
+    Result.flatMap((plan) => checked(plan, plan))
+  )
 
 /**
  * The progress `toJson` wrote, or `PlanInvalid`.
@@ -102,4 +128,7 @@ export const fromJson = (text: string): Result.Result<Plan.Plan, PlanError.PlanE
  * @internal
  */
 export const progressFromJson = (text: string): Result.Result<Plan.Progress, PlanError.PlanError> =>
-  Result.mapError(Schema.decodeUnknownResult(ProgressJson)(text), invalid)
+  Schema.decodeUnknownResult(ProgressJson)(text).pipe(
+    Result.mapError(invalid),
+    Result.flatMap((progress) => checked(progress, progress.plan))
+  )

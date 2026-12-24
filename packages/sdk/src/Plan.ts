@@ -46,6 +46,8 @@ export interface Plan<out A = void> {
   readonly chainId: number
   /** The account it was prepared for, or `undefined` when any account may send it. */
   readonly account?: Address | undefined
+  /** The `id` of the route (`via`) that rewrote its steps, or `undefined` when none did. */
+  readonly via?: string | undefined
   readonly steps: ReadonlyArray<Step>
   /** Every step's calls, in order. */
   readonly calls: ReadonlyArray<Call>
@@ -439,6 +441,10 @@ export const progressFromJson = (text: string): Progress => Result.getOrThrow(sc
 /**
  * Keeps progress in memory, for one process: the default storage.
  *
+ * **Details**
+ *
+ * It keeps the 1,000 last plans that completed or failed, and every one that is pending.
+ *
  * @stability stable
  * @category constructors
  * @since 0.1.0
@@ -450,7 +456,8 @@ export const memoryStorage: () => Storage = storage.memoryStorage
  *
  * **Details**
  *
- * Every method rejects where `localStorage` is unavailable, such as Node without a storage file.
+ * Every method rejects where `localStorage` is unavailable, such as Node without a storage file. It keeps the 50 last plans
+ * that completed, and every other one. `list` leaves out what it cannot read, such as a plan of another version of the SDK.
  *
  * @stability stable
  * @category constructors

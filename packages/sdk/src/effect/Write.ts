@@ -280,7 +280,7 @@ export const estimateGas = <
  */
 export const resume = <V extends Root.Write.Via<any> = never>(
   target: { readonly id: string } | Plan.Progress,
-  options?: Omit<SendOptions<V>, "account">
+  options?: Omit<SendOptions<V>, "account"> & Pick<Root.resume.Options, "ifMissing">
 ): Effect.Effect<Root.Write.Result<void>, Root.Write.SendError | Root.Write.Via.Error<V>, Awakened> =>
   Effect.flatMap(Awakened, (awakened) => pipeline.resume(awakened, target, options ?? {})) as Effect.Effect<
     Root.Write.Result<void>,

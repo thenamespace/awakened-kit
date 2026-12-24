@@ -141,7 +141,8 @@ export const planInput = Effect.fnUntraced(function*(
         routeContext(awakened, merged.chainId, account),
         (viaContext) => route.prepare?.(merged, viaContext, awakened) ?? Effect.succeed(merged)
       )),
-      id: merged.id
+      id: merged.id,
+      via: route.id
     }
     const confirm = definitions.every((definition) => definition.confirmed === undefined)
       ? undefined

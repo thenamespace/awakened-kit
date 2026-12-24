@@ -1,6 +1,7 @@
 import * as Duration from "effect/Duration"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
+import * as Predicate from "effect/Predicate"
 import type { Hex, ReplacementReason, TransactionReceipt } from "viem"
 import {
   estimateGas,
@@ -17,7 +18,10 @@ import type * as AwakenedError from "../../AwakenedError.ts"
 import * as ChainError from "../../ChainError.ts"
 import type * as Plan from "../../Plan.ts"
 import type * as Write from "../../Write.ts"
+import { isLocalAccount } from "../awakened/wallet.ts"
+import { field, findCause } from "../errors/foreign.ts"
 import { fromViem } from "../errors/fromViem.ts"
+import { broadcast } from "./broadcast.ts"
 import type { Proposal, Safe } from "./safe.ts"
 import type { Execution } from "./safeExecution.ts"
 import type { Signer } from "./signer.ts"
@@ -114,7 +118,8 @@ export const receiptsOf = Effect.fnUntraced(function*(
 /**
  * Sends calls as one transaction each, in order, each after the previous one's receipt: a call may depend on the one
  * before (a payment after its approval), and wallets estimate gas against mined state. `onSent` sees the hashes
- * after each submission, to save them: a sped-up one under the hash that landed. From a Safe, the wallet answers with
+ * after each submission, to save them: a sped-up one under the hash that landed. A local account's hash is known, and seen,
+ * before the network gets the transaction, so a lost answer loses nothing. From a Safe, the wallet answers with
  * a `safeTxHash`: `onProposed` sees it, and the call's hash is the transaction that executed it.
  *
  * @internal
@@ -149,19 +154,25 @@ export const sendSequential = Effect.fnUntraced(function*(
     )
     // A Safe may execute before the wallet answers (a 1-of-1 Safe), so its logs are read from before the prompt.
     const fromBlock = yield* proposalBlock(transport)
-    const sent = yield* tryRpc(
-      transport,
-      () =>
-        sendTransaction(signer.wallet, {
-          account: signer.account,
-          chain: signer.wallet.chain ?? null,
-          to,
-          data,
-          value,
-          ...(limit === undefined ? {} : { gas: limit })
-        }),
-      { contract: to }
-    )
+    const { account, wallet } = signer
+    const sent = isLocalAccount(account)
+      ? yield* broadcast({ account, wallet }, { to, data, value, gas: limit }, {
+        onSigned: (hash) => onSent(hash === undefined ? [...hashes] : [...hashes, hash]),
+        onError: (cause) => fromViem(cause, { ...transport.context, contract: to })
+      })
+      : yield* tryRpc(
+        transport,
+        () =>
+          sendTransaction(wallet, {
+            account,
+            chain: wallet.chain ?? null,
+            to,
+            data,
+            value,
+            ...(limit === undefined ? {} : { gas: limit })
+          }),
+        { contract: to }
+      )
     if (fromBlock === undefined) {
       hashes.push(sent)
     } else {
@@ -256,9 +267,14 @@ export const sendBundle = (
       })
     })).pipe(Effect.map(({ id }) => id))
 
+// EIP-5792's "this bundle id is unknown".
+const isUnknownBundle = (error: unknown): boolean =>
+  findCause(error, (cause) => field(cause, "code", Predicate.isNumber) === 5730) !== undefined
+
 /**
- * Follows a bundle until the wallet reports it final: its transactions, or `undefined` when it failed without any
- * (rejected, or unknown to the wallet: it can be sent again). One the wallet reports partly landed (EIP-5792 status
+ * Follows a bundle until the wallet reports it final: its transactions, or `undefined` when it failed without any, so it can
+ * be sent again. A wallet that does not answer, or does not know the bundle, says nothing about it and is asked again. With
+ * `ifMissing: "resend"`, one that does not know it ends the wait too. One the wallet reports partly landed (EIP-5792 status
  * 600) fails as `BundlePartiallyLanded` with the transactions that succeeded. Another that failed with transactions
  * fails as `TransactionReverted`, since a reverted ERC-4337 operation can land in a successful transaction. Polls every
  * polling interval, up to `timeout` (five minutes by default, since a bundle has no hash to check later):
@@ -270,9 +286,13 @@ export const sendBundle = (
 export const followBundle = (
   transport: Transport,
   id: string,
-  proposal?: Proposal | undefined
+  { ifMissing = "wait", proposal }: {
+    readonly proposal?: Proposal | undefined
+    readonly ifMissing?: "wait" | "resend" | undefined
+  }
 ): Effect.Effect<ReadonlyArray<Hex> | undefined, Write.Write.SendError> => {
   const { safe } = transport
+  let unanswered: unknown
   const poll: Effect.Effect<ReadonlyArray<Hex> | undefined, Write.Write.SendError> = Effect.gen(function*() {
     const tracked = safe === undefined || proposal === undefined ? undefined : yield* Effect.map(
       Effect.promise(() => import("./safeExecution.ts")),
@@ -290,10 +310,16 @@ export const followBundle = (
       }
 
       const status = yield* Effect.tryPromise(() => getCallsStatus(transport.signer.wallet, { id })).pipe(
-        Effect.orElseSucceed(() => undefined)
+        Effect.catch(({ cause }) => {
+          unanswered = cause
+
+          return Effect.undefined
+        })
       )
       // A Safe's wallet may not know the bundle once its owners take over: its execution logs still tell.
-      if (status === undefined && tracked === undefined) return undefined
+      if (status === undefined && tracked === undefined && ifMissing === "resend" && isUnknownBundle(unanswered)) {
+        return undefined
+      }
       if (status === undefined) {
         yield* Effect.sleep(Duration.millis(transport.client.pollingInterval))
         continue
@@ -333,7 +359,11 @@ export const followBundle = (
       orElse: () =>
         Effect.fail(
           new ChainError.ChainError({
-            reason: new ChainError.ReceiptTimeout({ bundleId: id, safeTxHash: proposal?.safeTxHash }),
+            reason: new ChainError.ReceiptTimeout({
+              bundleId: id,
+              safeTxHash: proposal?.safeTxHash,
+              cause: unanswered
+            }),
             ...transport.context
           })
         )

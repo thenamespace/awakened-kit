@@ -653,11 +653,19 @@ export function estimateGas(
  *   confirms the step instead of sending it again.
  * - A Safe transaction the owners had not executed yet is saved with its `safeTxHash`, so resuming waits for its
  *   execution instead of proposing it again.
+ * - A transaction nobody knows may still be on its way, such as one in a wallet's private relay, so resuming waits for it. It
+ *   fails with `ChainError` `ReceiptTimeout` after `timeout`. Once you know that it can never land, pass
+ *   `ifMissing: "resend"`.
+ * - One plan is sent once at a time, in this process and in the browser's other tabs: a second send of it fails with
+ *   `PlanError` `PlanInProgress`.
  *
  * **Gotchas**
  *
- * - A transaction sped up while no send was waiting for it is unknown under its saved hash, and its step is sent
- *   again: record the replacement with `Write.reconcile` first.
+ * - A transaction sped up while no send was waiting for it is unknown under its saved hash: record the replacement with
+ *   `Write.reconcile`.
+ * - A wallet that lost its answer to a transaction leaves nothing to find it by, and its step is sent again. Look at the
+ *   account's last transactions first, and record the one you find with `Write.reconcile`.
+ * - Processes that share a storage of your own do not see each other. Let only one of them resume a plan.
  * - A plan a route sent resumes only with the same route: without `via` it fails with `PlanError`
  *   `PlanRouteRequired`.
  *
@@ -668,9 +676,34 @@ export function estimateGas(
 export function resume(
   awakened: Awakened.Awakened,
   target: { readonly id: string } | Plan.Progress,
-  options?: Omit<send.Options, "account">
+  options?: resume.Options
 ): Promise<Write.Result<void>> {
   return run(pipeline.resume(awakened, target, options ?? {}), options)
+}
+
+/**
+ * Types of `Write.resume`.
+ *
+ * @stability stable
+ * @since 0.1.0
+ */
+export declare namespace resume {
+  /**
+   * Options for `Write.resume`.
+   *
+   * @stability stable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Options extends Omit<send.Options, "account"> {
+    /**
+     * What to do with a transaction that no node knows, or a bundle that the wallet forgot. `"resend"` sends its calls again:
+     * pass it only when the first one can never land, or they run twice.
+     *
+     * @default "wait"
+     */
+    readonly ifMissing?: "wait" | "resend" | undefined
+  }
 }
 
 /**
@@ -763,10 +796,15 @@ export declare namespace listProgress {
  * Records a transaction sent outside the SDK for a step, such as when a wallet lost the response, so `Write.resume`
  * confirms it instead of sending the step again.
  *
+ * **Details**
+ *
+ * The transaction must make one of the step's calls, or carry all of them, as a smart account's or a bundle's does. Record the
+ * calls of a step in their order.
+ *
  * **Gotchas**
  *
- * - Rejects with `InputError` `InvalidArgument` for a hash that is not 32 bytes, a step the plan does not have, or a
- *   transaction that is neither from the plan's account nor to one of the step's contracts.
+ * - Rejects with `InputError` `InvalidArgument` for a hash that is not 32 bytes, a step the plan does not have, a
+ *   transaction that does not make the step's calls, or one whose call comes after another that is not recorded.
  * - Rejects with `PlanError` `PlanNotFound` when the client's storage has no plan with the id, or the storage fails.
  *
  * @stability stable

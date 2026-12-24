@@ -6,7 +6,7 @@ import { DevnetTest } from "devnet/vitest/effect"
 import { Deferred, Effect, Exit, Fiber } from "effect"
 
 import { Local } from "../devnet/index.ts"
-import { local } from "./clients.test-utils.ts"
+import { local, nodeBehind } from "./clients.test-utils.ts"
 
 // A Safe owned by two dev accounts and a client that signs through its wallet, which answers a send with a
 // `safeTxHash` as Safe{Wallet} does.
@@ -75,6 +75,26 @@ DevnetTest.layer(Local, { isolate: true })("Write.send from a Safe", (it) => {
 
       assert.strictEqual(result.hash, transactionHash)
       assert.deepStrictEqual(safe.pending, [])
+    }))
+
+  it.effect("proposes nothing again when the chain does not say that the signer is a Safe", () =>
+    Effect.gen(function*() {
+      const { approve, ethereum, layer, options, safe } = yield* withSafe({ threshold: 2 })
+      const timedOut = yield* Effect.flip(Write.send(approve(1n), { safeTimeout: 100 })).pipe(Effect.provide(layer))
+      const progress = yield* Write.getProgress({ id: timedOut.planId ?? "" }).pipe(Effect.provide(layer))
+      const failing = Awakened.layer({
+        ...options,
+        wallet: safe.client,
+        storage: Plan.memoryStorage(),
+        transports: nodeBehind(ethereum, ({ method }) => {
+          if (method === "eth_getCode") throw Object.assign(new Error("limit"), { code: -32005 })
+        })
+      })
+
+      const error = yield* Effect.flip(Write.resume(progress)).pipe(Effect.provide(failing))
+
+      assert.strictEqual(error.reason._tag, "RateLimited")
+      assert.lengthOf(safe.pending, 1)
     }))
 
   it.effect("fails with SafeExecutionFailed when the Safe executes a call that fails", () =>

@@ -1,12 +1,22 @@
 import * as Effect from "effect/Effect"
-import { createClient, custom } from "viem"
+import { type Chain, createClient } from "viem"
 import { getChainId, switchChain } from "viem/actions"
 
 import type * as Awakened from "../../Awakened.ts"
 import * as WalletError from "../../WalletError.ts"
 import { stateOf } from "../awakened/awakened.ts"
-import { isLocalAccount, type WalletClient } from "../awakened/wallet.ts"
+import { isLocalAccount, transportOf, type WalletClient } from "../awakened/wallet.ts"
 import { type CallError, fromViem } from "../errors/fromViem.ts"
+
+// The wallet's client keeps the chain it was made with. viem compares a client's chain with the wallet's before each
+// transaction, so one with the right chain never sends on another that the user switched to.
+const through = (wallet: WalletClient, chain: Chain | undefined): WalletClient =>
+  createClient({
+    account: wallet.account,
+    chain,
+    dataSuffix: wallet.dataSuffix,
+    transport: transportOf(wallet)
+  })
 
 /**
  * `wallet` on `chainId`: as it is when it is there already, otherwise after asking it to switch
@@ -27,7 +37,7 @@ export const onChain = Effect.fnUntraced(function*(
   const actualChainId = isLocalAccount(wallet.account) && wallet.chain !== undefined
     ? wallet.chain.id
     : yield* Effect.tryPromise({ try: () => getChainId(wallet), catch: (error) => fromViem(error, context) })
-  if (actualChainId === chainId) return wallet
+  if (actualChainId === chainId) return wallet.chain?.id === chainId ? wallet : through(wallet, state.chainOf(chainId))
 
   const mismatch = (cause?: unknown) =>
     new WalletError.WalletError({
@@ -38,10 +48,5 @@ export const onChain = Effect.fnUntraced(function*(
 
   yield* Effect.tryPromise({ try: () => switchChain(wallet, { id: chainId }), catch: mismatch })
 
-  // The wallet's client keeps the chain it was made on; sign through it on the new chain.
-  return createClient({
-    account: wallet.account,
-    chain: state.chainOf(chainId),
-    transport: custom({ request: wallet.request })
-  })
+  return through(wallet, state.chainOf(chainId))
 })

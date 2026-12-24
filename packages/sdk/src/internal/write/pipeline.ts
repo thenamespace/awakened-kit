@@ -12,7 +12,9 @@ import { clientOf } from "../awakened/awakened.ts"
 import { fromViem } from "../errors/fromViem.ts"
 import { make as makeReader, on } from "../rpc/reader.ts"
 import { explain } from "./explain.ts"
+import { withPlanLock } from "./planLock.ts"
 import { getProgress } from "./progress.ts"
+import type { IfMissing } from "./recorded.ts"
 import { context as routeContext, routeOf } from "./route.ts"
 import { sendPlan } from "./send.ts"
 import { resolveSigner } from "./signer.ts"
@@ -33,6 +35,7 @@ export interface SendOptions extends PlanOptions {
   readonly mode?: Write.Write.Mode | undefined
   readonly maxBundleCalls?: number | undefined
   readonly paymaster?: Write.Write.Paymaster | undefined
+  readonly ifMissing?: IfMissing | undefined
 }
 
 const targetOf = (awakened: Awakened.Awakened, plan: Plan.Plan, account: Address | undefined) =>
@@ -158,9 +161,20 @@ const sendPrepared = Effect.fnUntraced(function*(
     return yield* new PlanError.PlanError({ reason: new PlanError.PlanRouteRequired({}), ...context })
   }
 
+  const via = options.via === undefined ? undefined : routeOf(options.via)
+  // The route puts its account in when a plan is prepared: too late now, and the calls would come from the signer.
+  if (via?.prepare !== undefined && unsigned.via !== via.id) {
+    return yield* new PlanError.PlanError({
+      reason: new PlanError.PlanInvalid({
+        detail: `the plan was not prepared with \`via\` "${via.id}": prepare it again`
+      }),
+      ...context
+    })
+  }
+
   const signer = yield* resolveSigner(awakened, unsigned.chainId, options.account)
   // A route that acts as another account (`sender`, such as the NFT's own wallet) prepares plans for that account.
-  const sender = options.via === undefined ? undefined : routeOf(options.via).sender
+  const sender = via?.sender
   const routedAs = unsigned.account === undefined || sender === undefined
       || isAddressEqual(unsigned.account, signer.address)
     ? undefined
@@ -183,7 +197,7 @@ const sendPrepared = Effect.fnUntraced(function*(
 
   const { confirm, explanation, plan, value } = ready
   const { reader, target } = yield* targetOf(awakened, plan, signer.address)
-  const send = options.via === undefined ? undefined : routeOf(options.via).send
+  const send = via?.send
   const route = options.via === undefined || send === undefined ? undefined : {
     via: options.via,
     context: yield* routeContext(awakened, plan.chainId, signer.address),
@@ -200,6 +214,7 @@ const sendPrepared = Effect.fnUntraced(function*(
     // MetaMask's limit; other wallets take more, which `maxBundleCalls` allows.
     maxBundleCalls: options.maxBundleCalls ?? 10,
     paymaster: options.paymaster,
+    ifMissing: options.ifMissing ?? "wait",
     route
   }, resumed).pipe(
     Effect.catch((error) => Effect.flatMap(explain(error, plan, reader, explanation), Effect.fail))
@@ -242,7 +257,9 @@ export const send = (
   options: SendOptions
 ): Effect.Effect<Write.Write.Result<unknown>, AwakenedError.AwakenedError> =>
   planInput(awakened, input, options).pipe(
-    Effect.flatMap((prepared) => sendPrepared(awakened, prepared, options)),
+    Effect.flatMap((prepared) =>
+      withPlanLock(prepared.plan.id, "Write.send", sendPrepared(awakened, prepared, options))
+    ),
     Effect.withSpan("Write.send")
   )
 
@@ -257,12 +274,25 @@ export const resume = Effect.fn("Write.resume")(function*(
   target: { readonly id: string } | Plan.Progress,
   options: SendOptions
 ): Effect.fn.Return<Write.Write.Result<void>, AwakenedError.AwakenedError> {
-  const progress = "plan" in target ? target : yield* getProgress(awakened, target.id, "Write.resume")
-  const result = yield* sendPrepared(
-    awakened,
-    { plan: progress.plan, value: undefined, explanation: { explainers: [] } },
-    options,
-    progress
+  const operation = "Write.resume"
+  const id = "plan" in target ? target.plan.id : target.id
+  const result = yield* withPlanLock(
+    id,
+    operation,
+    Effect.gen(function*() {
+      // Another send may have moved on since the app read its progress.
+      const saved = "plan" in target
+        ? yield* Effect.orElseSucceed(getProgress(awakened, id, operation), () => target)
+        : yield* getProgress(awakened, id, operation)
+      const progress = "plan" in target && target.updatedAt >= saved.updatedAt ? target : saved
+
+      return yield* sendPrepared(
+        awakened,
+        { plan: progress.plan, value: undefined, explanation: { explainers: [] } },
+        options,
+        progress
+      )
+    })
   )
 
   return { ...result, value: undefined }

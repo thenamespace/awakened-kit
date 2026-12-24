@@ -1,6 +1,16 @@
 import * as Effect from "effect/Effect"
 import * as Predicate from "effect/Predicate"
-import { type Account, type Address, type Chain, type Client, createClient, type Transport } from "viem"
+import {
+  type Account,
+  type Address,
+  type Chain,
+  type Client,
+  createClient,
+  custom,
+  type EIP1193RequestFn,
+  type LocalAccount,
+  type Transport
+} from "viem"
 
 import type * as Awakened from "../../Awakened.ts"
 import * as ConfigError from "../../ConfigError.ts"
@@ -23,11 +33,24 @@ export type WalletClient = Client<Transport, Chain | undefined, Account | undefi
 export const asClient = (client: Awakened.ViemClientLike): WalletClient => client as WalletClient
 
 /**
+ * A transport for a second client that asks what `client` asks.
+ *
+ * **Details**
+ *
+ * Only the second client retries. viem never retries a transaction, and says so to the client it sends with: a client behind
+ * it would not know, and send it again after an error that came once it was out.
+ *
+ * @internal
+ */
+export const transportOf = (client: { readonly request: EIP1193RequestFn }): Transport =>
+  custom({ request: (args) => client.request(args as never, { retryCount: 0 }) })
+
+/**
  * Whether `account` is a local account, which signs without a wallet.
  *
  * @internal
  */
-export const isLocalAccount = (account: Account | Address | undefined): account is Account =>
+export const isLocalAccount = (account: Account | Address | undefined): account is LocalAccount =>
   Predicate.isObject(account) && account.type === "local"
 
 /**
@@ -50,7 +73,7 @@ export function addressOf(account: Account | Address | undefined): Address | und
  */
 export const walletOn = (
   options: Awakened.Awakened.Options,
-  { chainOf, transportOf }: Routes
+  { chainOf, transportOf: routeTo }: Routes
 ) =>
 (chainId: number): Effect.Effect<WalletClient | undefined, CallError> => {
   const { account, wallet } = options
@@ -62,7 +85,7 @@ export const walletOn = (
 
     // A local account signs on any chain itself, through that chain's transport: a viem client made for one chain
     // cannot switch to another, but its account can sign there.
-    const transport = transportOf(chainId)
+    const transport = routeTo(chainId)
 
     return transport === undefined
       ? Effect.fail(new ConfigError.ConfigError({ reason: new ConfigError.ChainNotConfigured({ chainId }), chainId }))

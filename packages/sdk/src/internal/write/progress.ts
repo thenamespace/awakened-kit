@@ -11,6 +11,7 @@ import type * as Write from "../../Write.ts"
 import { clientOf } from "../awakened/awakened.ts"
 import { findCause, isNamed } from "../errors/foreign.ts"
 import { fromRead } from "../errors/fromViem.ts"
+import { forget } from "./recorded.ts"
 
 const storageFailed = (operation: string, id: string | undefined, cause: unknown) =>
   new PlanError.PlanError({
@@ -65,15 +66,21 @@ export const listProgress = (
     Effect.withSpan("Write.listProgress")
   )
 
+const isSameHex = (a: Hex, b: Hex): boolean => a.toLowerCase() === b.toLowerCase()
+
+// Whether a transaction's data has a call inside: a batch writes each call's contract and data out in full.
+const carries = (input: Hex, { data, to }: Plan.Call): boolean =>
+  [to, data].every((part) => input.toLowerCase().includes(part.slice(2).toLowerCase()))
+
 /**
  * Records `hash` as step `step`'s transaction in plan `id`'s progress, for a transaction sent outside the SDK (a
  * wallet that lost the response), so `resume` confirms it instead of sending the step again.
  *
  * **Details**
  *
- * The hash must be 32 bytes, the step must be the plan's, and the transaction must exist on the plan's chain and
- * either come from the plan's account or call one of the step's contracts (a smart account or a bundle sends from
- * elsewhere). Otherwise it fails with `InvalidArgument`.
+ * The transaction must exist on the plan's chain. It makes one of the step's calls, and takes that call's place among the
+ * hashes, or it carries all of them, as a smart account's or a bundler's does. Otherwise this fails with `InvalidArgument`:
+ * a resume would skip calls nobody made, or make one again.
  *
  * @internal
  */
@@ -100,19 +107,41 @@ export const reconcile = Effect.fn("Write.reconcile")(function*(
         ? fromRead(error, context)
         : invalid("hash", options.hash, `chain ${plan.chainId} has no such transaction`)
   })
-  const plausible = (plan.account !== undefined && isAddressEqual(plan.account, transaction.from))
-    || step.calls.some((call) => transaction.to !== null && isAddressEqual(call.to, transaction.to))
-  if (!plausible) {
+  const recorded = progress.submitted[step.id] ?? []
+  if (recorded.includes(options.hash)) return progress
+
+  const isCall = (call: Plan.Call) =>
+    transaction.to !== null && isAddressEqual(call.to, transaction.to) && call.value === transaction.value
+    && isSameHex(call.data, transaction.input)
+  // Of two calls that are the same, the one that is not recorded yet.
+  const next = step.calls.findIndex((call, index) => index >= recorded.length && isCall(call))
+  const index = next === -1 ? step.calls.findIndex(isCall) : next
+  if (index === -1 && !step.calls.every((call) => carries(transaction.input, call))) {
+    return yield* invalid("hash", options.hash, "the transaction does not make the step's calls")
+  }
+  if (index > recorded.length) {
     return yield* invalid(
       "hash",
       options.hash,
-      "the transaction is not from the plan's account or to the step's contracts"
+      `the transaction makes call ${index + 1} of the step, and only ${recorded.length} before it are recorded`
     )
   }
 
   const updated: Plan.Progress = {
     ...progress,
-    submitted: { ...progress.submitted, [step.id]: [options.hash] },
+    ...forget(progress, step),
+    ...(index === -1
+      // One transaction made every call, as a bundle's does.
+      ? {
+        submitted: { ...progress.submitted, [step.id]: [options.hash] },
+        bundles: { ...progress.bundles, [step.id]: options.hash }
+      }
+      : {
+        submitted: {
+          ...progress.submitted,
+          [step.id]: [...recorded.slice(0, index), options.hash, ...recorded.slice(index + 1)]
+        }
+      }),
     updatedAt: yield* Clock.currentTimeMillis
   }
   yield* Effect.tryPromise({

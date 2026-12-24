@@ -21,6 +21,13 @@ import type { Signer } from "./signer.ts"
 const TypeId = "~@awakened-fun/sdk/Write/Via" as const
 
 /**
+ * What a route says of a step it sent. `isMissing` is for a route that found no trace of it: nobody may have it.
+ *
+ * @internal
+ */
+export type Status = Write.Write.Via.Status & { readonly isMissing?: boolean | undefined }
+
+/**
  * A route's members, each an Effect with the route's own errors. `awakened` is the client the write runs on: the Effect
  * API provides it as the `Awakened` service.
  *
@@ -34,13 +41,17 @@ export interface Route<E> {
   readonly prepare?:
     | ((plan: Plan.Plan, context: Write.Write.Via.Context, awakened: Awakened.Awakened) => Effect.Effect<Plan.Plan, E>)
     | undefined
-  /** `signer` is the write's own, with the call's local account when it has one. */
+  /**
+   * `signer` is the write's own, with the call's local account when it has one. A route that knows its reference before it
+   * sends saves it with `refer`, so a lost answer loses nothing, and takes it back with `undefined` once it was refused.
+   */
   readonly send?:
     | ((
       step: Plan.Step,
       context: Write.Write.Via.Context,
       awakened: Awakened.Awakened,
-      signer: Signer
+      signer: Signer,
+      refer: (reference: string | undefined) => Effect.Effect<void>
     ) => Effect.Effect<string, E>)
     | undefined
   readonly status?:
@@ -48,7 +59,7 @@ export interface Route<E> {
       reference: string,
       context: Write.Write.Via.Context,
       awakened: Awakened.Awakened
-    ) => Effect.Effect<Write.Write.Via.Status, E>)
+    ) => Effect.Effect<Status, E>)
     | undefined
   /** How long a step may take to land, in milliseconds, for a send without a `timeout`. Without one it waits for ever. */
   readonly timeout?: number | undefined
@@ -147,7 +158,8 @@ export const context = Effect.fnUntraced(function*(
  * Follows a step a route sent, by the reference it returned, until it lands: its transactions, or `undefined` when it
  * failed before landing and can be sent again. A failure with transactions fails as `TransactionReverted`. A route
  * without `status` is trusted to have landed the step when `send` returned, with no hashes to show. It fails as
- * `ReceiptTimeout` after `timeout` milliseconds, the send's or the route's own; a resume follows the step again.
+ * `ReceiptTimeout` after `timeout` milliseconds, the send's or the route's own; a resume follows the step again. With
+ * `ifMissing: "resend"`, a step the route found no trace of can be sent again too.
  *
  * @internal
  */
@@ -156,7 +168,8 @@ export const follow = Effect.fnUntraced(function*(
   context: Write.Write.Via.Context,
   awakened: Awakened.Awakened,
   reference: string,
-  timeout: number | undefined
+  timeout: number | undefined,
+  ifMissing: "wait" | "resend" = "wait"
 ): Effect.fn.Return<ReadonlyArray<Hex> | undefined, Write.Write.SendError> {
   const route = routeOf(via)
   const { status } = route
@@ -176,6 +189,8 @@ export const follow = Effect.fnUntraced(function*(
         chainId: context.chainId
       })
     }
+
+    if (outcome.isMissing === true && ifMissing === "resend") return undefined
 
     if (until !== undefined && (yield* Clock.currentTimeMillis) >= until) {
       return yield* new ChainError.ChainError({

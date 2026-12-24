@@ -6,6 +6,19 @@ import { progressFromJson, toJson } from "./schema.ts"
 
 // Storage is a Promise interface so stores (`localStorage`, `fetch`, a database client) are written without Effect.
 
+// Old plans that ended mostly answer a late `getProgress`, so the oldest go: a server would keep them until it ran out of
+// memory, and a full `localStorage` would save nothing more, of unfinished plans too.
+const oldest = (
+  saved: Iterable<Plan.Progress>,
+  ended: ReadonlyArray<Plan.Progress["status"]>,
+  keep: number
+): ReadonlyArray<string> =>
+  [...saved]
+    .filter(({ status }) => ended.includes(status))
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(keep)
+    .map(({ plan }) => plan.id)
+
 /**
  * Progress kept in memory, for one process.
  *
@@ -18,6 +31,9 @@ export const memoryStorage = (): Plan.Storage => {
     get: async (id) => entries.get(id),
     set: async (progress) => {
       entries.set(progress.plan.id, progress)
+      if (progress.status !== "pending" && entries.size > 1000) {
+        for (const id of oldest(entries.values(), ["completed", "failed"], 1000)) entries.delete(id)
+      }
     },
     delete: async (id) => {
       entries.delete(id)
@@ -51,6 +67,13 @@ export const localStorage = (key: string): Plan.Storage => {
       {}
   }
   const write = (entries: Record<string, string>) => store().setItem(key, JSON.stringify(entries))
+  // An entry that another version wrote is left out, and fails when it is asked for by its id.
+  const readable = (entries: Record<string, string>) =>
+    Object.values(entries).flatMap((text) => {
+      const progress = progressFromJson(text)
+
+      return Result.isSuccess(progress) ? [progress.success] : []
+    })
 
   return {
     get: async (id) => {
@@ -59,12 +82,14 @@ export const localStorage = (key: string): Plan.Storage => {
       return text === undefined ? undefined : Result.getOrThrow(progressFromJson(text))
     },
     set: async (progress) => {
-      write({ ...read(), [progress.plan.id]: toJson(progress) })
+      const entries = { ...read(), [progress.plan.id]: toJson(progress) }
+      const old = progress.status === "completed" ? oldest(readable(entries), ["completed"], 50) : []
+      write(Object.fromEntries(Object.entries(entries).filter(([id]) => !old.includes(id))))
     },
     delete: async (id) => {
       const { [id]: _removed, ...rest } = read()
       write(rest)
     },
-    list: async () => Object.values(read()).map((text) => Result.getOrThrow(progressFromJson(text)))
+    list: async () => readable(read())
   }
 }

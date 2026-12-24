@@ -62,7 +62,13 @@ DevnetTest.layer(Local, { isolate: true })("NftWallet.via", (it) => {
 
       const plan = yield* Write.prepare(approve(5n), { via }).pipe(Effect.provide(layer))
       yield* Write.send(plan).pipe(Effect.provide(layer))
+      // Too late to make it come from the NFT's wallet: it would come from the holder.
+      const late = yield* Write.prepare(approve(6n)).pipe(
+        Effect.flatMap((other) => code(Write.send(other, { via }))),
+        Effect.provide(layer)
+      )
 
+      assert.strictEqual(late, "PLAN_INVALID")
       assert.strictEqual(plan.calls.length, 2)
       assert.strictEqual(yield* allowance(address), 5n)
       assert.deepStrictEqual(sent(wallet.requests), ["wallet_sendCalls"])

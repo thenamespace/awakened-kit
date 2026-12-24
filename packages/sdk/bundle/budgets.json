@@ -21,23 +21,23 @@
   },
   "Write.send": {
     "source": "import { Write } from \"@awakened-fun/sdk\"\nexport const send = Write.send",
-    "bytes": 51400
+    "bytes": 54000
   },
   "A client and every write function": {
     "source": "import { Awakened, Write } from \"@awakened-fun/sdk\"\nexport const make = Awakened.make\nexport const write = Write",
-    "bytes": 61000
+    "bytes": 66000
   },
   "Agent.get": {
     "source": "import { Agent } from \"@awakened-fun/sdk\"\nexport const get = Agent.get",
-    "bytes": 45700
+    "bytes": 48000
   },
   "Awakening an NFT": {
     "source": "import { AdapterScan, Awakened, Identity, NftWallet, Payments, Write } from \"@awakened-fun/sdk\"\nexport const make = Awakened.make\nexport const indexer = AdapterScan.make\nexport const send = Write.send\nexport const register = Identity.register\nexport const create = NftWallet.create\nexport const set = Payments.set",
-    "bytes": 66700
+    "bytes": 72000
   },
   "The whole package without wagmi": {
     "source": "export * from \"@awakened-fun/sdk\"",
-    "bytes": 115000,
+    "bytes": 124000,
     "forbidden": [
       "wagmi",
       "wagmi/actions",

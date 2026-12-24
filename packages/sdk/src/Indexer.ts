@@ -83,7 +83,7 @@ export interface IndexedClaim {
 }
 
 /**
- * What an indexer shows for an agent: from the agent's file, or from the NFT when the agent has none.
+ * What an agent looks like: from the agent's file, or from the NFT when the agent has none.
  *
  * **Gotchas**
  *
@@ -97,7 +97,7 @@ export interface IndexedClaim {
 export interface Profile {
   readonly name: string | null
   readonly description: string | null
-  /** The picture's URL. */
+  /** The picture's URL. The SDK gives an app only an HTTPS or a `data:image/` one. */
   readonly image: string | null
 }
 

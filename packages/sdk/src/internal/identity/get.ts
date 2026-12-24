@@ -3,25 +3,20 @@ import * as Effect from "effect/Effect"
 
 import type * as Awakened from "../../Awakened.ts"
 import type * as Identity from "../../Identity.ts"
-import type * as IndexerError from "../../IndexerError.ts"
 import type { ReadError } from "../errors/fromViem.ts"
 import { type NftContext, nftContext } from "../nft/reader.ts"
 import { bindingHash } from "./bindingHash.ts"
-import { findAgents, readFileUrl } from "./find.ts"
+import { type BoundAgent, findAgents, readFileUrl } from "./find.ts"
 
 /**
- * The identity of an NFT's agent, or `null` without one.
+ * The identity of the newest of an NFT's agents.
  *
  * @internal
  */
 export const readIdentity = Effect.fnUntraced(function*(
-  context: NftContext
-): Effect.fn.Return<Identity.Identity | null, IndexerError.IndexerError | ReadError> {
-  const [agent, ...others] = yield* findAgents(context)
-  if (agent === undefined) return null
-
-  const { agentId, standard } = agent
-
+  context: NftContext,
+  [{ agentId, standard }, ...others]: Arr.NonEmptyReadonlyArray<BoundAgent>
+): Effect.fn.Return<Identity.Identity, ReadError> {
   return {
     agentId,
     ubid: bindingHash(context, standard),
@@ -35,5 +30,8 @@ export const get = Effect.fn("Identity.get")(function*(
   awakened: Awakened.Awakened,
   options: Identity.get.Parameters
 ): Effect.fn.Return<Identity.Identity | null, Identity.get.ErrorType> {
-  return yield* readIdentity(yield* nftContext(awakened, options.nft, { operation: "Identity.get" }))
+  const context = yield* nftContext(awakened, options.nft, { operation: "Identity.get" })
+  const agents = yield* findAgents(context)
+
+  return Arr.isReadonlyArrayNonEmpty(agents) ? yield* readIdentity(context, agents) : null
 })

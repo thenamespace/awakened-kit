@@ -44,10 +44,17 @@ export interface Agent {
   readonly wallet: { readonly address: Address; readonly isCreated: boolean } | null
   /** Where the agent gets paid, or `null` when it has said nothing. */
   readonly paymentAddress: Address | null
-  /** The ENS name in the agent's file, only when the name confirms the agent. */
-  readonly name: string | null
-  /** Why the name could not be read, such as a file that does not load. `name` is `null` then, and may exist. */
-  readonly nameError: AgentError.AgentError | ChainError.ChainError | ConfigError.ConfigError | null
+  /**
+   * The name, the description and the picture in the agent's file, or `null` without a file. The holder wrote it: show
+   * it as text.
+   */
+  readonly profile: Indexer.Profile | null
+  /** Why the agent's file could not be read. `profile` is `null` then. */
+  readonly profileError: AgentError.AgentError | null
+  /** The ENS name in the agent's file, such as `fox.eth`, only when the name confirms the agent. */
+  readonly ensName: string | null
+  /** Why the ENS name could not be read. `ensName` is `null` then, and may exist. */
+  readonly ensNameError: AgentError.AgentError | ChainError.ChainError | ConfigError.ConfigError | null
 }
 
 /**
@@ -96,20 +103,23 @@ export declare namespace get {
 }
 
 /**
- * Reads an NFT and its agent: who holds it, its identity, its wallet, where it gets paid and its name.
+ * Reads an NFT and its agent: who holds it, its identity, its profile, its wallet, where it gets paid and its ENS name.
  *
  * **Details**
  *
  * - `identity` is `null` only when the NFT has no agent for certain. A lookup that fails rejects.
- * - The name comes from the agent's file and ENS. A server that fails there leaves the rest, and says so in `nameError`.
+ * - `profile` and `ensName` come from the agent's file and ENS. A server that fails there leaves the rest, and
+ *   `profileError` and `ensNameError` say so.
+ * - `profile.image` is an HTTPS or a `data:image/` URL: an `ipfs://` one goes through the client's gateway, and any
+ *   other is `null`.
  *
  * **Example** (Finding out what an NFT still needs)
  *
  * ```ts
  * import { Agent } from "@awakened-fun/sdk"
  *
- * const { identity, name, wallet } = await Agent.get(awakened, { nft })
- * const next = identity === null ? "register" : name === null ? "name" : wallet?.isCreated ? "done" : "wallet"
+ * const { ensName, identity, wallet } = await Agent.get(awakened, { nft })
+ * const next = identity === null ? "register" : ensName === null ? "name" : wallet?.isCreated ? "done" : "wallet"
  * ```
  *
  * @stability stable

@@ -7,11 +7,11 @@ import { createWalletClient, http } from "viem"
 
 import { awakenedKitty, ensName, nft as ape, punk, wrappedName } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { holdNft, withWallet } from "./clients.test-utils.ts"
+import { holdNft, nodeBehind, withWallet } from "./clients.test-utils.ts"
 
 const nft = { chainId: 1, ...ape } as const
 const fileUrl = AgentFile.toDataUrl(
-  AgentFile.make({ name: "Momo", description: "", image: "", ensName: ensName.name })
+  AgentFile.make({ name: "Momo", description: "Naps.", image: "ipfs://bafymomo/1.png", ensName: ensName.name })
 )
 
 DevnetTest.layer(Local, { isolate: true })("Agent.get", (it) => {
@@ -38,16 +38,23 @@ DevnetTest.layer(Local, { isolate: true })("Agent.get", (it) => {
         const awakened = yield* Awakened.Awakened
         const awake = yield* Effect.promise(() => PromiseAgent.get(awakened, { nft }))
 
-        return { asleep, registered, unconfirmed: unconfirmed.name, awake, wallet: address }
+        return { asleep, registered, unconfirmed: unconfirmed.ensName, awake, wallet: address }
       }).pipe(Effect.provide(layer))
 
-      const token = { nft, holder: account.address, standard: "erc721", nameError: null } as const
+      const token = {
+        nft,
+        holder: account.address,
+        standard: "erc721",
+        profileError: null,
+        ensNameError: null
+      } as const
       assert.deepStrictEqual(asleep, {
         ...token,
         identity: null,
         wallet: { address: wallet, isCreated: false },
         paymentAddress: null,
-        name: null
+        profile: null,
+        ensName: null
       })
       assert.isNull(unconfirmed)
       assert.deepStrictEqual(awake, {
@@ -55,11 +62,12 @@ DevnetTest.layer(Local, { isolate: true })("Agent.get", (it) => {
         identity: { ...registered, fileUrl, otherAgentIds: [] },
         wallet: { address: wallet, isCreated: true },
         paymentAddress: wallet,
-        name: "fox.eth"
+        profile: { name: "Momo", description: "Naps.", image: "https://ipfs.filebase.io/ipfs/bafymomo/1.png" },
+        ensName: "fox.eth"
       })
     }))
 
-  it.effect("keeps the agent when its file does not load, and says why it has no name", () =>
+  it.effect("keeps the agent when its file does not load, and says why", () =>
     Effect.gen(function*() {
       const { account, layer } = yield* withWallet()
       yield* holdNft(account.address)
@@ -70,11 +78,30 @@ DevnetTest.layer(Local, { isolate: true })("Agent.get", (it) => {
         return { agentId, agent: yield* Agent.get({ nft }) }
       }).pipe(Effect.provide(layer))
 
-      assert.deepStrictEqual([agent.identity?.agentId, agent.name, agent.nameError?.code], [
+      assert.deepStrictEqual([agent.identity?.agentId, agent.profile, agent.profileError?.code], [
         agentId,
         null,
         "FILE_INVALID"
       ])
+      assert.deepStrictEqual([agent.ensName, agent.ensNameError?.code], [null, "FILE_INVALID"])
+    }))
+
+  it.effect("asks the RPC twice for an NFT without an agent, and four times with one", () =>
+    Effect.gen(function*() {
+      const { account, ethereum, layer, options } = yield* withWallet()
+      yield* holdNft(account.address)
+      const requests: Array<string> = []
+      const counted = Awakened.layer({
+        ...options,
+        transports: nodeBehind(ethereum, ({ method }) => requests.push(method))
+      })
+
+      yield* Effect.provide(Agent.get({ nft }), counted)
+      const asleep = requests.splice(0)
+      yield* Effect.provide(Write.send(Identity.register({ nft, fileUrl: "{\"name\":\"Momo\"}" })), layer)
+      yield* Effect.provide(Agent.get({ nft }), counted)
+
+      assert.deepStrictEqual([asleep.length, requests.length], [2, 4])
     }))
 
   it.effect("fails when nobody can say whether the NFT has an agent", () =>

@@ -10,6 +10,7 @@ import { bindingHash } from "../identity/bindingHash.ts"
 import { readFileUrl } from "../identity/find.ts"
 import type { ChainContext, NftContext } from "../nft/reader.ts"
 import { probeContract, readContractOrUndefined } from "../rpc/readContract.ts"
+import { withPicture } from "./profile.ts"
 
 // The adapter's number of each standard. ERC-1155 and ERC-6909 have a second one each, for tokens with one holder. The
 // adapter also binds accounts and whole contracts, which are no NFTs.
@@ -113,5 +114,13 @@ export const confirmAgent = Effect.fnUntraced(function*(
 
   return current === undefined
     ? undefined
-    : { nft, standard, holder: current, agentId, ubid: bindingHash(context, number), fileUrl, profile }
+    : {
+      nft,
+      standard,
+      holder: current,
+      agentId,
+      ubid: bindingHash(context, number),
+      fileUrl,
+      profile: profile === null ? null : withPicture(profile, chain.reader.awakened.config.gateways)
+    }
 })

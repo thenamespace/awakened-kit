@@ -224,3 +224,28 @@ export const toolAbi = parseAbi([
  * @internal
  */
 export const newestToolId = 263n
+
+/**
+ * How OpenSea moves NFTs: the conduit an NFT's holder approves, and the key orders name it by.
+ *
+ * @internal
+ */
+export const openSeaConduit = {
+  address: "0x1E0049783F008A0085193E00003D00cd54003c71",
+  key: "0x0000007b02230091a7ed01230072f7006a004d60a8d4e71d599b8104250f0000",
+  controller: "0x00000000F9490004C11Cef243f5400493c00Ad63"
+} as const
+
+/**
+ * What the capture asks of Seaport, its conduits and their controller.
+ *
+ * @internal
+ */
+export const seaportAbi = parseAbi([
+  "struct ConduitTransfer { uint8 itemType; address token; address from; address to; uint256 identifier; uint256 amount; }",
+  "function information() view returns (string version, bytes32 domainSeparator, address conduitController)",
+  "function getCounter(address offerer) view returns (uint256 counter)",
+  "function getOrderStatus(bytes32 orderHash) view returns (bool isValidated, bool isCancelled, uint256 totalFilled, uint256 totalSize)",
+  "function getConduit(bytes32 conduitKey) view returns (address conduit, bool exists)",
+  "function execute(ConduitTransfer[] transfers) returns (bytes4 magicValue)"
+])

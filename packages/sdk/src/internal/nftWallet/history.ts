@@ -43,7 +43,7 @@ export const readHistory = Effect.fnUntraced(function*(
 ): Effect.fn.Return<{ readonly logs: ReadonlyArray<Log>; readonly isComplete: boolean }, ReadError> {
   const one = BigInt(1)
   const until = (yield* Clock.currentTimeMillis) + maxDuration
-  const newest = yield* latestBlock(reader)
+  const newest = reader.blockNumber ?? (yield* latestBlock(reader))
   const logs: Array<Log> = []
   let to = newest
   let span = to - fromBlock + one

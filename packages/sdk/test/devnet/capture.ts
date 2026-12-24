@@ -25,8 +25,10 @@ import {
   kitty,
   moreTokenIds,
   nft,
+  openSeaConduit,
   punk,
   reputationAbi,
+  seaportAbi,
   toolAbi,
   twiceRegisteredName,
   usdc,
@@ -102,6 +104,13 @@ const ensWrites = ({ name, owner, resolver }: typeof ensName | typeof ensV2Name)
     { ...ensSample(resolver, { abi, functionName: "multicall", args: [data] }, receiver), label: `ens refused ${name}` }
   ]
 }
+
+const seaportSample = (to: Address, call: EncodeFunctionDataParameters<typeof seaportAbi>, from?: Address): Sample => ({
+  label: `seaport ${call.functionName}`,
+  from,
+  to,
+  data: encodeFunctionData(call)
+})
 
 const accountOf = (token: { readonly address: Address; readonly tokenId: bigint }) =>
   [contracts.accountImplementation, zeroHash, 1n, token.address, token.tokenId] as const
@@ -283,6 +292,20 @@ export class CaptureSource extends Devnet.make("awakened-capture-source").add({
           to: contracts.toolHolderPredicate,
           data: encodeFunctionData({ abi: toolAbi, functionName: "setCollections", args: [100_000n, [nft.address]] })
         },
+        seaportSample(contracts.seaport, { abi: seaportAbi, functionName: "information" }),
+        seaportSample(contracts.seaport, { abi: seaportAbi, functionName: "getCounter", args: [receiver] }),
+        seaportSample(contracts.seaport, { abi: seaportAbi, functionName: "getOrderStatus", args: [zeroHash] }),
+        seaportSample(openSeaConduit.controller, {
+          abi: seaportAbi,
+          functionName: "getConduit",
+          args: [openSeaConduit.key]
+        }),
+        // The holder approved nothing, so this reverts, after the conduit looked whether Seaport may use it.
+        seaportSample(openSeaConduit.address, {
+          abi: seaportAbi,
+          functionName: "execute",
+          args: [[{ itemType: 2, token: nft.address, from: holder, to: receiver, identifier: nft.tokenId, amount: 1n }]]
+        }, contracts.seaport),
         {
           label: "usdc balanceOf",
           to: usdc,

@@ -16,6 +16,7 @@ import type * as Awakened from "../../Awakened.ts"
 import type * as NftWallet from "../../NftWallet.ts"
 import { approvalAbi, nftAbi } from "../abis.ts"
 import type { ReadError } from "../errors/fromViem.ts"
+import type { NftContext } from "../nft/reader.ts"
 import { probeContract } from "../rpc/readContract.ts"
 import type { Reader } from "../rpc/reader.ts"
 import { contextOf, isWalletCreated, walletAddress } from "./address.ts"
@@ -82,17 +83,17 @@ const readAll = <A>(
     Arr.flatten
   )
 
-/** @internal */
-export const getExposure = Effect.fn("NftWallet.getExposure")(function*(
-  awakened: Awakened.Awakened,
-  options: NftWallet.getExposure.Parameters
-): Effect.fn.Return<NftWallet.Exposure, NftWallet.ErrorType> {
-  const operation = "NftWallet.getExposure"
-  const { fromBlock = BigInt(0) } = options
-  const context = yield* contextOf(awakened, options, operation)
+/**
+ * Who may take what from the NFT's wallet at `address`.
+ *
+ * @internal
+ */
+export const readExposure = Effect.fnUntraced(function*(
+  context: NftContext,
+  address: Address,
+  fromBlock: bigint
+): Effect.fn.Return<NftWallet.Exposure, ReadError> {
   const { reader } = context
-  yield* requireBlock(fromBlock, reader.context)
-  const address = yield* walletAddress(context, options)
   // A wallet that does not exist never allowed anything.
   if (!(yield* isWalletCreated(context, address))) return { allowances: [], nfts: [], operators: [], isComplete: true }
 
@@ -119,4 +120,16 @@ export const getExposure = Effect.fn("NftWallet.getExposure")(function*(
   ], { concurrency: "unbounded" })
 
   return { allowances, nfts, operators, isComplete }
+})
+
+/** @internal */
+export const getExposure = Effect.fn("NftWallet.getExposure")(function*(
+  awakened: Awakened.Awakened,
+  options: NftWallet.getExposure.Parameters
+): Effect.fn.Return<NftWallet.Exposure, NftWallet.ErrorType> {
+  const { fromBlock = BigInt(0) } = options
+  const context = yield* contextOf(awakened, options, "NftWallet.getExposure")
+  yield* requireBlock(fromBlock, context.reader.context)
+
+  return yield* readExposure(context, yield* walletAddress(context, options), fromBlock)
 })

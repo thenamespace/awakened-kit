@@ -12,6 +12,7 @@ import type * as Awakened from "../../Awakened.ts"
 import * as ConfigError from "../../ConfigError.ts"
 import * as Deployments from "../../Deployments.ts"
 import type { CallError } from "../errors/fromViem.ts"
+import { ccipRequest } from "../http/ccip.ts"
 import { type ContractRead, makeResolver } from "../rpc/batch.ts"
 import { routes } from "./chains.ts"
 import * as config from "./config.ts"
@@ -103,7 +104,8 @@ export const make = (
     if (issues.length > 0) return configError(new ConfigError.InvalidDeployment({ issues }), Number(key))
   }
 
-  const reach = routes(options)
+  const reach = routes(options, deployments)
+  const resolved = config.resolve(options)
   const clients = new Map<number, Awakened.ViemClient>()
   const clientOf = (id: number) => {
     const existing = clients.get(id)
@@ -115,6 +117,7 @@ export const make = (
     const client = createClient({
       chain: reach.chainOf(id),
       transport,
+      ccipRead: { request: ccipRequest(resolved) },
       ...(options.pollingInterval === undefined ? {} : { pollingInterval: options.pollingInterval }),
       ...(options.cacheTime === undefined ? {} : { cacheTime: options.cacheTime })
     })
@@ -123,7 +126,6 @@ export const make = (
     return client
   }
   const batchers = new Map<number, RequestResolver.RequestResolver<ContractRead>>()
-  const resolved = config.resolve(options)
   const batcherOf = (id: number) => {
     const { multicall } = resolved.batch
     const client = clientOf(id)

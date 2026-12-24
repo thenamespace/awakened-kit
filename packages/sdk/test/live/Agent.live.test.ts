@@ -1,7 +1,8 @@
 import { Agent, Awakened, NftWallet, Write } from "@awakened-fun/sdk/effect"
 import { assert, layer } from "@effect/vitest"
 import { Effect } from "effect"
-import { mainnet } from "viem/chains"
+import { http } from "viem"
+import { mainnet, sepolia } from "viem/chains"
 
 // Agents people made. An agent never moves to another NFT. What their holders can change is not asserted.
 const pinky = { chainId: 1, address: "0x06012c8cf97BEaD5deAe237070F9587f8E7A266d", tokenId: 92044n } as const
@@ -14,7 +15,8 @@ const onSepolia = {
   tokenId: 2n
 } as const
 
-const client = Awakened.layer({ chain: mainnet })
+// A testnet is reached only when an app names it.
+const client = Awakened.layer({ chain: mainnet, transports: { [sepolia.id]: http() } })
 
 layer(client, { excludeTestServices: true })("Agents on the real chains", (it) => {
   it.effect("reads the agent of a CryptoKitty", () =>

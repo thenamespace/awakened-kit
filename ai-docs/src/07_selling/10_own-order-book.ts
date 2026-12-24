@@ -16,9 +16,17 @@ const orders: Sale.Orders = {
   publish: async (signed) => {
     listings.set(signed.listing.hash, signed)
   },
-  // The best order for the NFT. The SDK asks the chain whether it still holds.
-  find: async (nft) =>
-    [...listings.values()].find(({ listing }) => listing.nft.tokenId === nft.tokenId)?.listing.order ?? null,
+  // The cheapest order for the NFT. The SDK asks the chain whether it still holds.
+  find: async ({ address, chainId, tokenId }) => {
+    const [cheapest] = [...listings.values()]
+      .map(({ listing }) => listing)
+      .filter(({ nft }) =>
+        nft.chainId === chainId && nft.address.toLowerCase() === address.toLowerCase() && nft.tokenId === tokenId
+      )
+      .sort((a, b) => (a.price < b.price ? -1 : 1))
+
+    return cheapest?.order ?? null
+  },
   getSignature: async ({ listing }) => {
     const signed = listings.get(listing.hash)
     if (signed === undefined) throw new Error("The listing is gone")

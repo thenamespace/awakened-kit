@@ -277,12 +277,14 @@ export declare namespace check {
  *
  * - It loads `/.well-known/agent-registration.json` from the domain (ERC-8004). An agent's own file is one, so serve it there
  *   too.
- * - The domain that serves the agent's file counts as asked.
+ * - The domain that serves the agent's file counts as asked, as the standard says.
  * - It rejects with `AgentError` (`FileUnavailable`) when the domain cannot be asked now.
  *
  * **Gotchas**
  *
  * - `null` is common and no warning: the standard does not ask a domain to have the file.
+ * - It says something about the domain, not the path. On a domain many people share, such as an IPFS gateway or a code host,
+ *   `true` proves nothing: anybody can put an agent's file there.
  * - It loads from a domain a stranger chose. On a server, give the client a `fetch` that refuses private addresses.
  *
  * **Example** (Asking before you connect)

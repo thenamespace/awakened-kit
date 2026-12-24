@@ -75,7 +75,8 @@ export declare namespace Awakened {
     readonly transports?: Readonly<Record<number, Transport>> | undefined
     /**
      * Use a chain's public RPC when `transports` has none for it: `chain`'s own for the main chain, and a built-in one
-     * for Ethereum, Base, Robinhood Chain and Sepolia. Public RPCs are rate limited: pass `transports` in production.
+     * for Ethereum, Base and Robinhood Chain. Sepolia has one when `chain` is a testnet too; otherwise it needs a transport,
+     * so nobody passes a free NFT for a real one. Public RPCs are rate limited: pass `transports` in production.
      *
      * @default true
      */
@@ -161,7 +162,8 @@ export declare namespace Awakened {
      */
     readonly gateways?: Gateways | undefined
     /**
-     * Loads agent files. Anybody can write a file's URL, so on a server pass a `fetch` that refuses private addresses.
+     * Loads what others put on servers: agent files, tools, skills, and the gateways of ENS names. Anybody can write such a URL,
+     * so on a server pass a `fetch` that refuses private addresses, after each redirect too.
      *
      * @default the platform's `fetch`
      */

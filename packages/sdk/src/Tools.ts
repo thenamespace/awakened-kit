@@ -16,6 +16,8 @@
  *   user every value a schema fills in.
  * - The registry stops nobody from calling a tool's URL. A tool that is not for everyone asks `canUse` on its own server, about
  *   an account that proved itself.
+ * - A manifest loads from a URL a stranger chose. On a server, give the client a `fetch` that refuses private addresses. A `$ref`
+ *   in a schema is not followed here: tell your validator not to load one either.
  *
  * @stability unstable
  * @since 0.1.0

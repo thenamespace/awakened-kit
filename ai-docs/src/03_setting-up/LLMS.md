@@ -103,21 +103,31 @@ The SDK sells no names. Bring an API that issues subnames, and the SDK checks
 the label, prepares every record the name needs and proves who asks.
 
 ```ts
-import { type Awakened, Name, type Nft } from "@awakened-fun/sdk"
+import { type Awakened, Name, NameError, type Nft } from "@awakened-fun/sdk"
 
 const names = new Map<string, Name.Request>()
+
+const isSame = (a: Name.Request["nft"], b: Name.Request["nft"]) =>
+  a.chainId === b.chainId && a.address.toLowerCase() === b.address.toLowerCase() && a.tokenId === b.tokenId
 
 // Stands for your API. An `AwakenedError` it rejects with reaches the application as
 // it is, and any other error becomes a `NameError` (`IssuerFailed`).
 const issuer: Name.Issuer = {
+  // What you issue under. The holder signs it, so no other issuer can use the request.
+  parent: "example.eth",
   find: async (nft) => {
-    const label = [...names].find(([, request]) => request.nft.tokenId === `${nft.tokenId}`)?.[0]
+    const wanted = { ...nft, tokenId: `${nft.tokenId}` }
+    const label = [...names].find(([, request]) => isSame(request.nft, wanted))?.[0]
 
     return label === undefined ? null : `${label}.example.eth`
   },
   check: async (label) => names.has(label) ? "taken" : "free",
   // Has to succeed again for the same NFT and label, and replace the records.
   issue: async (request) => {
+    const taken = names.get(request.label)
+    if (taken !== undefined && !isSame(taken.nft, request.nft)) {
+      throw new NameError.NameError({ reason: new NameError.LabelTaken({ label: request.label }) })
+    }
     names.set(request.label, request)
 
     return `${request.label}.example.eth`
@@ -140,7 +150,8 @@ export const program = async (awakened: Awakened.Awakened, nft: Nft.Nft) => {
 
 - **[Checking a name request on your server](./10_name-server.ts)**:
   The other side of an issuer. `Name.checkRequest` checks the signature and that
-  its account holds the NFT, and reads the records again from the chain.
+  its account holds the NFT, and reads the records again from the chain. Whether
+  the label is still free is for you to check when you store it.
 - **[Saying where an agent can be reached](./11_servers.ts)**:
   Put the agent's MCP server, A2A card and web page into its file, so that others
   find them. An ENS name can have them too, through `Name.set` or `Name.issue`.

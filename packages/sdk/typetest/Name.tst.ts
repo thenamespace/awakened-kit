@@ -22,6 +22,7 @@ describe("Name.Issuer", () => {
 
   it("takes methods that ignore what they are given", () => {
     expect<Name.Issuer>().type.toBeAssignableFrom({
+      parent: "example.eth",
       find: async () => null,
       check: async () => "free" as const,
       issue: async () => "momo.example.eth"

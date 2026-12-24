@@ -22,8 +22,9 @@ export const contextKey = "agent-context"
 /** @internal */
 export const endpointKey = (kind: Endpoints.Kind): string => `agent-endpoint[${kind}]`
 
-// `URL` drops line breaks and spaces, and an app shows the text it was given.
-const isWritten = (url: string) => !/[\s\p{Cc}]/u.test(url)
+// An app shows the text it was given. `URL` drops line breaks and spaces from it, takes `\` for `/`, and keeps characters that
+// show nothing or turn the text around.
+const isWritten = (url: string) => !/[\s\p{Cc}\p{Cf}\\]/u.test(url)
 
 /**
  * Whether an app can open the URL. One with a password in it is refused: it hides the domain it goes to.

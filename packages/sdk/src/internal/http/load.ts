@@ -42,8 +42,12 @@ export const toHttpsUrl = (url: string, gateways: Awakened.Awakened.Config["gate
   return bareCid.test(url) ? `${gateways.ipfs}/ipfs/${url}` : undefined
 }
 
-// Stops at the limit, whatever length the server announced.
-const readBytes = async (response: Response, maxBytes: number): Promise<Uint8Array | undefined> => {
+/**
+ * An answer's body, or `undefined` when it has more than `maxBytes`. It stops there, whatever length the server announced.
+ *
+ * @internal
+ */
+export const readBytes = async (response: Response, maxBytes: number): Promise<Uint8Array | undefined> => {
   if (response.body === null) return new Uint8Array()
 
   const reader = response.body.getReader()

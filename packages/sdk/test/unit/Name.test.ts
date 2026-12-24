@@ -9,6 +9,7 @@ const awakened = Awakened.make({ chain: mainnet })
 class ApiDown extends Data.TaggedError("ApiDown") {}
 
 const issuerWith = (check: Name.Issuer["check"]): Name.Issuer => ({
+  parent: "example.eth",
   find: () => Promise.resolve(null),
   check,
   issue: () => Promise.reject(new Error("unused"))
@@ -63,6 +64,7 @@ describe("Name.check", () => {
   it.effect("keeps the error of an issuer of effects", () =>
     Effect.gen(function*() {
       const issuer: EffectName.Issuer<ApiDown> = {
+        parent: "example.eth",
         find: () => Effect.succeed(null),
         check: () => Effect.fail(new ApiDown()),
         issue: () => Effect.succeed("")
@@ -78,6 +80,7 @@ describe("Name.check", () => {
   it.effect("does not take an answer of another shape for one", () =>
     Effect.gen(function*() {
       const issuer: EffectName.Issuer = {
+        parent: "example.eth",
         find: () => Effect.succeed(null),
         check: () => Effect.succeed(JSON.parse(`"maybe"`)),
         issue: () => Effect.succeed("")

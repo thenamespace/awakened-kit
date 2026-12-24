@@ -88,6 +88,7 @@ export type CheckedRequest = Root.CheckedRequest
  * class ApiDown extends Data.TaggedError("ApiDown") {}
  *
  * const issuer: Name.Issuer<ApiDown> = {
+ *   parent: "example.eth",
  *   find: () => Effect.succeed(null),
  *   check: () => Effect.fail(new ApiDown()),
  *   issue: ({ label }) => Effect.succeed(`${label}.example.eth`)
@@ -101,6 +102,7 @@ export type CheckedRequest = Root.CheckedRequest
  * @since 0.1.0
  */
 export interface Issuer<out E = never> {
+  readonly parent: string
   readonly find: (nft: Nft.Nft) => Effect.Effect<string | null, E>
   readonly check: (label: string) => Effect.Effect<Root.Availability, E>
   readonly issue: (request: Root.Request) => Effect.Effect<string, E>

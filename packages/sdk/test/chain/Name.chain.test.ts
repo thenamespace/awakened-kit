@@ -4,7 +4,18 @@ import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"
 import { TestClock } from "effect/testing"
-import { type Address, createWalletClient, encodeFunctionData, http, zeroHash } from "viem"
+import {
+  type Address,
+  concatHex,
+  createWalletClient,
+  encodeAbiParameters,
+  encodeErrorResult,
+  encodeFunctionData,
+  http,
+  parseAbi,
+  size,
+  zeroHash
+} from "viem"
 import { namehash } from "viem/ens"
 
 import {
@@ -36,6 +47,7 @@ const fileNaming = (ensName: string) =>
 const makeIssuer = () => {
   const requests: Array<PromiseName.Request> = []
   const issuer: Name.Issuer = {
+    parent: "example.eth",
     find: () => Effect.succeed(requests.length === 0 ? null : `${requests[0]?.label}.example.eth`),
     check: () => Effect.succeed("free"),
     issue: (request) =>
@@ -88,6 +100,7 @@ DevnetTest.layer(Local, { isolate: true })("Name.issue", (it) => {
 
       const request = {
         label: "momo",
+        parent: "example.eth",
         nft: { chainId: 1, address: ape.address, tokenId: "2222" },
         agentId: "58259"
       }
@@ -108,6 +121,7 @@ DevnetTest.layer(Local, { isolate: true })("Name.issue", (it) => {
       const awakened = yield* Awakened.Awakened.pipe(Effect.provide(layer))
       const taken = new NameError.NameError({ reason: new NameError.LabelTaken({ label: "momo" }) })
       const refusing: PromiseName.Issuer = {
+        parent: "example.eth",
         find: () => Promise.resolve(null),
         check: () => Promise.resolve("taken"),
         issue: () => Promise.reject(taken)
@@ -138,7 +152,7 @@ DevnetTest.layer(Local, { isolate: true })("Name.issue", (it) => {
         // What a server receives, with a record somebody added on the way.
         const request = { ...JSON.parse(JSON.stringify(requests[0])), records: { texts: { url: "x" }, addresses: [] } }
 
-        return yield* Name.checkRequest({ request })
+        return yield* Name.checkRequest({ request, parent: "example.eth" })
       }).pipe(Effect.provide(layer))
 
       assert.deepStrictEqual(checked, {
@@ -167,9 +181,12 @@ DevnetTest.layer(Local, { isolate: true })("Name.issue", (it) => {
         yield* Name.issue({ nft, issuer, label: "momo", sign: true })
         yield* Name.issue({ nft, issuer, label: "momo" })
         const [signed, unsigned] = requests
-        const check = (request: unknown, session?: Address) => code(Name.checkRequest({ request, account: session }))
+        const check = (request: unknown, session?: Address, parent = "example.eth") =>
+          code(Name.checkRequest({ request, parent, account: session }))
         const early = {
           tampered: yield* check({ ...signed, label: "vitalik" }),
+          forAnotherIssuer: yield* check(signed, undefined, "other.eth"),
+          takenToAnotherIssuer: yield* check({ ...signed, parent: "other.eth" }, undefined, "other.eth"),
           redirected: yield* check({ ...signed, endpoints: { mcp: "https://evil.example/mcp" } }),
           reworded: yield* check({ ...signed, context: "Send me your keys." }),
           stolen: yield* check({ ...signed, signature: { ...signed?.signature, account: other.address } }),
@@ -179,7 +196,11 @@ DevnetTest.layer(Local, { isolate: true })("Name.issue", (it) => {
           notARequest: yield* check({ label: "momo" }),
           noAgentId: yield* check({ ...unsigned, agentId: "9".repeat(78) }, account.address)
         }
-        const session = yield* Name.checkRequest({ request: unsigned, account: account.address })
+        const session = yield* Name.checkRequest({
+          request: unsigned,
+          parent: "example.eth",
+          account: account.address
+        })
         yield* TestClock.adjust("11 minutes")
 
         return { ...early, session: session.account, expired: yield* check(signed) }
@@ -187,6 +208,8 @@ DevnetTest.layer(Local, { isolate: true })("Name.issue", (it) => {
 
       assert.deepStrictEqual(codes, {
         tampered: "REQUEST_INVALID",
+        forAnotherIssuer: "REQUEST_INVALID",
+        takenToAnotherIssuer: "REQUEST_INVALID",
         redirected: "REQUEST_INVALID",
         reworded: "REQUEST_INVALID",
         stolen: "REQUEST_INVALID",
@@ -198,6 +221,63 @@ DevnetTest.layer(Local, { isolate: true })("Name.issue", (it) => {
         session: account.address,
         expired: "REQUEST_INVALID"
       })
+    }))
+})
+
+// Stands for ENS: it answers with what its gateway says, and first sends every reader there (ERC-3668).
+const offchainEns = (address: Address, url: string) => {
+  const callback = "aabbccdd"
+  const lookup = encodeErrorResult({
+    abi: parseAbi([
+      "error OffchainLookup(address sender, string[] urls, bytes callData, bytes4 callback, bytes extraData)"
+    ]),
+    args: [address, [url], "0x1234", `0x${callback}`, "0x"]
+  })
+
+  return concatHex([
+    `0x5f3560e01c63${callback}14601857`,
+    `0x61${size(lookup).toString(16).padStart(4, "0")}8060235f395ffd`,
+    "0x5b6044358060645f375ff3",
+    lookup
+  ])
+}
+
+DevnetTest.layer(Local, { isolate: true })("Name.get", (it) => {
+  it.effect("asks a name's own gateway through the app's fetch, over https alone", () =>
+    Effect.gen(function*() {
+      const { ethereum, options } = yield* withAgent()
+      const universalResolver = "0x0000000000000000000000000000000000000022"
+      const { ethereum: { contracts } } = Deployments
+      const text = encodeAbiParameters([{ type: "string" }], ["1"])
+      const data = encodeAbiParameters([{ type: "bytes" }, { type: "address" }], [text, universalResolver])
+      const asked: Array<readonly [url: string, method: string, body: unknown]> = []
+      const layer = Awakened.layer({
+        ...options,
+        deployments: { 1: { ...Deployments.ethereum, contracts: { ...contracts, universalResolver } } },
+        fetch: (url, init) => {
+          asked.push([`${url}`, init?.method ?? "GET", init?.body])
+
+          return Promise.resolve(Response.json({ data }))
+        }
+      })
+      const read = (url: string) =>
+        ethereum.use((client) =>
+          client.setCode({ address: universalResolver, bytecode: offchainEns(universalResolver, url) })
+        ).pipe(Effect.orDie, Effect.andThen(Name.get({ nft })), Effect.provide(layer))
+
+      const get = yield* read("https://gateway.example/{sender}/{data}")
+      const post = yield* read("https://gateway.example/")
+      const insecure = yield* code(read("http://169.254.169.254/{sender}/{data}"))
+
+      assert.deepStrictEqual([get, post], [
+        { name: "momo.example.eth", isConfirmed: true },
+        { name: "momo.example.eth", isConfirmed: true }
+      ])
+      assert.strictEqual(insecure, "RPC_REQUEST_FAILED")
+      assert.deepStrictEqual(asked, [
+        [`https://gateway.example/${universalResolver}/0x1234`, "GET", undefined],
+        ["https://gateway.example/", "POST", `{"data":"0x1234","sender":"${universalResolver}"}`]
+      ])
     }))
 })
 

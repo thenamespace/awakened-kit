@@ -1,6 +1,7 @@
 import { type Chain, defineChain, http, type Transport } from "viem"
 
 import type * as Awakened from "../../Awakened.ts"
+import type * as Deployments from "../../Deployments.ts"
 
 const define = (id: number, name: string, rpc: string): Chain =>
   defineChain({
@@ -34,11 +35,19 @@ export interface Routes {
 }
 
 /**
- * The routes `options` configure: `transports` first, then each known chain's public RPC unless `publicRpc` is off.
+ * The routes `options` configure: `transports` first, then each known chain's public RPC unless `publicRpc` is off. A client
+ * of a real network reaches a testnet only when `options` name it: NFTs, names and money there cost nothing, and an app that
+ * takes any NFT would take them for real ones.
  *
  * @internal
  */
-export const routes = (options: Awakened.Awakened.Options): Routes => {
+export const routes = (
+  options: Awakened.Awakened.Options,
+  deployments: Readonly<Record<number, Deployments.Deployment>>
+): Routes => {
+  const isTestnet = (chainId: number) => deployments[chainId]?.isTestnet === true
+  const isAllowed = (chainId: number) =>
+    !isTestnet(chainId) || isTestnet(options.chain.id) || options.deployments?.[chainId] !== undefined
   const chainOf = (chainId: number) => chainId === options.chain.id ? options.chain : known.get(chainId)
 
   return {
@@ -48,7 +57,7 @@ export const routes = (options: Awakened.Awakened.Options): Routes => {
       if (configured !== undefined) return configured
 
       // `http()` without a URL uses the chain's default RPC.
-      return options.publicRpc !== false && chainOf(chainId) !== undefined ? http() : undefined
+      return options.publicRpc !== false && isAllowed(chainId) && chainOf(chainId) !== undefined ? http() : undefined
     }
   }
 }

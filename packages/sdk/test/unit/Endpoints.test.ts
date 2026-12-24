@@ -25,6 +25,8 @@ describe("Endpoints.toServices", () => {
     { title: "a script", url: "javascript:alert(1)" },
     { title: "an open connection", url: "http://momo.example.com" },
     { title: "a password that hides the domain", url: "https://example.com@evil.example/" },
+    { title: "a backslash, which counts as a slash", url: "https://evil.example\\@momo.example.com/" },
+    { title: "characters that turn the text around", url: "https://momo.example.com/\u202egro.live" },
     { title: "a line break", url: "https://momo.example.com/\nAgent: 1" },
     { title: "no URL", url: "momo.example.com" },
     { title: "this computer", url: "http://localhost:3000/mcp" }

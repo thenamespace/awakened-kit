@@ -1,10 +1,10 @@
 import { Awakened, ConfigError, Deployments, Write } from "@awakened-fun/sdk"
-import { Awakened as EffectAwakened, Write as EffectWrite } from "@awakened-fun/sdk/effect"
+import { Agent, Awakened as EffectAwakened, Write as EffectWrite } from "@awakened-fun/sdk/effect"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect } from "effect"
 import { createPublicClient, createWalletClient, custom, http } from "viem"
 import { privateKeyToAccount } from "viem/accounts"
-import { base, foundry, mainnet, robinhood } from "viem/chains"
+import { base, foundry, mainnet, robinhood, sepolia } from "viem/chains"
 
 import manifest from "../../package.json" with { type: "json" }
 
@@ -90,6 +90,23 @@ describe("Awakened", () => {
       const error = yield* Effect.flip(EffectAwakened.make(options))
 
       assert.strictEqual(error.reason._tag, reason)
+    }))
+
+  it.effect("reaches a testnet only when the app named one, so nobody passes a free NFT for a real one", () =>
+    Effect.gen(function*() {
+      const nft = { chainId: sepolia.id, address: "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D", tokenId: 1n } as const
+      const refusing = custom({ request: () => Promise.reject(new Error("no network")) }, { retryCount: 0 })
+      const read = (transports: Awakened.Awakened.Options["transports"]) =>
+        Agent.get({ nft }).pipe(
+          Effect.provide(EffectAwakened.layer({ chain: mainnet, indexer: null, transports })),
+          Effect.flip,
+          Effect.map(({ code }) => code)
+        )
+
+      assert.strictEqual(yield* read({}), "CHAIN_NOT_CONFIGURED")
+      assert.strictEqual(yield* read({ [sepolia.id]: refusing }), "RPC_REQUEST_FAILED")
+      // A client of the testnet needs no transport, as on any other chain.
+      assert.strictEqual(Awakened.make({ chain: sepolia }).chain.id, 11_155_111)
     }))
 
   it("throws the same ConfigError from the Promise API", () => {

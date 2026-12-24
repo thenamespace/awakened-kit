@@ -14,6 +14,7 @@
  * - **Anybody can send a skill to a wallet.** That an agent has it does not mean that its holder wants it used.
  * - Unless `isFrozen` is `true`, `updateAuthority` can change the skill at any time, also after a sale. Keep the `packageHash` you
  *   agreed to, and ask again when it is another one.
+ * - It loads from URLs a stranger chose. On a server, give the client a `fetch` that refuses private addresses.
  *
  * @stability experimental
  * @since 0.1.0

@@ -1,19 +1,19 @@
 {
   "Awakened.make": {
     "source": "import { Awakened } from \"@awakened-fun/sdk\"\nexport const make = Awakened.make",
-    "bytes": 40700
+    "bytes": 41000
   },
   "Awakened.fromViem": {
     "source": "import { Awakened } from \"@awakened-fun/sdk\"\nexport const make = Awakened.fromViem",
-    "bytes": 40900
+    "bytes": 41200
   },
   "Wagmi.fromConfig": {
     "source": "import * as Wagmi from \"@awakened-fun/sdk/Wagmi\"\nexport const make = Wagmi.fromConfig",
-    "bytes": 42100
+    "bytes": 42400
   },
   "Effect Awakened.layer": {
     "source": "import { Awakened } from \"@awakened-fun/sdk/effect\"\nexport const layer = Awakened.layer",
-    "bytes": 41600
+    "bytes": 41900
   },
   "Nft.make": {
     "source": "import { Nft } from \"@awakened-fun/sdk\"\nexport const nft = Nft.make",

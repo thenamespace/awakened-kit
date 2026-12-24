@@ -482,6 +482,8 @@ export declare namespace verify {
  *   collection can have a valid agent: compare `nft.address` with the address you expect.
  * - A valid agent can have warnings. Show `"payments.address"` before somebody pays: after a sale the money can still go
  *   to the seller. Show `"wallet.access"` before somebody trusts what is in the wallet.
+ * - It loads the agent's file and asks the domains in it, which a stranger chose. On a server, give the client a `fetch` that
+ *   refuses private addresses.
  *
  * **Example** (Showing a badge, and the reasons without one)
  *

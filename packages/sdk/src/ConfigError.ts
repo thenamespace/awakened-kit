@@ -73,7 +73,7 @@ export class ChainNotConfigured
   readonly code = "CHAIN_NOT_CONFIGURED"
   readonly isRetryable: boolean = false
   readonly hint: string =
-    "Add a transport for the chain to `transports`. `publicRpc` covers only the main chain, Ethereum, Base, Robinhood Chain and Sepolia."
+    "Add a transport for the chain to `transports`. `publicRpc` covers only the main chain, Ethereum, Base and Robinhood Chain."
   override get message(): string {
     return internal.withDetail(`The client cannot reach chain ${this.chainId}`, this.detail)
   }

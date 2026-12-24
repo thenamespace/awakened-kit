@@ -30,6 +30,7 @@ const Hex = Schema.String.pipe(Schema.refine((text): text is `0x${string}` => is
 // `records` is not read: whoever made the request could have written any.
 const decode = Schema.decodeUnknownResult(Schema.Struct({
   label: Schema.String,
+  parent: Schema.String,
   nft: Schema.Struct({ chainId: Schema.Number, address: AddressText, tokenId: Digits }),
   agentId: Digits,
   endpoints: Schema.optional(
@@ -48,7 +49,7 @@ const messageOf = (request: Omit<Name.Request, "records" | "signature">, expires
   const { context, endpoints = {} } = request
 
   return [
-    `Give my agent the name "${request.label}".`,
+    `Give my agent the name "${request.label}.${request.parent}".`,
     "",
     `NFT: eip155:${request.nft.chainId}:${request.nft.address.toLowerCase()} #${request.nft.tokenId}`,
     `Agent: ${request.agentId}`,
@@ -127,6 +128,12 @@ export const checkRequest = Effect.fn("Name.checkRequest")(function*(
   }
 
   const request = decoded.success
+  if (request.parent !== options.parent) {
+    return yield* new NameError.NameError({
+      reason: new NameError.RequestInvalid({ detail: `it asks for a name under ${request.parent}` }),
+      operation
+    })
+  }
   const { chainId, address, tokenId } = request.nft
   const context = yield* nftContext(awakened, { chainId, address, tokenId: BigInt(tokenId) }, { operation })
   const label = yield* checkLabel(request.label, context.reader.context)

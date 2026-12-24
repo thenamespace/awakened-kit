@@ -33,9 +33,11 @@ export const issue = Effect.fn("Name.issue")(function*<E>(
   const context = yield* nftContext(awakened, options.nft, { operation })
   const { nft, reader } = context
   const label = yield* checkLabel(options.label, reader.context)
+  const parent = yield* checkName(options.issuer.parent, reader.context)
   const agent = yield* requireAgent(context, options.agentId)
   const unsigned: Name.Request = {
     label,
+    parent,
     nft: { chainId: nft.chainId, address: nft.address, tokenId: `${nft.tokenId}` },
     agentId: `${agent.agentId}`,
     ...(options.endpoints === undefined ? {} : { endpoints: options.endpoints }),

@@ -99,6 +99,8 @@ export interface Additions {
 export interface Request {
   /** The part before the issuer's own name, such as `"momo"`. */
   readonly label: string
+  /** The issuer's own name, such as `"example.eth"`. */
+  readonly parent: string
   readonly nft: { readonly chainId: number; readonly address: Address; readonly tokenId: string }
   readonly agentId: string
   /** Where the agent can be reached, and how, as its holder asked. The signature covers both. */
@@ -137,6 +139,7 @@ export interface CheckedRequest {
  *
  * **Details**
  *
+ * - `parent` is the name it issues under. The holder signs it, so no other issuer can use the request.
  * - `find` answers the name it issued to an NFT, or `null`.
  * - `check` answers whether a label can be issued.
  * - `issue` stores the name with the request's records and answers the full name, such as `"momo.example.eth"`. Asking
@@ -153,6 +156,7 @@ export interface CheckedRequest {
  * @since 0.1.0
  */
 export interface Issuer {
+  readonly parent: string
   readonly find: (nft: Nft.Nft, options: { readonly signal: AbortSignal }) => Promise<string | null>
   readonly check: (label: string, options: { readonly signal: AbortSignal }) => Promise<Availability>
   readonly issue: (request: Request, options: { readonly signal: AbortSignal }) => Promise<string>
@@ -395,6 +399,7 @@ export declare namespace issue {
  * import { Name } from "@awakened-fun/sdk"
  *
  * const issuer: Name.Issuer = {
+ *   parent: "example.eth",
  *   find: (nft) => api.findName(nft),
  *   check: (label) => api.checkLabel(label),
  *   issue: (request) => api.issueName(request)
@@ -583,6 +588,8 @@ export declare namespace checkRequest {
   export interface Parameters {
     /** The request as it arrived, such as `await request.json()`. */
     readonly request: unknown
+    /** The name you issue under, such as `"example.eth"`. A request for another issuer is refused. */
+    readonly parent: string
     /** The account your API signed in. A request without a signature needs it. */
     readonly account?: Address | undefined
   }
@@ -629,7 +636,9 @@ export declare namespace checkRequest {
  *
  * **Gotchas**
  *
- * It does not know which labels are taken. That is the issuer's own check.
+ * - It does not know which labels are taken. That is the issuer's own check.
+ * - An NFT on a testnet costs nothing. A client of a real network reaches one only when you gave it a transport for that chain,
+ *   and then `nft.chainId` says so.
  *
  * **Example** (An endpoint that issues names)
  *
@@ -637,7 +646,7 @@ export declare namespace checkRequest {
  * import { Name } from "@awakened-fun/sdk"
  *
  * export const POST = async (request: Request) => {
- *   const checked = await Name.checkRequest(awakened, { request: await request.json() })
+ *   const checked = await Name.checkRequest(awakened, { request: await request.json(), parent: "example.eth" })
  *   await names.save(checked.label, checked.nft, checked.records)
  *
  *   return Response.json({ name: `${checked.label}.example.eth` })

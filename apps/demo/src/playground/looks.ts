@@ -12,20 +12,20 @@ export interface Looks {
 /** Whose look: one NFT's by its id, or `null` for the site's. */
 export type Whose = string | null
 
-/** The button and the texts are there before anybody chose an NFT, so an NFT cannot have its own. */
-const forNfts = ({ button: _, words: __, ...look }: Appearance.Appearance): Appearance.Appearance => look
+/** The button, the texts and how to share are the site's, so an NFT cannot have its own. */
+const forNfts = ({ button: _, share: __, words: ___, ...look }: Appearance.Appearance): Appearance.Appearance => look
 
 export const lookOf = ({ own, site }: Looks, whose: Whose): Appearance.Appearance => {
   const look = whose === null ? undefined : own[whose]
 
-  return look === undefined ? site : { ...look, button: site.button, words: site.words }
+  return look === undefined ? site : { ...look, button: site.button, share: site.share, words: site.words }
 }
 
 /** The first change of an NFT's look makes it its own. */
 export const changeLook = (looks: Looks, whose: Whose, over: Appearance.Appearance): Looks => {
   if (whose === null) return { ...looks, site: { ...looks.site, ...over } }
-  const { button = looks.site.button, words = looks.site.words } = over
-  const site = { ...looks.site, button, words }
+  const { button = looks.site.button, share = looks.site.share, words = looks.site.words } = over
+  const site = { ...looks.site, button, share, words }
   const part = forNfts(over)
   if (Object.keys(part).length === 0) return { ...looks, site }
 
@@ -36,7 +36,12 @@ export const replaceLook = (looks: Looks, whose: Whose, look: Appearance.Appeara
   whose === null
     ? { ...looks, site: look }
     : {
-      site: { ...looks.site, ...look.button && { button: look.button }, ...look.words && { words: look.words } },
+      site: {
+        ...looks.site,
+        ...look.button && { button: look.button },
+        ...look.share && { share: look.share },
+        ...look.words && { words: look.words }
+      },
       own: { ...looks.own, [whose]: forNfts(look) }
     }
 

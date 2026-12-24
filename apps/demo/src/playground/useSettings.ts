@@ -2,7 +2,7 @@ import type { Appearance } from "@awakened-fun/widget"
 
 import { usePlayground } from "./Playground.tsx"
 
-type Part = "card" | "colors" | "eyes" | "light" | "print" | "button" | "page" | "sound"
+type Part = "card" | "colors" | "eyes" | "light" | "print" | "button" | "page" | "sound" | "share"
 type Settings<P extends Part> = NonNullable<Appearance.Appearance[P]>
 
 /** One part of the look with what the preset sets in it, and a way to change it. */

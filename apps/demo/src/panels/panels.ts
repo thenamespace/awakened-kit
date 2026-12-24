@@ -10,6 +10,7 @@ import {
   MousePointerClick,
   Palette,
   Shapes,
+  Share2,
   Sparkles,
   Sun,
   Type,
@@ -30,6 +31,7 @@ import { PagePanel } from "./PagePanel.tsx"
 import { PatternPanel } from "./PatternPanel.tsx"
 import { PresetPanel } from "./PresetPanel.tsx"
 import { PrintPanel } from "./PrintPanel.tsx"
+import { SharePanel } from "./SharePanel.tsx"
 import { SoundPanel } from "./SoundPanel.tsx"
 import { WordsPanel } from "./WordsPanel.tsx"
 
@@ -61,6 +63,7 @@ export const panels: ReadonlyArray<Panel> = [
   { name: "Page", Icon: AppWindow, Fields: PagePanel, views: [], part: "page", of: "look" },
   { name: "Sound", Icon: Volume2, Fields: SoundPanel, views: [], part: "sound", of: "look" },
   { name: "Button", Icon: MousePointerClick, Fields: ButtonPanel, views: ["button"], part: "button", of: "site" },
+  { name: "Share", Icon: Share2, Fields: SharePanel, views: ["awake"], part: "share", of: "site" },
   { name: "Texts", Icon: MessageSquareText, Fields: WordsPanel, views: [], part: "words", of: "site" },
   { name: "Wallet", Icon: Wallet, Fields: AnswersPanel, views: [], part: null, of: "demo" }
 ]

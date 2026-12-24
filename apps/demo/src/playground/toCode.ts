@@ -30,8 +30,9 @@ export const toCode = (value: unknown, indent = ""): string => {
 const appearanceCode = ({ own, site }: Looks): string => {
   if (Object.keys(own).length === 0) return `button.appearance = ${toCode(site)}`
   // An NFT's own look replaces the site's, except for what belongs to the site.
-  const shared = [isUnset(site.button) ? "" : "button: site.button", isUnset(site.words) ? "" : "words: site.words"]
-    .filter((part) => part !== "")
+  const shared = (["button", "share", "words"] as const)
+    .filter((part) => !isUnset(site[part]))
+    .map((part) => `${part}: site.${part}`)
   const look = "looks[`${nft.chainId}:${nft.address.toLowerCase()}:${nft.tokenId}`]"
 
   return `

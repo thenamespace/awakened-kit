@@ -22,7 +22,7 @@ interface Playground {
   readonly scope: "one" | "all"
   readonly setScope: (scope: "one" | "all") => void
   readonly change: (over: Appearance.Appearance) => void
-  /** Starts again from a preset or a design. The button, the page, the sound and the words stay as they are. */
+  /** Starts again from a preset or a design. The button, the page, the sound, the words and how to share stay as they are. */
   readonly startFrom: (look: Appearance.Appearance) => void
   readonly replace: (look: Appearance.Appearance) => void
   readonly hasOwn: (nft: OwnedNft.OwnedNft) => boolean
@@ -107,17 +107,17 @@ export const PlaygroundProvider = ({ children }: { readonly children: ReactNode 
       change: (over) => setLooks((before) => changeLook(before, whose, over)),
       startFrom: (next) =>
         setLooks((before) => {
-          const { button, page, sound, words } = lookOf(before, whose)
+          const { button, page, share, sound, words } = lookOf(before, whose)
 
-          return replaceLook(before, whose, { ...next, button, page, sound, words })
+          return replaceLook(before, whose, { ...next, button, page, share, sound, words })
         }),
       replace: (next) => setLooks((before) => replaceLook(before, whose, next)),
       hasOwn: (one) => looks.own[idOf(one)] !== undefined,
       forgetOwn: () => setLooks((before) => forgetLook(before, id)),
       useForAll: () => setLooks((before) => ({ site: lookOf(before, id), own: {} })),
       designAll: () =>
-        setLooks(({ site: { button, page, sound, words } }) => ({
-          site: { preset: "auto", taste: learned.taste, button, page, sound, words },
+        setLooks(({ site: { button, page, share, sound, words } }) => ({
+          site: { preset: "auto", taste: learned.taste, button, page, share, sound, words },
           own: {}
         })),
       nfts,

@@ -2,6 +2,10 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
+/* The settings go under the preview on a narrow window, unless it is a phone on its side: that has no height to share. */
+@custom-variant stacked (@media (width < 64rem) and (height >= 500px));
+@custom-variant beside (@media (width >= 64rem) or (height < 500px));
+
 @theme {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;

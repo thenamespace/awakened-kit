@@ -51,7 +51,7 @@ const Awakening = (
     <awakened-button
       ref={element}
       display="inline"
-      className="absolute inset-0"
+      className="absolute inset-0 min-h-0"
       nfts={owned}
       account={account}
       appearance={appearance}

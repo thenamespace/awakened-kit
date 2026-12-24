@@ -21,6 +21,7 @@ that match the task.
   Every setting starts in `Appearance.ts` and gets its default in `src/internal/look/resolve.ts`. `Awakening` in
   `src/internal/element/awakening.ts` holds the steps, and the site's `Actions` do what needs a wallet or a server.
   `src/internal/design` designs a look from an NFT's picture (`preset: "auto"`). A new pattern, material or light goes in `ingredients.ts` too.
+  `Config.ts` has the client, the NFTs and the `Feature`s, and `src/internal/agent` makes the `Actions` from it with the SDK.
   `NftSource.ts` finds the NFTs a visitor can choose from: it is the widget's, not the SDK's. Only `src/internal/run.ts` runs effects.
   It is `private` until its first release: the release publishes every public package npm does not have yet.
 - `packages/*`: publishable packages, each with its own public boundary.
@@ -30,7 +31,8 @@ that match the task.
 - `skills/awakened-kit/SKILL.md`: the skill users install (`npx skills add thenamespace/awakened-kit`). It points at the
   `AGENTS.md` in the package, so keep it short.
 - `apps/*`: runnable applications (private).
-- `apps/demo`: the widget's playground: every setting, live, with a pretend wallet. `pnpm --filter @awakened-fun/demo dev`.
+- `apps/demo`: the widget's playground: every setting, live, with a pretend wallet. Only its page "For real" (`src/live`) sends
+  transactions, on Sepolia. Keep it that way. `pnpm --filter @awakened-fun/demo dev`.
   `src/ui` holds the controls (Base UI and Tailwind): use them, never a plain browser control.
 - `scripts/`: the repository's tooling, one Effect CLI (`node scripts/bin.ts <command>`).
 - `scratchpad/`: ad hoc probes: `scratchpad/<name>.ts`, run with `node`, deleted afterwards (git

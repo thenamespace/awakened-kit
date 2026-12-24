@@ -75,11 +75,11 @@ export const Inspector = (
   return (
     <section
       aria-label="Settings"
-      className="flex min-h-0 shrink-0 border-line bg-panel max-lg:h-[46%] max-lg:flex-col max-lg:border-t lg:w-[468px] lg:border-l"
+      className="flex min-h-0 shrink-0 border-line bg-panel stacked:h-[42%] stacked:flex-col stacked:border-t beside:w-[min(468px,52%)] beside:border-l"
     >
       <nav
         aria-label="Settings"
-        className="flex shrink-0 gap-0.5 overflow-auto border-line p-2 [scrollbar-width:none] max-lg:border-b lg:w-29 lg:flex-col lg:border-r"
+        className="flex shrink-0 gap-0.5 overflow-auto border-line p-2 [scrollbar-width:none] stacked:border-b beside:w-29 beside:flex-col beside:border-r"
       >
         {panels.map((each) => (
           <button

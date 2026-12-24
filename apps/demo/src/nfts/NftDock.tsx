@@ -48,16 +48,18 @@ export const NftDock = ({ onHold }: { readonly onHold: (holding: Holding) => voi
   return (
     <section
       aria-label="NFTs"
-      className="flex shrink-0 items-center gap-3 border-t border-line px-3 py-2.5 max-sm:gap-1.5"
+      className="flex shrink-0 items-center gap-3 border-t border-line px-3 py-2.5 max-sm:gap-1.5 max-sm:py-1"
     >
       <div className="grid shrink-0 gap-1">
-        <span aria-hidden="true" className="px-0.5 text-[11px] leading-none text-quiet">The visitor has</span>
+        <span aria-hidden="true" className="px-0.5 text-[11px] leading-none text-quiet max-sm:hidden">
+          The visitor has
+        </span>
         <Segmented
           label="How many NFTs the visitor has"
-          className="w-48 max-sm:w-38"
+          className="w-48 max-sm:w-36"
           of={holdings}
           value={holding}
-          labelOf={(value) => value === "1" ? "One" : value === "all" ? "All" : value}
+          labelOf={(value) => value === "all" ? "All" : value}
           onChange={(value) => {
             hold(value)
             onHold(value)

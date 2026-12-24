@@ -49,12 +49,18 @@ button.appearance = (nft) => {
 
 /** What a site writes to get these looks. */
 export const snippetOf = (looks: Looks): string =>
-  `import { AwakenButton } from "@awakened-fun/widget"
+  `import * as Wagmi from "@awakened-fun/sdk/Wagmi"
+import { AwakenButton, Feature, NftSource } from "@awakened-fun/widget"
 
 AwakenButton.define()
 
 const button = document.createElement("awakened-button")
-button.nfts = nfts
+button.config = {
+  client: Wagmi.fromConfig(wagmiConfig),
+  source: NftSource.alchemy({ url: "/api/nfts" }),
+  features: [Feature.nftWallet()]
+}
 ${appearanceCode(looks)}
-button.actions = { connect, awaken, name }
+button.actions = { connect: () => openYourWalletDialog() }
+button.account = account
 document.body.append(button)`

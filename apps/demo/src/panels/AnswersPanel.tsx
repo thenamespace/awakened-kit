@@ -3,7 +3,18 @@ import { Hint } from "../controls/Field.tsx"
 import { Toggle } from "../controls/Toggle.tsx"
 import { usePlayground } from "../playground/Playground.tsx"
 
-const wallet = { yes: "Confirms", cancel: "Says no", fail: "Fails", wait: "Never answers" } as const
+const wallet = {
+  yes: "Confirms",
+  slow: "Slow network",
+  twice: "Two approvals",
+  cancel: "Says no",
+  "not-holder": "Not the holder",
+  "no-funds": "No ETH",
+  late: "Takes too long",
+  fail: "Fails",
+  wait: "No answer"
+} as const
+const wallets = Object.keys(wallet) as ReadonlyArray<keyof typeof wallet>
 
 export const AnswersPanel = () => {
   const { answer, answers } = usePlayground()
@@ -11,7 +22,7 @@ export const AnswersPanel = () => {
   return (
     <>
       <Hint>
-        Nothing here touches a chain yet. Choose what the pretend wallet and server answer to see every way it can go.
+        Nothing here touches a chain. Choose what the pretend wallet and server answer to see every way it can go.
       </Hint>
       <Choice
         label="Connecting"
@@ -22,7 +33,7 @@ export const AnswersPanel = () => {
       />
       <Choice
         label="Awakening"
-        of={["yes", "cancel", "fail", "wait"] as const}
+        of={wallets}
         value={answers.awaken}
         labelOf={(value) => wallet[value]}
         onChange={(value) => answer({ awaken: value })}
@@ -37,9 +48,10 @@ export const AnswersPanel = () => {
         ? (
           <Choice
             label="Naming"
-            of={["yes", "taken", "cancel", "fail"] as const}
+            of={["yes", "taken", "refused", "cancel", "fail"] as const}
             value={answers.name}
-            labelOf={(value) => ({ yes: "Free", taken: "Taken", cancel: "Says no", fail: "Fails" })[value]}
+            labelOf={(value) =>
+              ({ yes: "Free", taken: "Taken", refused: "Not allowed", cancel: "Says no", fail: "Fails" })[value]}
             onChange={(value) => answer({ name: value })}
           />
         )

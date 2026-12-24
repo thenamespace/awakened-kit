@@ -23,7 +23,7 @@ const Studio = () => {
   }
 
   return (
-    <main className="flex h-full max-lg:flex-col">
+    <main className="flex h-full stacked:flex-col">
       <h1 className="sr-only">Studio</h1>
       <section aria-label="Preview" className="min-h-0 min-w-0 flex-1">
         <Preview asked={asked} view={view} onAsk={ask} onView={setView} />

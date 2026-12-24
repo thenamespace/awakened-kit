@@ -6,7 +6,7 @@ type Tag<E, Own> = DetailedHTMLProps<HTMLAttributes<E>, E> & Own
 type ButtonProperties = Partial<
   Pick<
     AwakenButton.AwakenButton,
-    "account" | "actions" | "appearance" | "display" | "nft" | "nfts"
+    "account" | "actions" | "appearance" | "config" | "display" | "nft" | "nfts"
   >
 >
 

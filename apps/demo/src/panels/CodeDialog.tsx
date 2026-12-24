@@ -67,7 +67,7 @@ export const CodeDialog = () => (
     trigger={
       <Button look="primary">
         <Code />
-        Get the code
+        <span className="max-sm:sr-only">Get the code</span>
       </Button>
     }
   >

@@ -8,6 +8,6 @@ export const wagmiConfig = createConfig({
   transports: {
     [mainnet.id]: http(undefined, { batch: true }),
     [base.id]: http(undefined, { batch: true }),
-    [sepolia.id]: http(undefined, { batch: true })
+    [sepolia.id]: http(import.meta.env.VITE_SEPOLIA_RPC_URL || undefined, { batch: true })
   }
 })

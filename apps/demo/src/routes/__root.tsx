@@ -4,7 +4,7 @@ import { createRootRoute, Link, Outlet } from "@tanstack/react-router"
 import { CodeDialog } from "../panels/CodeDialog.tsx"
 
 const link =
-  "rounded-lg px-3 py-1.5 text-[13px] font-medium text-quiet transition-colors duration-150 hover:text-white aria-[current=page]:bg-field aria-[current=page]:text-white"
+  "rounded-lg px-3 py-1.5 whitespace-nowrap max-sm:px-2 text-[13px] font-medium text-quiet transition-colors duration-150 hover:text-white aria-[current=page]:bg-field aria-[current=page]:text-white"
 
 const Mark = () => (
   <svg viewBox="0 0 32 32" className="size-7" aria-hidden="true">
@@ -17,12 +17,13 @@ const Mark = () => (
 const Root = () => (
   <Tooltip.Provider delay={400}>
     <div className="isolate flex h-dvh flex-col">
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-3">
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-3 max-sm:gap-1.5">
         <Mark />
         <span className="text-sm font-semibold max-sm:hidden">Awakened widget</span>
         <nav className="flex flex-1 gap-1 sm:ml-3">
           <Link to="/" className={link}>Studio</Link>
           <Link to="/site" className={link}>On a site</Link>
+          <Link to="/live" className={link}>For real</Link>
         </nav>
         <CodeDialog />
       </header>

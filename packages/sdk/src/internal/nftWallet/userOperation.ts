@@ -121,7 +121,8 @@ export const forRelay = Effect.fnUntraced(function*(
   const { chainId } = nft
   const { gas } = yield* estimatePlan(
     { client: reader.client, chainId, account: signer, operation },
-    makePlan({ operation, chainId, account: signer, steps: [{ id: "execute", description: operation, calls }] })
+    makePlan({ operation, chainId, account: signer, steps: [{ id: "execute", description: operation, calls }] }),
+    Effect.fail
   )
 
   return {

@@ -7,6 +7,8 @@ Initial release.
 - `Agent`, `Identity`, `NftWallet`, `Payments`, `Name`, `Metadata`, `Delegate` and `AgentFile` turn an NFT into an agent and
   manage it. `@awakened-fun/sdk/Claim` claims an identity without registering it.
 - `Write.send` sends any of them together, in one approval when the wallet can batch.
+- `Write.prepare` shows what a write sends, and which signatures it needs, before the wallet opens. Sending that plan
+  returns what the write returns.
 - `NftWallet.send`, `transferToken` and `transferNft` spend what the NFT's own wallet has.
   `NftWallet.via` sends any write as that wallet, and `signMessage` and `signTypedData` sign for it.
 - `NftWallet.sponsoredVia` does that while your server, or an ERC-4337 bundler and its paymaster, pays the gas.

@@ -41,19 +41,22 @@ const maxDays = 365
 const restricted = 2
 const open = 0
 
-interface Signed {
+interface Offer {
+  readonly context: NftContext
+  readonly seaport: Address
   readonly listing: Sale.Listing
-  readonly signature: Hex
+  /** The holder's, once the send asked for it. */
+  readonly signature?: Hex | undefined
 }
 
-const signed = new WeakMap<Plan.Plan, Signed>()
+const offers = new WeakMap<Plan.Plan, Offer>()
 
 // The pipeline asks only for plans this module made.
-const signedOf = (plan: Plan.Plan): Signed => {
-  const listing = signed.get(plan)
-  if (listing === undefined) throw new Error("@awakened-fun/sdk: the plan was not made by Sale.list")
+const offerOf = (plan: Plan.Plan): Offer => {
+  const offer = offers.get(plan)
+  if (offer === undefined) throw new Error("@awakened-fun/sdk: the plan was not made by Sale.list")
 
-  return listing
+  return offer
 }
 
 const payments = (
@@ -144,7 +147,7 @@ export const list = <E>(
     options,
     // The market can have its approval already, and then a signature is all it takes.
     mayBeEmpty: true,
-    plan: Effect.fnUntraced(function*({ account, awakened, earlier, sender, signer }) {
+    plan: Effect.fnUntraced(function*({ account, awakened, earlier, sender }) {
       const { currency = zeroAddress, days, lock = false, orders, price } = options
       const context = yield* nftContext(awakened, options.nft, { operation, account })
       const { nft, reader } = context
@@ -189,11 +192,6 @@ export const list = <E>(
         ? [yield* lockStep(context, { nft, until: listing.expires }, { earlier, sender: from })]
         : []
       const warnings = yield* cheaperWarning(context, orders, listing)
-
-      // Last, so nobody signs an order that cannot be sent.
-      const seller = yield* signer(nft.chainId)
-      if (!isAddressEqual(seller.address, holder)) return yield* notHolder(context, seller.address, holder)
-      const signature = yield* signOrder(context, seaport, order, seller)
       const plan = makePlan({
         operation,
         chainId: nft.chainId,
@@ -206,16 +204,34 @@ export const list = <E>(
             calls: [approveCall(context, operator, approved === false)]
           }])
         ],
+        requirements: [{
+          kind: "signature",
+          description: `Offer ${nft.address} #${nft.tokenId} for sale until ${listing.expires.toISOString()}`,
+          account: holder
+        }],
         warnings
       })
-      signed.set(plan, { listing, signature })
+      offers.set(plan, { context, seaport, listing })
 
       return plan
     }),
-    value: (plan) => signedOf(plan).listing,
+    sign: Effect.fnUntraced(function*(plan, seller) {
+      const offer = offerOf(plan)
+      const { context, listing, seaport } = offer
+      if (!isAddressEqual(seller.address, listing.seller)) {
+        return yield* notHolder(context, seller.address, listing.seller)
+      }
+      const signature = yield* signOrder(context, seaport, listing.order, seller)
+      const signed = { ...plan }
+      offers.set(signed, { ...offer, signature })
+
+      return signed
+    }),
+    value: (plan) => offerOf(plan).listing,
     // After the approval is mined: a market refuses a listing it could not fill.
     confirmed: ({ plan }) => {
-      const { listing, signature } = signedOf(plan)
+      const { listing, signature } = offerOf(plan)
+      if (signature === undefined) throw new Error("@awakened-fun/sdk: Sale.list was sent without its signature")
 
       return Effect.as(options.orders.publish({ listing, signature }), listing)
     }

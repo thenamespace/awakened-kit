@@ -197,26 +197,27 @@ export const simulatePlan = Effect.fnUntraced(function*(target: Target, plan: Pl
  */
 export const withHeadroom = (estimate: bigint): bigint => estimate * BigInt(6) / BigInt(5)
 
+// What a call takes after the contract accepted its signature, a contract wallet's included.
+const signedGas = BigInt(100_000)
+
 /**
  * The gas and value of the plan's simulatable calls. Gas comes from the in-order simulation when the RPC supports
- * it, so calls that depend on earlier ones estimate right.
+ * it, so calls that depend on earlier ones estimate right. `onFailure` fails too, unless the call only lacks a signature.
  *
  * @internal
  */
-export const estimatePlan = Effect.fnUntraced(function*(
+export const estimatePlan = Effect.fnUntraced(function*<E>(
   target: Target,
-  plan: Plan.Plan
-): Effect.fn.Return<Plan.Estimate, Write.Write.SendError> {
+  plan: Plan.Plan,
+  onFailure: (error: Write.Write.SendError) => Effect.Effect<void, E>
+): Effect.fn.Return<Plan.Estimate, E> {
   const calls = Arr.flatMap(simulatableSteps(plan), (step) => step.calls)
   const simulated = yield* simulateSequence(target, calls).pipe(
     Effect.map((outcomes) => outcomes.every((outcome) => outcome.gas !== undefined) ? outcomes : undefined),
     Effect.orElseSucceed(() => undefined)
   )
-  const failed = simulated?.find((outcome) => outcome.error !== undefined)?.error
-  if (failed !== undefined) return yield* Effect.fail(failed)
-
-  const gas = simulated?.map((outcome) => outcome.gas ?? BigInt(0)) ??
-    (yield* Effect.forEach(
+  const gas = simulated === undefined
+    ? yield* Effect.forEach(
       calls,
       ({ to, data, value }) =>
         tryRpc(target, () =>
@@ -225,8 +226,13 @@ export const estimatePlan = Effect.fnUntraced(function*(
             data,
             value,
             ...(target.account === undefined ? {} : { account: target.account })
-          }), to)
-    ))
+          }), to).pipe(Effect.catch((error) => Effect.as(onFailure(error), signedGas)))
+    )
+    : yield* Effect.forEach(
+      simulated,
+      ({ error, gas = BigInt(0) }) =>
+        error === undefined ? Effect.succeed(gas) : Effect.as(onFailure(error), gas + signedGas)
+    )
 
   return {
     plan,

@@ -26,11 +26,28 @@ import { createCall, createsWallet } from "../nftWallet/create.ts"
 import { make as makePlan } from "../plan/plan.ts"
 import type { Explainer } from "../write/explain.ts"
 import { make as makeWrite, type PlanContext } from "../write/write.ts"
-import { askPermission } from "./signature.ts"
+import { askPermission, type Permission, unsignedPermission } from "./signature.ts"
 
 const operation = "Payments.set"
 
-const receivers = new WeakMap<Plan.Plan, Address>()
+interface Request {
+  readonly context: NftContext
+  readonly agentId: bigint
+  readonly to: Address
+  readonly isWallet: boolean
+  /** The step, once `to` allowed it. */
+  readonly stepWith: (permission: Permission) => Plan.Step
+}
+
+const requests = new WeakMap<Plan.Plan, Request>()
+
+// The pipeline asks only for plans this module made.
+const requestOf = (plan: Plan.Plan): Request => {
+  const request = requests.get(plan)
+  if (request === undefined) throw new Error("@awakened-fun/sdk: the plan was not made by Payments.set")
+
+  return request
+}
 
 // Who receives, whether that is the NFT's own wallet, and the call that creates the wallet when it does not exist: the
 // registry asks the wallet itself whether the holder's signature counts.
@@ -107,39 +124,39 @@ export const set = (
         })
       }
 
-      const { deadline, signature } = yield* askPermission(context, {
-        agentId,
-        to,
-        isWallet: receiver.isWallet,
-        signer: options.signer,
-        wallet: planContext.signer
+      const stepWith = ({ deadline, signature }: Permission): Plan.Step => ({
+        id: "setPaymentAddress",
+        description: `Send the payments of agent ${agentId} to ${to}`,
+        calls: [...receiver.calls, {
+          to: contracts.adapter,
+          data: encodeFunctionData({
+            abi: adapterAbi,
+            functionName: "setAgentWallet",
+            args: [agentId, to, deadline, signature]
+          }),
+          value: BigInt(0)
+        }]
       })
       const plan = makePlan({
         operation,
         chainId: nft.chainId,
         account,
-        steps: [{
-          id: "setPaymentAddress",
-          description: `Send the payments of agent ${agentId} to ${to}`,
-          calls: [...receiver.calls, {
-            to: contracts.adapter,
-            data: encodeFunctionData({
-              abi: adapterAbi,
-              functionName: "setAgentWallet",
-              args: [agentId, to, deadline, signature]
-            }),
-            value: BigInt(0)
-          }]
+        steps: [stepWith(yield* unsignedPermission(reader))],
+        requirements: [{
+          kind: "signature",
+          description: `Allow agent ${agentId} to send its payments to ${to}`,
+          account: receiver.isWallet ? account : to
         }]
       })
-      receivers.set(plan, to)
+      requests.set(plan, { context, agentId, to, isWallet: receiver.isWallet, stepWith })
 
       return plan
     }),
-    value: (plan) => {
-      const address = receivers.get(plan)
-      if (address === undefined) throw new Error("@awakened-fun/sdk: the plan was not made by Payments.set")
+    sign: Effect.fnUntraced(function*(plan, wallet) {
+      const { context, stepWith, ...request } = requestOf(plan)
+      const step = stepWith(yield* askPermission(context, { ...request, signer: options.signer, wallet }))
 
-      return { address }
-    }
+      return { ...plan, steps: [step], calls: step.calls }
+    }),
+    value: (plan) => ({ address: requestOf(plan).to })
   })

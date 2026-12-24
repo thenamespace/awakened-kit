@@ -138,8 +138,8 @@ export declare namespace set {
  *
  * **Gotchas**
  *
- * - The signature is asked for while the write is planned. `Write.prepare`, `Write.simulate` and `Write.estimateGas`
- *   open the wallet too. Send the plan `Write.prepare` returns, not the write, or the wallet asks for it again.
+ * - The send asks for the signature first. `Write.prepare` lists it in `requirements`, and `Write.simulate` and
+ *   `Write.estimateGas` check everything else.
  * - An address of your own stays the payment address after you sell the NFT, until the buyer changes it. The NFT's
  *   wallet goes to the buyer with the NFT.
  *

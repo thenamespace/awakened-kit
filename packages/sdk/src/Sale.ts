@@ -560,7 +560,7 @@ export declare namespace list {
  * - A listing stays good until it ends, also after a new one, and also when the NFT leaves and comes back. End it with `cancel`.
  * - When the market refuses the listing, `SaleError` (`MarketFailed`) says why. The approval and the lock stay, so sending again
  *   takes a signature.
- * - Send the write itself. A plan of it that was prepared or saved does not reach the market.
+ * - `Write.resume` finishes an interrupted approval and lists nothing. Send the write again.
  *
  * **Example** (Listing an ape for 7 days)
  *

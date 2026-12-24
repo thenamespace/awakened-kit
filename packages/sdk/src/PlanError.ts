@@ -165,6 +165,26 @@ export class PlanNotFound
 }
 
 /**
+ * The plan still needs a signature (`requirements`), and only the plan object `Write.prepare` returned can ask for it.
+ *
+ * **Details**
+ *
+ * Code `PLAN_UNSIGNED`. It happens to a copy, such as a plan read from JSON or changed by the app. Retrying fails the same way.
+ *
+ * @stability stable
+ * @category errors
+ * @since 0.1.0
+ */
+export class PlanUnsigned extends Data.TaggedError("PlanUnsigned")<AwakenedError.ReasonFields> {
+  readonly code = "PLAN_UNSIGNED"
+  readonly isRetryable: boolean = false
+  readonly hint: string = "Send the write itself, or the plan object `Write.prepare` returned."
+  override get message(): string {
+    return internal.withDetail("This copy of the plan cannot ask for the signature it needs", this.detail)
+  }
+}
+
+/**
  * The reason behind a `PlanError`.
  *
  * @stability stable
@@ -179,6 +199,7 @@ export type Reason =
   | PlanRouteRequired
   | RouteFailed
   | PlanNotFound
+  | PlanUnsigned
 
 /**
  * The plan cannot be sent as it is. Prepare it again, or send it with the chain, account and route it was prepared for.

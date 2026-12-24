@@ -1,4 +1,4 @@
-import { type AwakenedError, Deployments } from "@awakened-fun/sdk"
+import { type AwakenedError, Deployments, Plan } from "@awakened-fun/sdk"
 import { Awakened, NftWallet, Write } from "@awakened-fun/sdk/effect"
 import * as Sale from "@awakened-fun/sdk/effect/Sale"
 import * as PromiseSale from "@awakened-fun/sdk/Sale"
@@ -64,6 +64,22 @@ DevnetTest.layer(Local, { isolate: true })("Sale.list", (it) => {
         assert.approximately(expires.getTime(), (Number(timestamp) + 7 * 86_400) * 1000, 60_000)
         assert.isTrue(yield* operates(openSeaConduit.address))
         assert.strictEqual(sent(wallet.requests).length, 1)
+      }).pipe(Effect.provide(layer))
+    }))
+
+  it.effect("publishes a plan that was shown first, and nothing for a copy of it", () =>
+    Effect.gen(function*() {
+      const { layer, options, orders, published, wallet } = yield* withApe
+
+      yield* Effect.gen(function*() {
+        const plan = yield* Write.prepare(Sale.list({ ...options, orders }))
+        const copied = yield* code(Write.send(Plan.fromJson(Plan.toJson(plan))))
+        const before = [...published, ...sent(wallet.requests)]
+        const { value: listing } = yield* Write.send(plan)
+
+        assert.deepStrictEqual(plan.requirements.map(({ kind }) => kind), ["signature"])
+        assert.deepStrictEqual([copied, before], ["PLAN_UNSIGNED", []])
+        assert.deepStrictEqual(yield* Sale.getListing({ nft, orders }), listing)
       }).pipe(Effect.provide(layer))
     }))
 

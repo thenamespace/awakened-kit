@@ -1,4 +1,4 @@
-import { type AwakenedError, Payments as PromisePayments, type Write as PromiseWrite } from "@awakened-fun/sdk"
+import { type AwakenedError, Payments as PromisePayments, Plan, type Write as PromiseWrite } from "@awakened-fun/sdk"
 import { Awakened, Identity, NftWallet, Payments, Write } from "@awakened-fun/sdk/effect"
 import { assert } from "@effect/vitest"
 import { Devnet } from "devnet/effect"
@@ -45,6 +45,49 @@ DevnetTest.layer(Local, { isolate: true })("Payments", (it) => {
       assert.deepStrictEqual([signed(wallet.requests).length, sent(wallet.requests)], [1, ["wallet_sendCalls"]])
       assert.deepStrictEqual([receiver.address, paid], [nftWallet, nftWallet])
       assert.isTrue(isCreated)
+    }))
+
+  it.effect("shows what it sends before anybody signs, and asks when that plan is sent", () =>
+    Effect.gen(function*() {
+      const { account, layer, wallet } = yield* withWallet({ atomic: true })
+      yield* holdNft(account.address)
+      const awakening = [register, Payments.set({ nft })] as const
+
+      yield* Effect.gen(function*() {
+        const plan = yield* Write.prepare(awakening)
+        const simulation = yield* Write.simulate(plan)
+        const copied = yield* code(Write.send(Plan.fromJson(Plan.toJson(plan))))
+        const before = [...wallet.requests]
+        const { plan: sentPlan, value: [{ agentId }, { address }] } = yield* Write.send(plan)
+
+        assert.deepStrictEqual(plan.requirements, [{
+          kind: "signature",
+          description: `Allow agent ${agentId} to send its payments to ${address}`,
+          account: account.address
+        }])
+        assert.deepStrictEqual([simulation.ok, copied], [true, "PLAN_UNSIGNED"])
+        assert.deepStrictEqual([signed(before), sent(before)], [[], []])
+        assert.strictEqual(signed(wallet.requests).length, 1)
+        assert.deepStrictEqual([sentPlan.id, sentPlan.requirements], [plan.id, []])
+        assert.deepStrictEqual(yield* Payments.get({ nft, agentId }), address)
+      }).pipe(Effect.provide(layer))
+    }))
+
+  it.effect("estimates the gas of a write nobody signed yet, with what follows the signature", () =>
+    Effect.gen(function*() {
+      const { account, layer, wallet } = yield* withWallet()
+      yield* holdNft(account.address)
+
+      yield* Effect.gen(function*() {
+        yield* Write.send(register)
+        const set = Payments.set({ nft, to: account.address })
+        const { gas } = yield* Write.estimateGas(set)
+        const before = signed(wallet.requests)
+        const { receipts } = yield* Write.send(set)
+
+        assert.isAbove(Number(gas), Number(receipts[0]?.gasUsed))
+        assert.deepStrictEqual(before, [])
+      }).pipe(Effect.provide(layer))
     }))
 
   it.effect("pays into the NFT's wallet when a Safe holds the NFT", () =>

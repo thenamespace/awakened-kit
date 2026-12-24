@@ -13,7 +13,7 @@ import { isPlan } from "../plan/schema.ts"
 import { make as makeReader } from "../rpc/reader.ts"
 import type { Explanation } from "./explain.ts"
 import { context as routeContext, routeOf } from "./route.ts"
-import { resolveSigner } from "./signer.ts"
+import { resolveSigner, type Signer } from "./signer.ts"
 import { type Confirmed, definitionOf } from "./write.ts"
 
 /**
@@ -48,6 +48,8 @@ export interface Prepared {
   readonly plan: Plan.Plan
   readonly value: unknown
   readonly explanation: Explanation
+  /** Asks for the signatures the plan needs, and returns what to send. */
+  readonly sign?: ((signer: Signer) => Effect.Effect<Prepared, AwakenedError.AwakenedError>) | undefined
   /** Whether there may be nothing to send (`Definition.mayBeEmpty`). */
   readonly mayBeEmpty?: boolean | undefined
   /** Reads the value again from the receipts, for writes whose value only they know (`Definition.confirmed`). */
@@ -56,10 +58,23 @@ export interface Prepared {
     | undefined
 }
 
+const prepared = new WeakMap<Plan.Plan, Prepared>()
+
+/**
+ * Keeps what a plan object cannot carry, so sending that object returns the writes' value.
+ *
+ * @internal
+ */
+export const remember = (input: Prepared): Plan.Plan => {
+  prepared.set(input.plan, input)
+
+  return input.plan
+}
+
 /**
  * Plans the input for `options.account`, through `options.via` when given. A tuple runs every planner in order, each with the
  * plans before it, then merges the plans (`Plan.merge`), and its value is the tuple of each write's value. A plan is taken as
- * it is.
+ * it is, with what `remember` kept of it.
  *
  * **Details**
  *
@@ -73,7 +88,7 @@ export const planInput = Effect.fnUntraced(function*(
   input: Input,
   options: PlanOptions
 ): Effect.fn.Return<Prepared, AwakenedError.AwakenedError> {
-  if (isPlan(input)) return { plan: input, value: undefined, explanation: { explainers: [] } }
+  if (isPlan(input)) return prepared.get(input) ?? { plan: input, value: undefined, explanation: { explainers: [] } }
 
   const { via } = options
   const account = accountOf(awakened, options)
@@ -108,44 +123,71 @@ export const planInput = Effect.fnUntraced(function*(
       yield* definition.plan({ ...context, earlier: [...plans] }).pipe(Effect.withSpan(definition.operation))
     )
   }
-  const [first, ...rest] = plans
-  if (first === undefined) {
+  const [head] = plans
+  if (head === undefined) {
     return yield* new PlanError.PlanError({
       reason: new PlanError.PlanInvalid({ detail: "there are no writes to send" }),
       operation: "Write.send"
     })
   }
 
-  const merged = tuple ? yield* Effect.fromResult(merge([first, ...rest])) : first
-  const plan = route?.prepare === undefined ? merged : {
-    ...(yield* Effect.flatMap(
-      routeContext(awakened, merged.chainId, account),
-      (viaContext) => route.prepare?.(merged, viaContext, awakened) ?? Effect.succeed(merged)
-    )),
-    id: merged.id
-  }
-  const values = definitions.map((definition, index) => definition.value(plans[index] ?? first))
-  const confirm = definitions.every((definition) => definition.confirmed === undefined)
-    ? undefined
-    : (input: Omit<Confirmed<unknown>, "value" | "plan">) =>
-      Effect.map(
-        Effect.forEach(definitions, (definition, index) =>
-          definition.confirmed === undefined
-            ? Effect.succeed(values[index])
-            : definition.confirmed({ ...input, plan: plans[index] ?? first, value: values[index] }).pipe(
-              Effect.withSpan(`${definition.operation}.confirmed`)
-            )),
-        (confirmed) => tuple ? confirmed : confirmed[0]
-      )
+  const values = definitions.map((definition, index) => definition.value(plans[index] ?? head))
+  const complete = Effect.fnUntraced(function*(
+    own: readonly [Plan.Plan, ...ReadonlyArray<Plan.Plan>]
+  ): Effect.fn.Return<Prepared, AwakenedError.AwakenedError> {
+    const merged = tuple ? yield* Effect.fromResult(merge(own)) : own[0]
+    const plan = route?.prepare === undefined ? merged : {
+      ...(yield* Effect.flatMap(
+        routeContext(awakened, merged.chainId, account),
+        (viaContext) => route.prepare?.(merged, viaContext, awakened) ?? Effect.succeed(merged)
+      )),
+      id: merged.id
+    }
+    const confirm = definitions.every((definition) => definition.confirmed === undefined)
+      ? undefined
+      : (input: Omit<Confirmed<unknown>, "value" | "plan">) =>
+        Effect.map(
+          Effect.forEach(definitions, (definition, index) =>
+            definition.confirmed === undefined
+              ? Effect.succeed(values[index])
+              : definition.confirmed({ ...input, plan: own[index] ?? own[0], value: values[index] }).pipe(
+                Effect.withSpan(`${definition.operation}.confirmed`)
+              )),
+          (confirmed) => tuple ? confirmed : confirmed[0]
+        )
+
+    return {
+      plan,
+      value: tuple ? values : values[0],
+      confirm,
+      mayBeEmpty: definitions.every((definition) => definition.mayBeEmpty === true),
+      explanation: {
+        explainers: [...definitions.flatMap((definition) => definition.explain ?? []), ...route?.explain ?? []],
+        sender: sender === undefined ? undefined : routedSender(plan.chainId)
+      }
+    }
+  })
+  const unsigned = yield* complete([head, ...plans.slice(1)])
+  if (definitions.every((definition) => definition.sign === undefined)) return unsigned
 
   return {
-    plan,
-    value: tuple ? values : values[0],
-    confirm,
-    mayBeEmpty: definitions.every((definition) => definition.mayBeEmpty === true),
-    explanation: {
-      explainers: [...definitions.flatMap((definition) => definition.explain ?? []), ...route?.explain ?? []],
-      sender: sender === undefined ? undefined : routedSender(plan.chainId)
-    }
+    ...unsigned,
+    sign: Effect.fnUntraced(function*(signer) {
+      const [first = head, ...rest] = yield* Effect.forEach(definitions, (definition, index) => {
+        const plan = plans[index] ?? head
+
+        return definition.sign === undefined ? Effect.succeed(plan) : definition.sign(plan, signer)
+      })
+      const signed = yield* complete([first, ...rest])
+
+      return {
+        ...signed,
+        plan: {
+          ...signed.plan,
+          id: unsigned.plan.id,
+          requirements: signed.plan.requirements.filter(({ kind }) => kind !== "signature")
+        }
+      }
+    })
   }
 })

@@ -6,6 +6,7 @@
  * @since 0.1.0
  */
 import * as Result from "effect/Result"
+import type * as Types from "effect/Types"
 import type { Address, Hex } from "viem"
 
 import type * as AwakenedError from "./AwakenedError.ts"
@@ -14,19 +15,29 @@ import * as schema from "./internal/plan/schema.ts"
 import * as storage from "./internal/plan/storage.ts"
 import type * as PlanError from "./PlanError.ts"
 
+// Only in types: it carries what sending the plan returns, and no plan has it.
+const TypeId = "~@awakened-fun/sdk/Plan" as const
+
 /**
- * The transactions a write sends, grouped into steps, with what they need and what they cost.
+ * The transactions a write sends, grouped into steps, with what they need and what they cost. Sending it returns `A`.
  *
  * **Details**
  *
  * A plan is plain data. `Plan.toJson` and `Plan.fromJson` move it between processes, such as a server that prepares
  * and a browser that signs.
  *
+ * **Gotchas**
+ *
+ * Only the plan object `Write.prepare` returned knows its value and can ask for a signature. A copy, such as `{ ...plan }` or a
+ * plan read from JSON, sends the same transactions and returns nothing. One that needs a signature fails with `PlanError`
+ * (`PlanUnsigned`).
+ *
  * @stability stable
  * @category models
  * @since 0.1.0
  */
-export interface Plan {
+export interface Plan<out A = void> {
+  readonly [TypeId]?: Types.Covariant<A> | undefined
   /** A random id, under which `Plan.Storage` keeps the plan's progress. */
   readonly id: string
   /** The public function that prepared it, such as `"Write.fromCalls"`; merged plans join theirs with `+`. */
@@ -110,7 +121,7 @@ export interface Precondition {
 }
 
 /**
- * What the sender needs before the plan can succeed: a balance, or a token approval.
+ * What the sender needs before the plan can succeed: a balance, a token approval, or a signature the send asks for.
  *
  * @stability stable
  * @category models
@@ -126,6 +137,13 @@ export type Requirement =
     readonly account?: Address | undefined
   }
   | { readonly kind: "approval"; readonly token: Address; readonly spender: Address; readonly amount: bigint }
+  | {
+    readonly kind: "signature"
+    /** What is signed, for a review screen. */
+    readonly description: string
+    /** Who signs; the sender when unset. */
+    readonly account?: Address | undefined
+  }
 
 /**
  * Something the sender should know before sending.

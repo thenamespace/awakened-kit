@@ -17,7 +17,7 @@ import { context as routeContext, routeOf } from "./route.ts"
 import { sendPlan } from "./send.ts"
 import { resolveSigner } from "./signer.ts"
 import { estimatePlan, simulatePlan, type Target } from "./simulate.ts"
-import { accountOf, type Input, planInput, type PlanOptions, type Prepared } from "./tuple.ts"
+import { accountOf, type Input, planInput, type PlanOptions, type Prepared, remember } from "./tuple.ts"
 
 /**
  * How `send` and `resume` send.
@@ -59,7 +59,11 @@ export const prepare = (
   input: Input,
   options: PlanOptions
 ): Effect.Effect<Plan.Plan, AwakenedError.AwakenedError> =>
-  planInput(awakened, input, options).pipe(Effect.map(({ plan }) => plan), Effect.withSpan("Write.prepare"))
+  planInput(awakened, input, options).pipe(Effect.map(remember), Effect.withSpan("Write.prepare"))
+
+// Nobody has signed the plan yet, and that is all this failure says: the contract checked everything before it.
+const isUnsigned = (error: AwakenedError.AwakenedError, plan: Plan.Plan): boolean =>
+  error.reason._tag === "SignatureRequired" && plan.requirements.some(({ kind }) => kind === "signature")
 
 /**
  * Simulates a write or a plan without sending it. A failing step's error is explained as a send's would be.
@@ -80,10 +84,13 @@ export const simulate = Effect.fn("Write.simulate")(function*(
     (step): Effect.Effect<Plan.Simulation["steps"][number]> =>
       step.error === undefined
         ? Effect.succeed(step)
-        : Effect.map(explain(step.error, plan, reader, explanation), (error) => ({ ...step, error }))
+        : Effect.map(
+          explain(step.error, plan, reader, explanation),
+          (error) => isUnsigned(error, plan) ? { id: step.id, ok: true } : { ...step, error }
+        )
   )
 
-  return { ...simulation, steps }
+  return { ok: steps.every(({ ok }) => ok), plan, steps }
 })
 
 /**
@@ -100,24 +107,34 @@ export const estimateGas = Effect.fn("Write.estimateGas")(function*(
   const { explanation, plan } = yield* planInput(awakened, input, options)
   const { reader, target } = yield* targetOf(awakened, plan, account ?? plan.account)
 
-  return yield* estimatePlan(target, plan).pipe(
-    Effect.catch((error) => Effect.flatMap(explain(error, plan, reader, explanation), Effect.fail))
+  return yield* estimatePlan(
+    target,
+    plan,
+    (error) =>
+      Effect.flatMap(
+        explain(error, plan, reader, explanation),
+        (error) => isUnsigned(error, plan) ? Effect.void : Effect.fail(error)
+      )
   )
 })
 
 const sendPrepared = Effect.fnUntraced(function*(
   awakened: Awakened.Awakened,
-  { confirm, explanation, mayBeEmpty = false, plan, value }: Prepared,
+  prepared: Prepared,
   options: SendOptions,
   resumed?: Plan.Progress
 ): Effect.fn.Return<Write.Write.Result<unknown>, AwakenedError.AwakenedError> {
-  const context = { operation: plan.operation, chainId: plan.chainId, planId: plan.id }
+  const { mayBeEmpty = false, plan: unsigned, sign } = prepared
+  const context = { operation: unsigned.operation, chainId: unsigned.chainId, planId: unsigned.id }
   yield* Effect.annotateCurrentSpan({
-    "awakened.operation": plan.operation,
-    "awakened.chain_id": plan.chainId,
-    "awakened.plan_id": plan.id
+    "awakened.operation": unsigned.operation,
+    "awakened.chain_id": unsigned.chainId,
+    "awakened.plan_id": unsigned.id
   })
-  if (plan.calls.length === 0 && mayBeEmpty) {
+  if (sign === undefined && unsigned.requirements.some(({ kind }) => kind === "signature")) {
+    return yield* new PlanError.PlanError({ reason: new PlanError.PlanUnsigned({}), ...context })
+  }
+  const withoutSending = Effect.fnUntraced(function*({ confirm, plan, value }: Prepared) {
     const { reader } = yield* targetOf(awakened, plan, plan.account)
 
     return {
@@ -126,9 +143,10 @@ const sendPrepared = Effect.fnUntraced(function*(
       hash: "0x",
       hashes: [],
       receipts: []
-    }
-  }
-  if (plan.calls.length === 0) {
+    } as const
+  })
+  if (unsigned.calls.length === 0 && mayBeEmpty && sign === undefined) return yield* withoutSending(prepared)
+  if (unsigned.calls.length === 0 && !mayBeEmpty) {
     return yield* new PlanError.PlanError({
       reason: new PlanError.PlanInvalid({ detail: "the plan has nothing to send" }),
       ...context
@@ -140,25 +158,30 @@ const sendPrepared = Effect.fnUntraced(function*(
     return yield* new PlanError.PlanError({ reason: new PlanError.PlanRouteRequired({}), ...context })
   }
 
-  const signer = yield* resolveSigner(awakened, plan.chainId, options.account)
+  const signer = yield* resolveSigner(awakened, unsigned.chainId, options.account)
   // A route that acts as another account (`sender`, such as the NFT's own wallet) prepares plans for that account.
   const sender = options.via === undefined ? undefined : routeOf(options.via).sender
-  const routedAs = plan.account === undefined || sender === undefined || isAddressEqual(plan.account, signer.address)
+  const routedAs = unsigned.account === undefined || sender === undefined
+      || isAddressEqual(unsigned.account, signer.address)
     ? undefined
     : yield* Effect.flatMap(
-      routeContext(awakened, plan.chainId, signer.address),
+      routeContext(awakened, unsigned.chainId, signer.address),
       (viaContext) => sender(viaContext, awakened)
     )
   if (
-    plan.account !== undefined && !isAddressEqual(plan.account, signer.address) &&
-    (routedAs === undefined || !isAddressEqual(plan.account, routedAs))
+    unsigned.account !== undefined && !isAddressEqual(unsigned.account, signer.address) &&
+    (routedAs === undefined || !isAddressEqual(unsigned.account, routedAs))
   ) {
     return yield* new PlanError.PlanError({
-      reason: new PlanError.PlanAccountMismatch({ expected: plan.account, actual: signer.address }),
+      reason: new PlanError.PlanAccountMismatch({ expected: unsigned.account, actual: signer.address }),
       ...context
     })
   }
 
+  const ready = sign === undefined ? prepared : yield* sign(signer)
+  if (ready.plan.calls.length === 0) return yield* withoutSending(ready)
+
+  const { confirm, explanation, plan, value } = ready
   const { reader, target } = yield* targetOf(awakened, plan, signer.address)
   const send = options.via === undefined ? undefined : routeOf(options.via).send
   const route = options.via === undefined || send === undefined ? undefined : {

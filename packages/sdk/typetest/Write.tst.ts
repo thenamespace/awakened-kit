@@ -12,9 +12,10 @@ declare const nft: Nft.Nft
 declare const route: Write.Write.Via<InputError.InputError>
 
 describe("Write.Success", () => {
-  it("is a write's value, a tuple of values for a tuple, and nothing for a plan", () => {
+  it("is a write's value, a tuple of values for a tuple, and what its writes return for a plan", () => {
     expect<Write.Write.Success<typeof register>>().type.toBe<bigint>()
     expect<Write.Write.Success<readonly [typeof register, typeof call]>>().type.toBe<[bigint, void]>()
+    expect<Write.Write.Success<Plan.Plan<bigint>>>().type.toBe<bigint>()
     expect<Write.Write.Success<Plan.Plan>>().type.toBe<void>()
   })
 })
@@ -53,6 +54,18 @@ describe("Write.send", () => {
     expect(PromiseWrite.send(awakened, writes)).type.toBe<
       Promise<Write.Write.Result<[Identity.Registered, NftWallet.Created, void]>>
     >()
+  })
+
+  it("returns the same for a plan `prepare` made", () => {
+    const writes = [register, call] as const
+    const prepared = PromiseWrite.prepare(awakened, writes)
+
+    expect(prepared).type.toBe<Promise<Plan.Plan<[bigint, void]>>>()
+    expect(PromiseWrite.send(awakened, {} as Awaited<typeof prepared>)).type.toBe<
+      Promise<Write.Write.Result<[bigint, void]>>
+    >()
+    expect<Plan.Plan>().type.toBeAssignableFrom<Plan.Plan<bigint>>()
+    expect<Plan.Plan<bigint>>().type.not.toBeAssignableFrom<Plan.Plan<string>>()
   })
 
   it("returns one value per write for a list of any length", () => {

@@ -67,14 +67,14 @@ export declare namespace Write {
   export type Any = Write<any, any>
 
   /**
-   * What sending `W` returns: a write's value, a tuple of values for a tuple of writes, nothing for a plan.
+   * What sending `W` returns: a write's value, a tuple of values for a tuple of writes, and for a plan what its writes return.
    *
    * @stability stable
    * @category type-level
    * @since 0.1.0
    */
   export type Success<W> = W extends Write<infer A, infer _E> ? A
-    : W extends Plan.Plan ? void
+    : W extends Plan.Plan<infer A> ? A
     : W extends ReadonlyArray<unknown> ? { -readonly [K in keyof W]: Success<W[K]> }
     : never
 
@@ -86,7 +86,7 @@ export declare namespace Write {
    * @since 0.1.0
    */
   export type Error<W> = W extends Write<infer _A, infer E> ? E
-    : W extends Plan.Plan ? never
+    : W extends Plan.Plan<any> ? never
     : W extends ReadonlyArray<infer Member> ? Error<Member>
     : never
 
@@ -462,7 +462,11 @@ export const isVia: (u: unknown) => u is Write.Via<unknown> = route.isVia
  * @since 0.1.0
  */
 export function send<
-  const W extends Write.Any | Plan.Plan | readonly [Write.Any, ...ReadonlyArray<Write.Any>] | ReadonlyArray<Write.Any>
+  const W extends
+    | Write.Any
+    | Plan.Plan<any>
+    | readonly [Write.Any, ...ReadonlyArray<Write.Any>]
+    | ReadonlyArray<Write.Any>
 >(
   awakened: Awakened.Awakened,
   write: W,
@@ -545,12 +549,25 @@ export declare namespace send {
  *
  * **Details**
  *
- * `Write.send` takes the plan, so what the user reviewed is what is sent. Sending the write instead plans it again.
+ * - `Write.send` takes the plan, so what the user reviewed is what is sent, and it returns what the write returns. Sending the
+ *   write instead plans it again.
+ * - It never opens the wallet. A signature the send asks for is one of the plan's `requirements`.
  *
  * **Gotchas**
  *
- * `Payments.set` needs a signature in its plan, so planning it opens the wallet. Prepare it when the user presses the
- * button, not when the page opens, and send the plan so that the wallet asks once.
+ * Send the plan object itself. A copy, or a plan read from JSON, returns no value and cannot ask for a signature.
+ *
+ * **Example** (Showing a write before it is sent)
+ *
+ * ```ts
+ * import { Identity, Write } from "@awakened-fun/sdk"
+ *
+ * const plan = await Write.prepare(awakened, Identity.register({ nft, fileUrl }))
+ * const todo = plan.steps.map((step) => step.description)
+ *
+ * const { value } = await Write.send(awakened, plan)
+ * value.agentId
+ * ```
  *
  * @stability stable
  * @category sending
@@ -562,8 +579,9 @@ export function prepare<
   awakened: Awakened.Awakened,
   write: W,
   options?: prepare.Options
-): Promise<Plan.Plan> {
-  return run(pipeline.prepare(awakened, write, options ?? {}), options)
+): Promise<Plan.Plan<Write.Success<W>>> {
+  // The pipeline is untyped in the write's value; `Write.Success` names it.
+  return run(pipeline.prepare(awakened, write, options ?? {}), options) as Promise<Plan.Plan<Write.Success<W>>>
 }
 
 /**
@@ -604,7 +622,7 @@ export declare namespace prepare {
  */
 export function simulate(
   awakened: Awakened.Awakened,
-  write: Write.Any | Plan.Plan | readonly [Write.Any, ...ReadonlyArray<Write.Any>] | ReadonlyArray<Write.Any>,
+  write: Write.Any | Plan.Plan<any> | readonly [Write.Any, ...ReadonlyArray<Write.Any>] | ReadonlyArray<Write.Any>,
   options?: prepare.Options
 ): Promise<Plan.Simulation> {
   return run(pipeline.simulate(awakened, write, options ?? {}), options)
@@ -619,7 +637,7 @@ export function simulate(
  */
 export function estimateGas(
   awakened: Awakened.Awakened,
-  write: Write.Any | Plan.Plan | readonly [Write.Any, ...ReadonlyArray<Write.Any>] | ReadonlyArray<Write.Any>,
+  write: Write.Any | Plan.Plan<any> | readonly [Write.Any, ...ReadonlyArray<Write.Any>] | ReadonlyArray<Write.Any>,
   options?: prepare.Options
 ): Promise<Plan.Estimate> {
   return run(pipeline.estimateGas(awakened, write, options ?? {}), options)

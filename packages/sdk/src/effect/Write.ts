@@ -177,7 +177,7 @@ export declare namespace send {
 export const send = <
   const W extends
     | Root.Write.Any
-    | Plan.Plan
+    | Plan.Plan<any>
     | readonly [Root.Write.Any, ...ReadonlyArray<Root.Write.Any>]
     | ReadonlyArray<Root.Write.Any>,
   V extends Root.Write.Via<any> = never
@@ -212,9 +212,13 @@ export const prepare = <
 >(
   write: W,
   options?: PrepareOptions<V>
-): Effect.Effect<Plan.Plan, Root.Write.Error<W> | Root.Write.SendError | Root.Write.Via.Error<V>, Awakened> =>
+): Effect.Effect<
+  Plan.Plan<Root.Write.Success<W>>,
+  Root.Write.Error<W> | Root.Write.SendError | Root.Write.Via.Error<V>,
+  Awakened
+> =>
   Effect.flatMap(Awakened, (awakened) => pipeline.prepare(awakened, write, options ?? {})) as Effect.Effect<
-    Plan.Plan,
+    Plan.Plan<Root.Write.Success<W>>,
     Root.Write.Error<W> | Root.Write.SendError | Root.Write.Via.Error<V>,
     Awakened
   >
@@ -229,7 +233,7 @@ export const prepare = <
 export const simulate = <
   const W extends
     | Root.Write.Any
-    | Plan.Plan
+    | Plan.Plan<any>
     | readonly [Root.Write.Any, ...ReadonlyArray<Root.Write.Any>]
     | ReadonlyArray<Root.Write.Any>,
   V extends Root.Write.Via<any> = never
@@ -253,7 +257,7 @@ export const simulate = <
 export const estimateGas = <
   const W extends
     | Root.Write.Any
-    | Plan.Plan
+    | Plan.Plan<any>
     | readonly [Root.Write.Any, ...ReadonlyArray<Root.Write.Any>]
     | ReadonlyArray<Root.Write.Any>,
   V extends Root.Write.Via<any> = never

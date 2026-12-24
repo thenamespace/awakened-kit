@@ -30,7 +30,7 @@ export interface PlanContext {
    * `account`. The route is asked only when a planner asks, and once per chain and send.
    */
   readonly sender: (chainId: number) => Effect.Effect<Address | undefined, Write.Write.SendError>
-  /** The wallet that sends, switched to a chain, for a write that needs a signature first. Planning then opens it. */
+  /** The wallet that sends, switched to a chain, for a write that needs to know it. */
   readonly signer: (chainId: number) => Effect.Effect<Signer, CallError>
   /** Whether a route sends the plan's steps: steps the signer must send itself need `from: "signer"`. */
   readonly routed: boolean
@@ -78,6 +78,11 @@ export interface Definition<A, E> {
    * registered agent. `value` gives what is known before; a resumed send returns nothing.
    */
   readonly confirmed?: ((input: Confirmed<A>) => Effect.Effect<A, E | Write.Write.SendError>) | undefined
+  /**
+   * Finishes the plan with a signature, once a send starts. Planning asks for none, so an app can show the plan first: it has
+   * a `signature` requirement for each. The result keeps the plan's shape.
+   */
+  readonly sign?: ((plan: Plan.Plan, signer: Signer) => Effect.Effect<Plan.Plan, E | Write.Write.SendError>) | undefined
   /**
    * Explains a revert of the write's plan, in simulation or when sent, before the generic explanations: tried in
    * order, the first `Some` wins (`internal/write/explain.ts`).

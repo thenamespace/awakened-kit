@@ -35,7 +35,12 @@ const Requirement = Schema.Union([
     token: Schema.optional(Address),
     account: Schema.optional(Address)
   }),
-  Schema.Struct({ kind: Schema.Literal("approval"), token: Address, spender: Address, amount: Schema.BigInt })
+  Schema.Struct({ kind: Schema.Literal("approval"), token: Address, spender: Address, amount: Schema.BigInt }),
+  Schema.Struct({
+    kind: Schema.Literal("signature"),
+    description: Schema.String,
+    account: Schema.optional(Address)
+  })
 ])
 
 const PlanSchema = Schema.Struct({

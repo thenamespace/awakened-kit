@@ -5,7 +5,7 @@
  *
  * - Whoever gets the NFT gets the agent, and control of the NFT's wallet with all that is in it. That happens at once, on any
  *   market.
- * - Some of the seller's settings stay. `getReport` lists them for a buyer.
+ * - Some of the seller's settings stay. `getReport` lists them for a buyer, and `reset` removes them.
  *
  * @stability unstable
  * @since 0.1.0
@@ -21,8 +21,10 @@ import type * as IndexerError from "./IndexerError.ts"
 import type * as InputError from "./InputError.ts"
 import { run } from "./internal/run.ts"
 import * as reporting from "./internal/sale/report.ts"
+import * as resetting from "./internal/sale/reset.ts"
 import type * as Nft from "./Nft.ts"
 import type * as NftWallet from "./NftWallet.ts"
+import type * as Write from "./Write.ts"
 
 /**
  * What is in the NFT's wallet.
@@ -222,3 +224,78 @@ export declare namespace getReport {
  */
 export const getReport = (awakened: Awakened.Awakened, options: getReport.Options): Promise<Report> =>
   run(reporting.getReport(awakened, options), options)
+
+/**
+ * Types of `Sale.reset`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace reset {
+  /**
+   * Options for `Sale.reset`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Options {
+    readonly nft: Nft.Nft
+    /**
+     * A file of your own for the NFT's newest agent.
+     *
+     * @default the last holder's stays
+     */
+    readonly fileUrl?: string | undefined
+    /**
+     * The block to look for allowances from, when you know that the NFT's wallet is not older. It saves requests.
+     *
+     * @default 0
+     */
+    readonly fromBlock?: bigint | undefined
+  }
+
+  /**
+   * What planning `Sale.reset` fails with. Sending it adds `Write.Write.SendError`.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = getReport.ErrorType
+}
+
+/**
+ * Removes what the last holder left on an agent, for somebody who got the NFT without `Sale.buy`.
+ *
+ * **Details**
+ *
+ * - It stops the payments of each of the NFT's agents, with `unsetAgentWallet` on the ERC-8217 adapter. Payments into the NFT's
+ *   own wallet stay.
+ * - It closes what others may take from the NFT's wallet: `approve` with 0 and `setApprovalForAll` with `false`, through
+ *   `execute` on the ERC-6551 account.
+ * - `fileUrl` changes the file, with `setAgentURI` on the adapter.
+ * - With nothing to remove, it sends no transaction.
+ * - To be paid, send `Payments.set` with it in one batch. A name depends on who gave it: ask your issuer.
+ *
+ * **Gotchas**
+ *
+ * - While the NFT's wallet is locked, its allowances stay. The plan has the warning `ALLOWANCES_STAY` then, and also when the RPC
+ *   does not show the whole history. Send it again later.
+ * - The agent's metadata stays. Delegates and accounts the last holder let in lost their access with the sale.
+ *
+ * **Example** (Making a bought agent yours)
+ *
+ * ```ts
+ * import { Payments, Write } from "@awakened-fun/sdk"
+ * import { reset } from "@awakened-fun/sdk/Sale"
+ *
+ * await Write.send(awakened, [reset({ nft, fileUrl }), Payments.set({ nft })])
+ * ```
+ *
+ * @see getReport
+ * @stability unstable
+ * @category writing
+ * @since 0.1.0
+ */
+export const reset: (options: reset.Options) => Write.Write<void, reset.ErrorType> = resetting.reset

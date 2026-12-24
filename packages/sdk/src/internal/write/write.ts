@@ -64,10 +64,12 @@ export interface Confirmed<A> {
  *
  * @internal
  */
-export interface Definition<A, E extends AwakenedError.AwakenedError> {
+export interface Definition<A, E> {
   readonly operation: string
   /** The options the public constructor took, which `Write.key` names the write by; `undefined` when it takes none. */
   readonly options: unknown
+  /** Whether a plan without calls means that nothing is left to do. Sending one fails otherwise. */
+  readonly mayBeEmpty?: true | undefined
   readonly plan: (context: PlanContext) => Effect.Effect<Plan.Plan, E | Write.Write.SendError>
   /** What the write returns beyond hashes, read from its own plan. */
   readonly value: (plan: Plan.Plan) => A
@@ -98,10 +100,11 @@ const Proto = {
 export const isWrite = (u: unknown): u is Write.Write.Any => Predicate.hasProperty(u, TypeId)
 
 /** @internal */
-export const make = <A, E extends AwakenedError.AwakenedError>(definition: Definition<A, E>): Write.Write<A, E> => {
+export const make = <A, E>(definition: Definition<A, E>): Write.Write<A, E> => {
   const self = Object.create(Proto)
   self.operation = definition.operation
-  // `confirmed` takes the value it returns, so the definition is invariant in `A`; the pipeline keeps the pair.
+  // `confirmed` takes the value it returns, so the definition is invariant in `A`; the pipeline keeps the pair. An app's own
+  // service can fail with errors of its own, which the pipeline only passes on.
   definitions.set(self, definition as unknown as Definition<unknown, AwakenedError.AwakenedError>)
 
   return self

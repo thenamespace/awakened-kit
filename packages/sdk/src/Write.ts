@@ -237,7 +237,10 @@ export declare namespace Write {
      */
     readonly value: A
     readonly plan: Plan.Plan
-    /** The last transaction's hash; `"0x"` when a route sent the write and never said how it landed. */
+    /**
+     * The last transaction's hash. `"0x"` when a route sent the write and never said how it landed, or when there was nothing
+     * left to do.
+     */
     readonly hash: Hex
     /** Every transaction's hash, in order. */
     readonly hashes: ReadonlyArray<Hex>

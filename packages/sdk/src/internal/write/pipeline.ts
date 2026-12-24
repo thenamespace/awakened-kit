@@ -107,7 +107,7 @@ export const estimateGas = Effect.fn("Write.estimateGas")(function*(
 
 const sendPrepared = Effect.fnUntraced(function*(
   awakened: Awakened.Awakened,
-  { confirm, explanation, plan, value }: Prepared,
+  { confirm, explanation, mayBeEmpty = false, plan, value }: Prepared,
   options: SendOptions,
   resumed?: Plan.Progress
 ): Effect.fn.Return<Write.Write.Result<unknown>, AwakenedError.AwakenedError> {
@@ -117,6 +117,17 @@ const sendPrepared = Effect.fnUntraced(function*(
     "awakened.chain_id": plan.chainId,
     "awakened.plan_id": plan.id
   })
+  if (plan.calls.length === 0 && mayBeEmpty) {
+    const { reader } = yield* targetOf(awakened, plan, plan.account)
+
+    return {
+      value: confirm === undefined ? value : yield* confirm({ receipts: [], reader }),
+      plan,
+      hash: "0x",
+      hashes: [],
+      receipts: []
+    }
+  }
   if (plan.calls.length === 0) {
     return yield* new PlanError.PlanError({
       reason: new PlanError.PlanInvalid({ detail: "the plan has nothing to send" }),

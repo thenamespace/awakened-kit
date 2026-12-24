@@ -48,6 +48,8 @@ export interface Prepared {
   readonly plan: Plan.Plan
   readonly value: unknown
   readonly explanation: Explanation
+  /** Whether there may be nothing to send (`Definition.mayBeEmpty`). */
+  readonly mayBeEmpty?: boolean | undefined
   /** Reads the value again from the receipts, for writes whose value only they know (`Definition.confirmed`). */
   readonly confirm?:
     | ((input: Omit<Confirmed<unknown>, "value" | "plan">) => Effect.Effect<unknown, AwakenedError.AwakenedError>)
@@ -140,6 +142,7 @@ export const planInput = Effect.fnUntraced(function*(
     plan,
     value: tuple ? values : values[0],
     confirm,
+    mayBeEmpty: definitions.every((definition) => definition.mayBeEmpty === true),
     explanation: {
       explainers: [...definitions.flatMap((definition) => definition.explain ?? []), ...route?.explain ?? []],
       sender: sender === undefined ? undefined : routedSender(plan.chainId)

@@ -167,7 +167,10 @@ export const approvalAbi = parseAbi([
   "event ApprovalForAll(address indexed owner, address indexed operator, bool approved)",
   "function allowance(address owner, address spender) view returns (uint256)",
   "function getApproved(uint256 tokenId) view returns (address)",
-  "function isApprovedForAll(address owner, address operator) view returns (bool)"
+  "function isApprovedForAll(address owner, address operator) view returns (bool)",
+  // An amount for ERC-20, and an ID for ERC-721.
+  "function approve(address spender, uint256 value)",
+  "function setApprovalForAll(address operator, bool approved)"
 ])
 
 /** @internal */

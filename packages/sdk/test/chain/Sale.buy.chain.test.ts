@@ -13,6 +13,7 @@ import { Local } from "../devnet/index.ts"
 import {
   giveUsdc,
   holdNft,
+  mistyped,
   other as seller,
   sent,
   spender,
@@ -24,6 +25,8 @@ import { makeOrders, nft } from "./sale.test-utils.ts"
 
 const price = parseEther("6")
 const [sellerFile, buyerFile] = ["https://seller.example/a.json", "https://buyer.example/a.json"]
+const inside = { ...ape, tokenId: moreTokenIds[0] } as const
+const contents: Sale.Contents = { native: parseEther("2"), tokens: [{ token: usdc, amount: 500n }], nfts: [inside] }
 const nothing = { allowances: [], nfts: [], operators: [], isComplete: true }
 
 const failure = <A, R>(effect: Effect.Effect<A, AwakenedError.AwakenedError, R>) =>
@@ -290,5 +293,148 @@ DevnetTest.layer(Local, { isolate: true })("Sale.buy", (it) => {
       yield* Write.send(Sale.buy({ listing: next, orders })).pipe(Effect.provide(sellerLayer))
 
       assert.deepInclude(yield* agent.pipe(Effect.provide(layer)), { holder: seller.address, paymentAddress: null })
+    }))
+})
+
+// The NFT's wallet holds 500 units of USDC, 2 ETH and another ape.
+const withContents = Effect.fnUntraced(function*(options?: DevnetWalletOptions) {
+  const setup = yield* withSale(options)
+  const { ethereum, sellerLayer } = setup
+  const address = yield* NftWallet.getAddress({ nft }).pipe(Effect.provide(sellerLayer))
+  yield* ethereum.setBalance({ address, value: parseEther("2") })
+  yield* giveUsdc(address, 500n)
+  yield* holdNft(address, inside)
+  const take = {
+    ape: Effect.orDie(Write.send(NftWallet.transferNft({ nft, item: inside, to: seller.address }))),
+    ether: Effect.orDie(Write.send(NftWallet.send({ nft, to: seller.address, value: 1n }))),
+    usdc: Effect.orDie(Write.send(NftWallet.transferToken({ nft, token: usdc, amount: 1n, to: seller.address })))
+  }
+
+  return { ...setup, address, take }
+})
+
+DevnetTest.layer(Local, { isolate: true })("Sale.buy with expect", (it) => {
+  it.effect("buys when the wallet holds what a report showed, and leaves it there", () =>
+    Effect.gen(function*() {
+      const { account, address, layer, list, orders, wallet } = yield* withContents({ atomic: true })
+      const listing = yield* list()
+
+      yield* Effect.gen(function*() {
+        const { comesWith } = yield* Sale.getReport({ nft, tokens: [usdc], nfts: [inside] })
+        yield* Write.send(Sale.buy({ listing, orders, expect: comesWith, fileUrl: buyerFile }))
+        const after = yield* Effect.all({ agent, usdc: usdcOf(address) })
+
+        assert.deepStrictEqual(comesWith, contents)
+        assert.deepStrictEqual(after, {
+          agent: { holder: account.address, fileUrl: buyerFile, paymentAddress: null, exposure: nothing },
+          usdc: 500n
+        })
+        assert.deepStrictEqual(sent(wallet.requests), ["wallet_sendCalls"])
+      }).pipe(Effect.provide(layer))
+    }))
+
+  it.effect("undoes the purchase when the seller takes something out after the buyer's last look", () =>
+    Effect.gen(function*() {
+      const { account, address, ethereum, list, orders, sellerLayer, take } = yield* withContents()
+      const listing = yield* list()
+      const { layer } = yield* withWalletDuring(
+        "wallet_sendCalls",
+        take.usdc.pipe(Effect.provide(sellerLayer)),
+        { atomic: true }
+      )
+
+      yield* Effect.gen(function*() {
+        const gone = yield* failure(Write.send(Sale.buy({ listing, orders, expect: contents })))
+        const { holder } = yield* agent
+        const money = yield* ethereum.use((client) => client.getBalance({ address: account.address }))
+        // Without `expect` the same purchase goes through.
+        yield* Write.send(Sale.buy({ listing, orders }))
+
+        assert.deepInclude(gone, { code: "CONTENT_GONE", token: usdc, expected: 500n, available: 499n })
+        assert.strictEqual(holder, seller.address)
+        assert.isAbove(Number(money), Number(parseEther("9.9")))
+        assert.deepStrictEqual([(yield* agent).holder, yield* usdcOf(address)], [account.address, 499n])
+      }).pipe(Effect.provide(layer))
+    }))
+
+  it.effect("says what is gone, for money and NFTs, before and after it was planned", () =>
+    Effect.gen(function*() {
+      const { layer, list, orders, sellerLayer, take, wallet } = yield* withContents({ atomic: true })
+      const listing = yield* list()
+      const buyAfter = (theft: Effect.Effect<unknown, never, Awakened.Awakened>, expect: Sale.Contents) =>
+        failure(Write.send(Sale.buy({
+          listing,
+          orders: {
+            ...orders,
+            getSignature: (request) =>
+              Effect.andThen(theft.pipe(Effect.provide(sellerLayer)), orders.getSignature(request))
+          },
+          expect
+        })))
+
+      const [ether, apeGone, planned] = yield* Effect.all([
+        buyAfter(take.ether, { native: contents.native }),
+        buyAfter(take.ape, { nfts: contents.nfts }),
+        failure(Write.prepare(Sale.buy({ listing, orders, expect: contents })))
+      ]).pipe(Effect.provide(layer))
+
+      const twoEther = {
+        code: "CONTENT_GONE",
+        token: null,
+        expected: 2_000_000_000_000_000_000n,
+        available: 1_999_999_999_999_999_999n
+      } as const
+      assert.deepInclude(ether, twoEther)
+      assert.deepInclude(apeGone, { code: "CONTENT_GONE", token: ape.address, tokenId: inside.tokenId })
+      assert.deepInclude(planned, twoEther)
+      assert.deepStrictEqual(sent(wallet.requests), [])
+    }))
+
+  it.effect("needs a wallet with batches, and an NFT's wallet that is not locked", () =>
+    Effect.gen(function*() {
+      const { layer, list, orders, sellerLayer, wallet } = yield* withContents()
+      const listing = yield* list()
+      const buy = (expect: Sale.Contents) => code(Write.send(Sale.buy({ listing, orders, expect })))
+
+      const refused = yield* Effect.all([
+        buy(contents),
+        buy({ native: -1n }),
+        buy({ tokens: [{ token: mistyped, amount: 1n }] }),
+        buy({ nfts: [{ address: mistyped, tokenId: 1n }] }),
+        Effect.andThen(
+          Effect.orDie(Write.send(NftWallet.lock({ nft, days: 1 })).pipe(Effect.provide(sellerLayer))),
+          buy(contents)
+        )
+      ]).pipe(Effect.provide(layer))
+      const before = sent(wallet.requests)
+      // Nothing to expect needs no batch.
+      yield* Write.send(Sale.buy({ listing, orders, expect: { native: 0n, tokens: [{ token: usdc, amount: 0n }] } }))
+        .pipe(
+          Effect.provide(layer)
+        )
+
+      assert.deepStrictEqual(refused, [
+        "WALLET_BATCH_UNSUPPORTED",
+        "INVALID_ARGUMENT",
+        "INVALID_ARGUMENT",
+        "INVALID_ARGUMENT",
+        "NFT_WALLET_LOCKED"
+      ])
+      assert.deepStrictEqual(before, [])
+    }))
+
+  it.effect("creates the NFT's wallet when somebody only sent money to its address", () =>
+    Effect.gen(function*() {
+      const { ethereum, layer, list, orders } = yield* withSale({ atomic: true })
+      const other = { chainId: 1, ...inside }
+      yield* holdNft(seller.address, inside)
+      const listing = yield* list({ nft: other })
+
+      yield* Effect.gen(function*() {
+        yield* ethereum.setBalance({ address: yield* NftWallet.getAddress({ nft: other }), value: 7n })
+        yield* Write.send(Sale.buy({ listing, orders, expect: { native: 7n } }))
+
+        assert.isTrue(yield* NftWallet.isCreated({ nft: other }))
+      }).pipe(Effect.provide(layer))
     }))
 })

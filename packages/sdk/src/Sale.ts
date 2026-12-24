@@ -737,6 +737,13 @@ export declare namespace buy {
     /** Where the listing is. It gives the seller's signature. */
     readonly orders: Orders
     /**
+     * What the NFT's wallet has to hold, such as `comesWith` of a report. The purchase is undone when it holds less. That takes a
+     * buyer's wallet with atomic batches, and an NFT's wallet that is not locked.
+     *
+     * @default nothing is checked
+     */
+    readonly expect?: Contents | undefined
+    /**
      * Whether to remove what the seller left on the agent, as `Sale.reset` does.
      *
      * @default true
@@ -776,6 +783,8 @@ export declare namespace buy {
  * - Then it removes the seller's settings: `unsetAgentWallet` on the ERC-8217 adapter for each of the NFT's agents, and what
  *   others may take from the NFT's wallet, through `execute` on the ERC-6551 account. `fileUrl` is set with `setAgentURI`.
  * - A wallet with atomic batches does all of it in one transaction. Any other wallet buys first and resets after that.
+ * - With `expect`, the NFT's wallet sends what it should hold to itself in the same batch. When the seller took something out,
+ *   that fails, and with it the whole purchase: `SaleError` (`ContentGone`). You pay gas at most.
  * - The price and the listing are checked before the wallet opens: `WalletError` (`InsufficientEth`, `InsufficientTokenBalance`)
  *   and `SaleError` (`OrderNotActive`, `OrderMismatch`).
  *
@@ -784,17 +793,22 @@ export declare namespace buy {
  * - After the purchase the agent is paid nowhere. Send `Payments.set` to be paid.
  * - While the NFT's wallet is locked, its allowances stay. The plan has the warning `ALLOWANCES_STAY` then, and also when the RPC
  *   does not show the whole history. Send `Sale.reset` later.
- * - **The seller can empty the NFT's wallet before you buy it.**
+ * - **Without `expect`, the seller can empty the NFT's wallet just before you buy it.** `expect` needs a wallet that sends atomic
+ *   batches: it fails with `WalletError` (`WalletBatchUnsupported`) otherwise, and never becomes a check afterwards. It also
+ *   fails while the NFT's wallet is locked, with `NftWalletError` (`NftWalletLocked`).
+ * - `expect` covers the moment of the purchase. Somebody the seller let in after the plan was made can still take a token later,
+ *   so send `Sale.reset` once more, or move what is worth much.
  *
- * **Example** (Buying an agent)
+ * **Example** (Buying an agent with what is in its wallet)
  *
  * ```ts
  * import { Payments, Write } from "@awakened-fun/sdk"
- * import { buy, getListing } from "@awakened-fun/sdk/Sale"
+ * import { buy, getListing, getReport } from "@awakened-fun/sdk/Sale"
  *
  * const listing = await getListing(awakened, { nft, orders })
+ * const { comesWith } = await getReport(awakened, { nft, tokens: [usdc] })
  * if (listing !== null) {
- *   await Write.send(awakened, buy({ listing, orders }))
+ *   await Write.send(awakened, buy({ listing, orders, expect: comesWith }))
  *   await Write.send(awakened, Payments.set({ nft }))
  * }
  * ```

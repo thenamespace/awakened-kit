@@ -4,6 +4,7 @@ import { type Address, encodeFunctionData, erc20Abi, isAddress, isAddressEqual, 
 
 import type * as AwakenedError from "../../AwakenedError.ts"
 import * as InputError from "../../InputError.ts"
+import type * as Nft from "../../Nft.ts"
 import type * as NftWallet from "../../NftWallet.ts"
 import type * as Plan from "../../Plan.ts"
 import type * as Write from "../../Write.ts"
@@ -112,10 +113,15 @@ export const transferToken = (
   })
 }
 
-// How the token's standard moves it. An NFT older than ERC-165, such as a CryptoKitty, only lets its holder `transfer`.
-const transferData = (
-  standard: Effect.Success<ReturnType<typeof standardOf>>,
-  { amount = BigInt(1), item: { tokenId }, to }: NftWallet.transferNft.Options,
+/**
+ * How the token's standard moves it out of `wallet`. An NFT older than ERC-165, such as a CryptoKitty, only lets its holder
+ * `transfer`.
+ *
+ * @internal
+ */
+export const transferData = (
+  standard: Nft.Standard | undefined,
+  { amount = BigInt(1), item: { tokenId }, to }: Pick<NftWallet.transferNft.Options, "amount" | "item" | "to">,
   wallet: Address
 ) => {
   const abi = tokenTransferAbi

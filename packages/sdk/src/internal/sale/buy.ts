@@ -8,15 +8,18 @@ import {
   encodeFunctionData,
   erc20Abi,
   erc721Abi,
+  type Hex,
   isAddressEqual,
   parseAbi,
   zeroHash
 } from "viem"
 
 import type * as EffectSale from "../../effect/Sale.ts"
+import type * as InputError from "../../InputError.ts"
+import * as NftWalletError from "../../NftWalletError.ts"
 import type * as Plan from "../../Plan.ts"
 import type * as Sale from "../../Sale.ts"
-import type * as SaleError from "../../SaleError.ts"
+import * as SaleError from "../../SaleError.ts"
 import * as WalletError from "../../WalletError.ts"
 import type * as Write from "../../Write.ts"
 import type { ReadError } from "../errors/fromViem.ts"
@@ -24,7 +27,9 @@ import { findAgents } from "../identity/find.ts"
 import { fileWarnings } from "../identity/register.ts"
 import { type NftContext, nftContext } from "../nft/reader.ts"
 import { readToken } from "../nft/token.ts"
-import { walletAddress } from "../nftWallet/address.ts"
+import { isWalletCreated, walletAddress } from "../nftWallet/address.ts"
+import { readLock } from "../nftWallet/control.ts"
+import { createCall } from "../nftWallet/create.ts"
 import { refuseCycle } from "../nftWallet/cycle.ts"
 import { executeCalls } from "../nftWallet/execute.ts"
 import { requireBlock } from "../nftWallet/history.ts"
@@ -32,6 +37,7 @@ import { make as makePlan } from "../plan/plan.ts"
 import { nativeBalance, readContract } from "../rpc/readContract.ts"
 import type { Explainer } from "../write/explain.ts"
 import { make as makeWrite } from "../write/write.ts"
+import { expectedOf, explainGone, findGone, proofCalls } from "./expect.ts"
 import { askSignature } from "./market.ts"
 import { checkListing, mismatch } from "./order.ts"
 import { clearPayment, closeAllowances, replaceFile } from "./reset.ts"
@@ -44,6 +50,13 @@ const signatureErrors = parseAbi([
   "error InvalidSigner()"
 ])
 
+const isSignatureError = (data: Hex) => {
+  const decoded = Result.getOrUndefined(Result.try(() => decodeErrorResult({ abi: signatureErrors, data })))
+
+  // viem also decodes the text of any `require` here.
+  return signatureErrors.some(({ name }) => name === decoded?.errorName)
+}
+
 /**
  * Explains a purchase that failed: the market gave another signature, somebody was faster, or the seller took the NFT off
  * the market after it was planned.
@@ -52,9 +65,7 @@ const explainOrder =
   ({ listing }: Pick<Sale.buy.Options, "listing">): Explainer<SaleError.SaleError> =>
   ({ context: where, reader, revert: { data = "0x" }, sender = where.account }) =>
     Effect.gen(function*() {
-      if (Result.isSuccess(Result.try(() => decodeErrorResult({ abi: signatureErrors, data })))) {
-        return Option.some(mismatch("the market's signature is not the seller's", where))
-      }
+      if (isSignatureError(data)) return Option.some(mismatch("the market's signature is not the seller's", where))
       const context = yield* nftContext(reader.awakened, listing.nft, where)
       const { holder } = yield* readToken(context)
       // The purchase landed, and a call after it failed.
@@ -130,6 +141,37 @@ const fulfilCall = (
   value: currency === null ? price : BigInt(0)
 })
 
+// What proves in the purchase that the content is still there, and the call that creates the wallet when nobody did yet.
+const proveContent = Effect.fnUntraced(function*(
+  context: NftContext,
+  wallet: Address,
+  contents: Sale.Contents | undefined
+): Effect.fn.Return<
+  { readonly setup: ReadonlyArray<Plan.Call>; readonly proof: ReadonlyArray<Plan.Call> },
+  InputError.InputError | NftWalletError.NftWalletError | ReadError | SaleError.SaleError
+> {
+  const expected = yield* expectedOf(context, contents ?? {})
+  if (expected === undefined) return { setup: [], proof: [] }
+
+  const { reader } = context
+  const [until, reason, isCreated, proof] = yield* Effect.all([
+    readLock(context, wallet),
+    findGone(context, wallet, expected),
+    isWalletCreated(context, wallet),
+    proofCalls(context, wallet, expected)
+  ], { concurrency: "unbounded" })
+  if (reason !== undefined) return yield* new SaleError.SaleError({ reason, ...reader.context })
+  if (until !== undefined) {
+    return yield* new NftWalletError.NftWalletError({
+      reason: new NftWalletError.NftWalletLocked({ address: wallet, until }),
+      ...reader.context,
+      contract: wallet
+    })
+  }
+
+  return { setup: isCreated ? [] : [createCall(context, { nft: context.nft })], proof }
+})
+
 /** @internal */
 export const buy = <E>(
   options: Omit<Sale.buy.Options, "orders"> & { readonly orders: EffectSale.Orders<E> }
@@ -139,7 +181,7 @@ export const buy = <E>(
   return makeWrite<void, E | Sale.buy.ErrorType>({
     operation,
     options,
-    explain: [explainOrder(options)],
+    explain: [explainOrder(options), explainGone(options)],
     plan: Effect.fnUntraced(function*({ account, awakened, earlier, sender, signer }) {
       const { fileUrl, fromBlock = BigInt(0), orders, reset = true } = options
       const context = yield* nftContext(awakened, options.listing.nft, { operation, account })
@@ -169,7 +211,8 @@ export const buy = <E>(
         walletAddress(context, { nft }),
         findAgents(context)
       ], { concurrency: "unbounded" })
-      const [file, closing] = yield* Effect.all([
+      const [{ proof, setup }, file, closing] = yield* Effect.all([
+        proveContent(context, wallet, options.expect),
         replaceFile(context, agents[0]?.agentId, fileUrl),
         reset ? closeAllowances(context, wallet, fromBlock) : Effect.succeed({ calls: [], warnings: [] })
       ], { concurrency: "unbounded" })
@@ -179,30 +222,35 @@ export const buy = <E>(
         // Also of an agent that is paid nowhere now, or at the NFT's own wallet: the seller can change that until the sale.
         ...(reset ? Arr.map(agents, ({ agentId }) => clearPayment(context, agentId)) : []),
         ...file,
-        ...executeCalls(context, { nft }, wallet, closing.calls)
+        ...setup,
+        ...executeCalls(context, { nft }, wallet, [...proof, ...closing.calls])
       ]
+      const purchase = {
+        id: "buy",
+        description: `Buy ${nft.address} #${nft.tokenId} from ${listing.seller}`,
+        calls: [fulfilCall(listing, signature, parties)]
+      }
 
       return makePlan({
         operation,
         chainId: nft.chainId,
         account,
-        steps: [
-          ...(approval.length === 0 ? [] : [{
-            id: "approvePayment",
-            description: `Let Seaport take ${listing.price} units of ${listing.currency}`,
-            calls: approval
-          }]),
-          {
-            id: "buy",
-            description: `Buy ${nft.address} #${nft.tokenId} from ${listing.seller}`,
-            calls: [fulfilCall(listing, signature, parties)]
-          },
-          ...(settings.length === 0 ? [] : [{
-            id: "resetAgent",
-            description: `Remove the seller's settings from ${nft.address} #${nft.tokenId}`,
-            calls: settings
-          }])
-        ],
+        steps: proof.length > 0
+          // The purchase must not land without the proof.
+          ? [{ ...purchase, calls: [...approval, ...purchase.calls, ...settings], atomic: true }]
+          : [
+            ...(approval.length === 0 ? [] : [{
+              id: "approvePayment",
+              description: `Let Seaport take ${listing.price} units of ${listing.currency}`,
+              calls: approval
+            }]),
+            purchase,
+            ...(settings.length === 0 ? [] : [{
+              id: "resetAgent",
+              description: `Remove the seller's settings from ${nft.address} #${nft.tokenId}`,
+              calls: settings
+            }])
+          ],
         requirements: [{ kind: "balance", amount: listing.price, token: listing.currency ?? undefined }],
         warnings: [...fileWarnings(fileUrl ?? ""), ...closing.warnings]
       })

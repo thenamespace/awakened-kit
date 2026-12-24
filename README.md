@@ -2,7 +2,7 @@
 
 TypeScript SDK that turns an NFT you already own into an onchain agent, with a Promise API and an Effect API.
 
-The SDK is in development and not on npm yet.
+The SDK is in beta: `pnpm add @awakened-fun/sdk@beta viem effect`.
 
 ## Packages
 

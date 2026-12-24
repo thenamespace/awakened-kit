@@ -4,7 +4,7 @@ Turn an NFT you already own into an onchain agent. The agent gets an ID (ERC-800
 and a payment address, and it moves with the NFT when the NFT is sold. No new collection is needed.
 
 ```sh
-pnpm add @awakened-fun/sdk viem effect
+pnpm add @awakened-fun/sdk@beta viem effect
 ```
 
 ```ts

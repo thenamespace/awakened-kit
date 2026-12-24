@@ -114,18 +114,28 @@ Maintainers release from `main` by dispatching the `Release` workflow:
 The workflow defaults to a dry run, which versions and verifies inside the runner and publishes
 nothing.
 
+### Betas
+
+While `.changeset/pre.json` is there, the same steps release `0.1.0-beta.0`, `beta.1` and so on, under npm's `beta` tag. For the
+final version, run `pnpm changeset pre exit`, take `@beta` out of the install commands (`git grep "sdk@beta"`), commit both and
+release again.
+
 ### First release of a package
 
-npm trusted publishing (OIDC, no npm token) can only be configured for a package that exists:
+The repository has to be public: npm makes no provenance for a private one. npm trusted publishing (OIDC, no npm token) can only
+be configured for a package that exists:
 
-1. Publish a placeholder once, by hand, under a separate tag so `latest` stays free:
+1. Publish a placeholder once, by hand, under a separate tag:
    `npm publish --access public --tag bootstrap` from a folder containing only a `package.json`
    with the package's `name`, `"version": "0.0.0"`, `license` and `repository`.
 2. In the repository settings, make the environment `npm` (Environments): allow only the branch `main` to deploy, and
    require a reviewer. It is what keeps another branch from publishing.
-3. On npmjs.com, add a trusted publisher to the package: GitHub Actions, this repository, workflow
-   `release.yml`, environment `npm`. Allow `npm publish`; leave `npm dist-tag` unchecked.
-4. In the repository settings, allow GitHub Actions to create pull requests (Actions → General).
+3. In the repository settings, allow GitHub Actions to create pull requests (Actions → General).
+4. On npmjs.com, add a trusted publisher to the package: GitHub Actions, this repository, workflow
+   `release.yml`, environment `npm`. Allow `npm publish`; leave `npm dist-tag` unchecked. It expires when nothing is
+   published within 2 days, so do this last.
+5. After the release, run `npm dist-tag ls <package>`. When `latest` is the placeholder, move it:
+   `npm dist-tag add <package>@<version> latest`.
 
 ## License
 

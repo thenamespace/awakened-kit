@@ -32,7 +32,7 @@ ERC-8004, ERC-8217 or this SDK can be wrong.
 Install the SDK with its peer dependencies. Node.js 22.19 or later:
 
 ```sh
-pnpm add @awakened-fun/sdk viem effect
+pnpm add @awakened-fun/sdk@beta viem effect
 ```
 
 Every call takes a client. It knows the agent contracts on Ethereum, Base, Robinhood Chain and the testnet Sepolia. For

@@ -1,7 +1,7 @@
 import * as Effect from "effect/Effect"
 import { type Address, type Hex, isAddressEqual, isHash, parseEventLogs } from "viem"
 import { type BundlerClient, getUserOperationReceipt, sendUserOperation } from "viem/account-abstraction"
-import { getTransactionReceipt } from "viem/actions"
+import { getContractEvents, getTransactionReceipt } from "viem/actions"
 
 import type * as Awakened from "../../Awakened.ts"
 import type * as AwakenedError from "../../AwakenedError.ts"
@@ -16,9 +16,11 @@ import { entryPointAbi } from "../abis.ts"
 import { findCause, isNamed } from "../errors/foreign.ts"
 import { fromRead, type ReadError } from "../errors/fromViem.ts"
 import { type NftContext, nftContext } from "../nft/reader.ts"
-import { make as makeRoute } from "../write/route.ts"
+import { latestBlock } from "../rpc/block.ts"
+import { make as makeRoute, type Status } from "../write/route.ts"
 import { walletAddress } from "./address.ts"
-import { draftOf, forBundler, forRelay, signed } from "./userOperation.ts"
+import { createCall } from "./create.ts"
+import { draftOf, forBundler, forRelay, operationHash, signed } from "./userOperation.ts"
 import { throughWallet } from "./via.ts"
 
 const id = "NftWallet.sponsoredVia"
@@ -33,18 +35,23 @@ const requireEntryPoint = ({ contracts: { entryPoint }, reader }: NftContext) =>
     )
     : Effect.succeed(entryPoint)
 
-// The one execution `prepare` made of the step. The call before it creates the wallet, which the operation does by itself.
+// The one execution `prepare` made of the step. The call before it can only be the one that creates the wallet, which the
+// operation does by itself: any other would be left out without a word.
 const executionIn = (
   step: Plan.Step,
   wallet: Address,
+  create: Plan.Call,
   context: AwakenedError.Context
 ): Effect.Effect<Plan.Call, PlanError.PlanError> => {
   const call = step.calls.at(-1)
+  const isPrepared = call !== undefined && isAddressEqual(call.to, wallet) && call.value === BigInt(0)
+    && step.calls.slice(0, -1).every(({ data, to }) => isAddressEqual(to, create.to) && data === create.data)
 
-  return call !== undefined && isAddressEqual(call.to, wallet) ? Effect.succeed(call) : Effect.fail(
+  return isPrepared ? Effect.succeed(call) : Effect.fail(
     new PlanError.PlanError({
       reason: new PlanError.PlanInvalid({
-        detail: `the step "${step.id}" is not from the NFT's wallet: prepare the write with the same \`via\``
+        detail:
+          `the step "${step.id}" is not one execution of the NFT's wallet: prepare the write with the same \`via\``
       }),
       ...context,
       step: step.id
@@ -98,51 +105,88 @@ const receiptOf = <A>(
     catch: (cause) => fromRead(cause, context)
   })
 
-const bundledStatus = Effect.fnUntraced(function*(
-  bundler: BundlerClient,
-  hash: Hex,
-  context: AwakenedError.Context
-): Effect.fn.Return<Write.Write.Via.Status, ReadError> {
-  const found = yield* receiptOf(
-    () => getUserOperationReceipt(bundler, { hash }),
-    "UserOperationReceiptNotFoundError",
-    context
-  )
-  if (found === undefined) return { status: "pending" }
-  const hashes = [found.receipt.transactionHash]
+// What a step is followed by. The operation's hash is known before anybody gets the operation, and a server's transaction
+// only once it answers: without it, the EntryPoint's logs from `fromBlock` on tell.
+const Reference = {
+  make: (operation: Hex, fromBlock: bigint, transaction?: Hex): string =>
+    [operation, fromBlock, ...(transaction === undefined ? [] : [transaction])].join(":"),
+  parse: (text: string) => {
+    const [operation, fromBlock, transaction] = text.split(":")
 
-  return found.success
-    ? { status: "success", hashes }
-    : { status: "failed", reason: found.reason ?? "the operation reverted", hashes }
-})
+    return {
+      operation: operation as Hex,
+      fromBlock: fromBlock === undefined ? undefined : BigInt(fromBlock),
+      transaction: transaction as Hex | undefined
+    }
+  }
+}
 
-// The transaction succeeds even when the operation in it reverted: only the EntryPoint's event says so.
-const relayedStatus = Effect.fnUntraced(function*(
+interface Sent {
+  readonly operation: Hex
+  readonly entryPoint: Address
+  readonly wallet: Address
+}
+
+// A transaction says that the operation ran only through the EntryPoint's event: it succeeds when the operation in it
+// reverts, and whoever sent it can name any other transaction.
+const outcomeIn = Effect.fnUntraced(function*(
   client: Awakened.ViemClient,
   hash: Hex,
-  wallet: Address,
+  { entryPoint, operation, wallet }: Sent,
   context: AwakenedError.Context
-): Effect.fn.Return<Write.Write.Via.Status, ReadError> {
+): Effect.fn.Return<Status, ReadError> {
   const receipt = yield* receiptOf(
     () => getTransactionReceipt(client, { hash }),
     "TransactionReceiptNotFoundError",
     context
   )
-  if (receipt === undefined) return { status: "pending" }
+  if (receipt === undefined) return { status: "pending", isMissing: true }
   if (receipt.status === "reverted") {
-    return { status: "failed", reason: "the relayed transaction reverted", hashes: [hash] }
+    return { status: "failed", reason: "the transaction reverted", hashes: [hash] }
   }
   const [event] = parseEventLogs({
     abi: entryPointAbi,
     eventName: "UserOperationEvent",
-    args: { sender: wallet },
-    logs: receipt.logs
+    args: { userOpHash: operation, sender: wallet },
+    logs: receipt.logs.filter(({ address }) => isAddressEqual(address, entryPoint))
   })
-  if (event === undefined) return { status: "failed", reason: "the relayed transaction does not have the operation" }
+  if (event === undefined) return { status: "failed", reason: "the transaction does not have the operation" }
 
   return event.args.success
     ? { status: "success", hashes: [hash] }
     : { status: "failed", reason: "the operation reverted", hashes: [hash] }
+})
+
+// The transaction of an operation, from whoever knows it.
+const transactionOf = Effect.fnUntraced(function*(
+  bundler: BundlerClient | undefined,
+  client: Awakened.ViemClient,
+  { entryPoint, operation, wallet }: Sent,
+  fromBlock: bigint | undefined,
+  context: AwakenedError.Context
+): Effect.fn.Return<Hex | undefined, ReadError> {
+  if (bundler !== undefined) {
+    const found = yield* receiptOf(
+      () => getUserOperationReceipt(bundler, { hash: operation }),
+      "UserOperationReceiptNotFoundError",
+      context
+    )
+
+    return found?.receipt.transactionHash
+  }
+  const logs = yield* Effect.tryPromise({
+    try: () =>
+      getContractEvents(client, {
+        address: entryPoint,
+        abi: entryPointAbi,
+        eventName: "UserOperationEvent",
+        args: { userOpHash: operation, sender: wallet },
+        ...(fromBlock === undefined ? {} : { fromBlock })
+      }),
+    catch: (cause) => fromRead(cause, { ...context, functionName: "eth_getLogs" })
+  })
+
+  return logs[0]?.transactionHash
 })
 
 /** @internal */
@@ -155,39 +199,54 @@ export const sponsoredVia = (
     ...throughWallet(id, options),
     // A bundler can drop an operation without a word.
     timeout: 120_000,
-    send: Effect.fnUntraced(function*(step, { chainId, publicClient }, awakened: Awakened.Awakened, signer) {
+    send: Effect.fnUntraced(function*(step, { chainId, publicClient }, awakened: Awakened.Awakened, signer, refer) {
       const context = yield* nftContext(awakened, options.nft, { operation: id, account: signer.address })
       const entryPoint = yield* requireEntryPoint(context)
       const sender = walletAddress(context, options)
       const where = { ...context.reader.context, chainId, step: step.id }
-      const { data } = yield* executionIn(step, sender, where)
+      const { data } = yield* executionIn(step, sender, createCall(context, options), where)
       const draft = yield* draftOf(context, options, { callData: data, entryPoint, sender })
       if (relay !== undefined) {
-        const operation = yield* forRelay(context, signer.address, step.calls, draft)
+        const unsigned = yield* forRelay(context, signer.address, step.calls, draft)
+        const operation = yield* signed(context, signer, entryPoint, unsigned)
+        const hash = operationHash(chainId, entryPoint, operation)
+        const fromBlock = yield* latestBlock(context.reader)
+        // The server may send it and lose its answer.
+        yield* refer(Reference.make(hash, fromBlock))
 
-        return yield* relayed(relay, yield* signed(context, signer, entryPoint, operation), where)
+        return Reference.make(hash, fromBlock, yield* relayed(relay, operation, where))
       }
 
       const client = bundlerFor(bundler, publicClient)
       const catchRefusal = (cause: unknown) => fromBundler(cause, where)
-      const operation = yield* Effect.tryPromise({
-        try: () => forBundler(client, entryPoint, draft),
+      const unsigned = yield* Effect.tryPromise({
+        try: () => forBundler(client, entryPoint, draft, options.maxGasCost),
         catch: catchRefusal
       })
-      const ready = yield* signed(context, signer, entryPoint, operation)
+      const operation = yield* signed(context, signer, entryPoint, unsigned)
+      const hash = operationHash(chainId, entryPoint, operation)
+      yield* refer(hash)
+      yield* Effect.tryPromise({
+        try: () => sendUserOperation(client, { ...operation, entryPointAddress: entryPoint }),
+        catch: catchRefusal
+      }).pipe(Effect.tapError((error) => error._tag === "NftWalletError" ? refer(undefined) : Effect.void))
 
-      return yield* Effect.tryPromise({
-        try: () => sendUserOperation(client, { ...ready, entryPointAddress: entryPoint }),
-        catch: catchRefusal
-      })
+      return hash
     }),
     status: Effect.fnUntraced(function*(reference, { publicClient }, awakened: Awakened.Awakened) {
       const context = yield* nftContext(awakened, options.nft, { operation: id })
       const where = context.reader.context
-      const hash = reference as Hex
-      if (relay === undefined) return yield* bundledStatus(bundler, hash, where)
+      const { fromBlock, operation, transaction } = Reference.parse(reference)
+      const sent = {
+        operation,
+        entryPoint: yield* requireEntryPoint(context),
+        wallet: walletAddress(context, options)
+      }
+      const hash = transaction ?? (yield* transactionOf(bundler, publicClient, sent, fromBlock, where))
 
-      return yield* relayedStatus(publicClient, hash, walletAddress(context, options), where)
+      return hash === undefined
+        ? { status: "pending", isMissing: true }
+        : yield* outcomeIn(publicClient, hash, sent, where)
     })
   })
 }

@@ -3,8 +3,8 @@ import { Identity, NftWallet, Write } from "@awakened-fun/sdk/effect"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"
-import { createTestClient, createWalletClient, custom, type Hex, http, zeroHash } from "viem"
-import { createBundlerClient, entryPoint06Abi } from "viem/account-abstraction"
+import { createTestClient, createWalletClient, custom, type Hex, http, toHex, zeroHash } from "viem"
+import { type BundlerClient, createBundlerClient, entryPoint06Abi } from "viem/account-abstraction"
 
 import { moreTokenIds, newestAgentId, nft as ape } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
@@ -202,6 +202,95 @@ DevnetTest.layer(Local, { isolate: true })("NftWallet.sponsoredVia", (it) => {
 
       assert.strictEqual(failure, "PLAN_INVALID")
       assert.strictEqual(yield* allowance(address), 5n)
+    }))
+
+  it.effect("refuses to pay gas the holder did not agree to, and a sponsor that does not pay", () =>
+    Effect.gen(function*() {
+      const { address, approve, ethereum, layer, wallet } = yield* withPoorHolder
+      yield* ethereum.setBalance({ address, value: 10n ** 18n })
+      const { aa, chain } = ethereum
+      // A bundler that asks for all of the wallet's ETH.
+      const greedy = custom({
+        request: async (request) => {
+          const answer = await aa.bundler.transport({ chain }).request(request) as object
+
+          return request.method === "eth_estimateUserOperationGas"
+            ? { ...answer, preVerificationGas: toHex(10n ** 18n / BigInt(request.params[0].maxFeePerGas)) }
+            : answer
+        }
+      })
+      const nothing = { getPaymasterStubData: async () => ({}), getPaymasterData: async () => ({}) } as never
+      const failure = (bundler: BundlerClient, maxGasCost?: bigint) =>
+        code(Write.send(approve(5n), { via: NftWallet.sponsoredVia({ nft, bundler, maxGasCost }) }))
+
+      const codes = yield* Effect.all([
+        failure(createBundlerClient({ transport: greedy })),
+        failure(createBundlerClient({ transport: aa.bundler.transport }), 1n),
+        failure(createBundlerClient({ transport: aa.bundler.transport, paymaster: nothing }))
+      ]).pipe(Effect.provide(layer))
+      const signatures = wallet.requests.filter((method) => method === "personal_sign")
+      yield* Write.send(approve(5n), {
+        via: NftWallet.sponsoredVia({ nft, bundler: createBundlerClient({ transport: aa.bundler.transport }) })
+      }).pipe(Effect.provide(layer))
+
+      assert.deepStrictEqual(codes, ["BUNDLER_REFUSED", "BUNDLER_REFUSED", "BUNDLER_REFUSED"])
+      assert.deepStrictEqual(signatures, [])
+    }))
+
+  it.effect("believes the chain and not the server about its operation, and leaves no call of a step out", () =>
+    Effect.gen(function*() {
+      const { address, allowance, approve, ethereum, layer } = yield* withPoorHolder
+      const send = serverOf(ethereum)
+      const via = NftWallet.sponsoredVia({ nft, relay: send })
+
+      const codes = yield* Effect.gen(function*() {
+        const { hash } = yield* Write.send(approve(5n), { via })
+        const old = NftWallet.sponsoredVia({ nft, relay: () => Promise.resolve(hash) })
+        const plan = yield* Write.prepare(approve(6n), { via })
+        const [step] = plan.steps
+        const calls = [...step!.calls, ...step!.calls]
+
+        return [
+          yield* code(Write.send(approve(6n), { via: old })),
+          yield* code(Write.send({ ...plan, calls, steps: [{ ...step!, calls }] }, { via }))
+        ]
+      }).pipe(Effect.provide(layer))
+
+      assert.deepStrictEqual(codes, ["ROUTE_FAILED", "PLAN_INVALID"])
+      assert.strictEqual(yield* allowance(address), 5n)
+    }))
+
+  it.effect("finds an operation whose server lost its answer, and resends one nobody has only when told to", () =>
+    Effect.gen(function*() {
+      const { address, ethereum, layer } = yield* withPoorHolder
+      yield* ethereum.setBalance({ address, value: 100n })
+      const send = serverOf(ethereum)
+      const sentThenLost = NftWallet.sponsoredVia({
+        nft,
+        relay: async (operation) => {
+          await send(operation)
+          throw new Error("fetch failed")
+        }
+      })
+      const neverSent = NftWallet.sponsoredVia({ nft, relay: () => Promise.reject(new Error("fetch failed")) })
+      const via = NftWallet.sponsoredVia({ nft, relay: send })
+      const pay = Write.fromCalls({ calls: [{ to: spender, data: "0x", value: 5n }] })
+      const paid = ethereum.use((client) => client.getBalance({ address: spender }))
+
+      const { balances, waited } = yield* Effect.gen(function*() {
+        const lost = yield* Effect.flip(Write.send(pay, { via: sentThenLost }))
+        yield* Write.resume({ id: lost.planId ?? "" }, { via })
+        const once = yield* paid
+        const unsent = yield* Effect.flip(Write.send(pay, { via: neverSent }))
+        const waited = yield* code(Write.resume({ id: unsent.planId ?? "" }, { via, timeout: 200 }))
+        const stillOnce = yield* paid
+        yield* Write.resume({ id: unsent.planId ?? "" }, { via, ifMissing: "resend" })
+
+        return { waited, balances: [once, stillOnce, yield* paid] }
+      }).pipe(Effect.provide(layer))
+
+      assert.strictEqual(waited, "RECEIPT_TIMEOUT")
+      assert.deepStrictEqual(balances, [5n, 5n, 10n])
     }))
 
   it.effect("asks for no signature when the wallet is locked", () =>

@@ -1,5 +1,5 @@
 import * as Effect from "effect/Effect"
-import { type Address, concatHex, hashMessage, type Hex } from "viem"
+import { type Address, concatHex, formatEther, hashMessage, type Hex } from "viem"
 import {
   type BundlerClient,
   getUserOperationHash,
@@ -62,13 +62,21 @@ export const draftOf = Effect.fnUntraced(function*(
   return { sender, nonce, callData, initCode: isCreated ? "0x" : concatHex([to, data]) }
 })
 
+// 0.02 ETH: more than an operation costs, even while Ethereum is busy.
+const defaultMaxGasCost = BigInt(20_000_000_000_000_000)
+
 /**
  * The draft with the fees, gas and paymaster that `bundler` asks for, unsigned. It rejects with what the bundler or its
- * paymaster says.
+ * paymaster says, and when the NFT's wallet would pay more than `maxGasCost`: the holder signs a hash, and cannot see it.
  *
  * @internal
  */
-export const forBundler = async (bundler: BundlerClient, entryPoint: Address, draft: Draft): Promise<Operation> => {
+export const forBundler = async (
+  bundler: BundlerClient,
+  entryPoint: Address,
+  draft: Draft,
+  maxGasCost: bigint = defaultMaxGasCost
+): Promise<Operation> => {
   // viem asks the account for what an operation lacks, and the draft has all of that.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- see above
   const account = {
@@ -90,6 +98,13 @@ export const forBundler = async (bundler: BundlerClient, entryPoint: Address, dr
     preVerificationGas,
     verificationGasLimit
   } = prepared
+  if ((paymasterAndData ?? "0x") === "0x") {
+    if (bundler.paymaster !== undefined) throw new Error("the paymaster answered without paying")
+    const cost = (callGasLimit + verificationGasLimit + preVerificationGas) * maxFeePerGas
+    if (cost > maxGasCost) {
+      throw new Error(`the NFT's wallet would pay up to ${formatEther(cost)} ETH for gas, more than \`maxGasCost\``)
+    }
+  }
 
   return {
     ...draft,
@@ -139,6 +154,20 @@ export const forRelay = Effect.fnUntraced(function*(
 })
 
 /**
+ * An operation's hash for version 0.6 of the EntryPoint: what the holder signs, and what its logs call the operation. The
+ * signature is no part of it.
+ *
+ * @internal
+ */
+export const operationHash = (chainId: number, entryPoint: Address, operation: Operation): Hex =>
+  getUserOperationHash({
+    chainId,
+    entryPointAddress: entryPoint,
+    entryPointVersion: version,
+    userOperation: operation
+  })
+
+/**
  * The operation with the holder's signature, a message (`personal_sign`) over its ERC-4337 hash.
  *
  * @internal
@@ -149,12 +178,7 @@ export const signed = Effect.fnUntraced(function*(
   entryPoint: Address,
   operation: Operation
 ): Effect.fn.Return<Operation, CallError> {
-  const raw = getUserOperationHash({
-    chainId: nft.chainId,
-    entryPointAddress: entryPoint,
-    entryPointVersion: version,
-    userOperation: operation
-  })
+  const raw = operationHash(nft.chainId, entryPoint, operation)
   const signature = yield* Effect.tryPromise({
     try: () => signMessage(wallet, { account, message: { raw } }),
     catch: (cause) => fromViem(cause, { ...reader.context, account: address, functionName: "personal_sign" })

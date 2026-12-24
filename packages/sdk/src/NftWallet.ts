@@ -335,7 +335,8 @@ export declare namespace send {
  * **Gotchas**
  *
  * An address says whose wallet it is only once the wallet exists. A transfer into the wallet of an NFT that the moved NFT
- * holds itself is not recognised before that wallet is created.
+ * holds itself is not recognised before that wallet is created, and neither is one into the NFT's own wallet with another
+ * `salt` or `implementation`.
  *
  * **Example** (Sending money, and calling a contract)
  *
@@ -541,12 +542,20 @@ export declare namespace sponsoredVia {
       | {
         /** viem's `createBundlerClient`, with the `paymaster` that pays. Without one, the NFT's wallet pays. */
         readonly bundler: BundlerClient
+        /**
+         * The most the NFT's wallet may pay for gas when no paymaster does, in wei. The bundler says what gas costs, and the
+         * holder cannot see it.
+         *
+         * @default 20_000_000_000_000_000n (0.02 ETH)
+         */
+        readonly maxGasCost?: bigint | undefined
         readonly relay?: undefined
       }
       | {
         /** Sends the operation in a transaction that somebody else pays, and returns its hash. */
         readonly relay: (operation: Operation) => Promise<Hex>
         readonly bundler?: undefined
+        readonly maxGasCost?: undefined
       }
     )
 
@@ -576,8 +585,10 @@ export declare namespace sponsoredVia {
  * - The rules are those of `NftWallet.via`, and they are checked before the holder signs.
  * - `relay` gets the signed operation with its fees at 0. Send it to `handleOps`, from any account. A rejection becomes
  *   `PlanError` (`RouteFailed`), with yours as its cause.
- * - It fails with `NftWalletError` (`BundlerRefused`) when the bundler or its paymaster says no, and with `ChainError`
- *   (`ReceiptTimeout`) when the operation has not landed after two minutes, or `timeout`. `Write.resume` waits again.
+ * - It fails with `NftWalletError` (`BundlerRefused`) when the bundler or its paymaster says no, or when the wallet would
+ *   pay more than `maxGasCost`, and with `ChainError` (`ReceiptTimeout`) when the operation has not landed after two minutes,
+ *   or `timeout`. `Write.resume` waits again, also when your server sent the operation and its answer got lost.
+ * - The chain says whether the operation ran. The bundler and your server are not trusted with that.
  *
  * **Gotchas**
  *

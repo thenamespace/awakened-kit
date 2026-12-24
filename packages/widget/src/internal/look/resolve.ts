@@ -1,0 +1,129 @@
+import type * as Appearance from "../../Appearance.ts"
+import type * as Colors from "../../Colors.ts"
+import type * as Light from "../../Light.ts"
+import type * as Material from "../../Material.ts"
+import type * as Pattern from "../../Pattern.ts"
+import { presets } from "../../Preset.ts"
+import type * as Sound from "../../Sound.ts"
+import { english, type Words } from "../../Words.ts"
+import { clamp } from "./colour.ts"
+
+type Full<A> = { readonly [Key in keyof A]-?: Exclude<A[Key], undefined> }
+
+/** An appearance with every choice made. @internal */
+export interface Resolved {
+  readonly colors: Colors.Colors
+  readonly patterns: ReadonlyArray<Pattern.Pattern>
+  readonly material: Full<Material.Material>
+  readonly print: Omit<Full<Appearance.Print>, "strip"> & { readonly strip: Full<Appearance.Strip> }
+  readonly eyes: Full<Appearance.Eyes>
+  readonly card: Full<Appearance.Card>
+  readonly light: Full<Light.Light>
+  readonly button: Full<Appearance.Button>
+  readonly page: Full<Appearance.Page>
+  readonly sound: Full<Sound.Sound>
+  readonly words: Words
+}
+
+const defaults: Omit<Resolved, "colors" | "words"> = {
+  patterns: [{ type: "rays" }],
+  material: { type: "foil", shine: null, wrinkles: 1, emboss: 0, on: "all", shineMap: null, embossMap: null },
+  print: {
+    brand: "awakened",
+    logo: null,
+    title: "{nft}",
+    subtitle: "{collection}",
+    edition: null,
+    align: "left",
+    font: null,
+    weight: 700,
+    letters: "none",
+    label: "none",
+    barcode: false,
+    stickers: [],
+    strip: { text: "Pull to open", color: null, ink: null },
+    edge: "zigzag",
+    wrap: null
+  },
+  eyes: { style: "visor", band: "#0d0d0f", eye: "#ffffff", size: 1, image: null, awakeImage: null },
+  card: {
+    layout: "plate",
+    holo: "rainbow",
+    holoStrength: 1,
+    corners: 0.4,
+    border: null,
+    paper: null,
+    ink: null,
+    pattern: true,
+    back: null,
+    isLifted: true,
+    facts: ["name", "agent", "wallet", "nft"]
+  },
+  light: {
+    field: "rays",
+    screen: "dots",
+    strength: 1,
+    colors: null,
+    particles: "foil",
+    particleImage: null,
+    amount: 1,
+    speed: 1
+  },
+  button: { style: "bar", position: "bottom", theme: "dark" },
+  page: { dim: 0.8, color: "#050507", image: null, blur: 0, font: null },
+  sound: { isOn: true, volume: 1, voice: "token", cues: {} }
+}
+
+/** What is set in `over` on top of `under`. An `undefined` counts as not set. */
+const merge = <A extends object>(under: A, ...over: ReadonlyArray<object | undefined>): A => {
+  const isSet = ([, value]: readonly [string, unknown]) => value !== undefined
+
+  return Object.assign({}, under, ...over.map((part) => Object.fromEntries(Object.entries(part ?? {}).filter(isSet))))
+}
+
+const materialOf = (material: Appearance.Appearance["material"]) =>
+  typeof material === "string" ? { type: material } : material
+
+const isLayers = (
+  pattern: Pattern.Pattern | ReadonlyArray<Pattern.Pattern>
+): pattern is ReadonlyArray<Pattern.Pattern> => Array.isArray(pattern)
+
+/**
+ * Fills in an appearance from its preset and the default look. A site's own choices win.
+ *
+ * @internal
+ */
+export const resolve = (appearance: Appearance.Appearance): Resolved => {
+  const preset: Appearance.Appearance = presets[appearance.preset ?? "classic"] ?? presets.classic
+  const pattern = appearance.pattern === undefined ? preset.pattern : appearance.pattern
+  const print = merge(defaults.print, preset.print, appearance.print)
+  // A site's own foil is one decision: the preset's text and accent colours were chosen for another one.
+  const under = appearance.colors?.foil ? { mood: preset.colors?.mood } : preset.colors
+  const light = merge(defaults.light, preset.light, appearance.light)
+  const ownsMaterial = materialOf(appearance.material)
+
+  return {
+    colors: merge<Colors.Colors>({}, under, appearance.colors),
+    patterns: pattern === undefined
+      ? defaults.patterns
+      : pattern === null
+      ? []
+      : isLayers(pattern)
+      ? pattern
+      : [pattern],
+    material: merge(
+      defaults.material,
+      // The settings of the preset's material belong to that material.
+      ownsMaterial?.type === undefined ? materialOf(preset.material) : undefined,
+      ownsMaterial
+    ),
+    print: { ...print, strip: merge(defaults.print.strip, preset.print?.strip, appearance.print?.strip) },
+    eyes: merge(defaults.eyes, preset.eyes, appearance.eyes),
+    card: merge(defaults.card, preset.card, appearance.card),
+    light: { ...light, speed: clamp(light.speed, 0.25, 4) },
+    button: merge(defaults.button, preset.button, appearance.button),
+    page: merge(defaults.page, preset.page, appearance.page),
+    sound: merge(defaults.sound, preset.sound, appearance.sound),
+    words: merge(english, preset.words, appearance.words)
+  }
+}

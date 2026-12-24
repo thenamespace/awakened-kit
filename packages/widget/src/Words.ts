@@ -1,0 +1,99 @@
+/**
+ * Every text of the widget, for another tone or another language.
+ *
+ * **Details**
+ *
+ * `{nft}` is the NFT's name, `{collection}` its collection and `{name}` the name it is given.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+
+/**
+ * The English texts.
+ *
+ * **Example** (Changing some of them)
+ *
+ * ```ts import.meta.vitest
+ * import { Words } from "@awakened-fun/widget"
+ *
+ * const german = { ...Words.english, awaken: "Aufwecken", done: "Fertig" }
+ *
+ * german.close // => "Close"
+ * ```
+ *
+ * @stability unstable
+ * @category constants
+ * @since 0.1.0
+ */
+export const english = {
+  // The button
+  open: "Wake up your NFT",
+  openNft: "Wake up",
+  openUnnamed: "Give it a name",
+  // Connecting
+  connectTitle: "Which of yours is asleep?",
+  connectText: "Connect your wallet to see the NFTs you can wake.",
+  connect: "Connect wallet",
+  connecting: "Connecting…",
+  connectFailed: "Your wallet didn't connect. Try again.",
+  // Choosing
+  chooseTitle: "Who wakes up?",
+  search: "Search your NFTs",
+  noMatch: "Nothing here is called that.",
+  loading: "Looking for your NFTs",
+  noneTitle: "Nothing to wake here",
+  noneText: "This wallet holds none of the NFTs this site can wake.",
+  switchWallet: "Use another wallet",
+  awakeMark: "Awake",
+  back: "Choose another",
+  // The pack
+  sealedTitle: "Pull the tab to open",
+  sealedText: "{nft} is asleep inside.",
+  asleepTitle: "{nft} is asleep",
+  awaken: "Awaken",
+  confirm: "Confirm in your wallet",
+  cancel: "Cancel",
+  cancelled: "Wallet closed, nothing spent",
+  failed: "That didn't work. Try again.",
+  // What it says
+  hello: "Hi.",
+  ask: "What's my name?",
+  again: "Hi again.",
+  thanks: "{name}. I like it.",
+  // The name
+  namePlaceholder: "Name me",
+  nameHint: "Write it on the card.",
+  nameLabel: "Name",
+  nameIt: "Name it {name}",
+  nameTaken: "{name} is taken. Try another.",
+  // The end
+  done: "Done",
+  another: "Wake another",
+  copy: "Copy the address of {name}",
+  copied: "Copied",
+  // Small controls
+  close: "Close",
+  soundOn: "Turn sound on",
+  soundOff: "Turn sound off",
+  tear: "Tear open {nft}",
+  turnOver: "Turn the card over",
+  waking: "Waking up.",
+  noGraphicsTitle: "This browser can't draw the pack",
+  noGraphicsText: "Turn on hardware acceleration, or try another browser.",
+  // The back of the card
+  factName: "Name",
+  factAgent: "Agent",
+  factWallet: "Wallet",
+  factNft: "Was",
+  factNone: "None yet"
+}
+
+/**
+ * The texts a site can change.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type Words = Readonly<typeof english>

@@ -8,6 +8,47 @@ It is a custom element built with [Lit](https://lit.dev), so it works on any sit
 styles live in a shadow root, so the site's CSS and the widget's never touch. The pack is drawn with
 [three.js](https://threejs.org), and the chain calls go through [`@awakened-fun/sdk`](../sdk/README.md).
 
+## Put it on a page
+
+```ts
+import { AwakenButton } from "@awakened-fun/widget"
+
+AwakenButton.define()
+
+const button = document.createElement("awakened-button") as AwakenButton.AwakenButton
+button.account = account // null when nobody is connected
+button.nfts = nfts // undefined while they load
+button.appearance = { preset: "holo" }
+button.actions = {
+  connect: () => openYourWalletDialog(),
+  awaken: async (nft) => ({ agentId: "22791", wallet: "0x…" }),
+  name: async (nft, name) => "named"
+}
+document.body.append(button)
+```
+
+The widget shows every step, and your `actions` do the work. They do not call the SDK yet: that is the next part. Set `nft`
+instead of `nfts` on the page of one NFT, and `display="inline"` to have it in the page without a button.
+
+## How it looks
+
+`appearance` starts from one of 16 presets and lets you change every part. What you set wins over the preset.
+
+```ts
+button.appearance = {
+  preset: "classic",
+  colors: { mood: "vivid" }, // found in the NFT's picture
+  pattern: [{ type: "waves", vary: 1 }, { type: "stars", colors: "accents" }], // or a picture, or your own drawing
+  material: { type: "chrome", emboss: 0.6 },
+  print: { logo: "/logo.svg", title: "{nft}" },
+  card: { layout: "full", holo: "cosmos" },
+  light: { field: "aurora", particles: "petals" }
+}
+```
+
+A function gives each NFT a look of its own: `appearance = (nft) => ({ … })`. The [playground](../../apps/demo/README.md) has
+every setting, and gives you the code for what you made.
+
 ## Where the NFTs come from
 
 A visitor picks one of the NFTs they own. A source finds them, and the site says which ones to show:

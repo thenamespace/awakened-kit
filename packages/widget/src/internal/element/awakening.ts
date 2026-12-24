@@ -1,0 +1,541 @@
+/** The steps, from the wallet to the name. It holds what is going on and runs the stage, and the element draws the rest from it. */
+import type { Actions } from "../../Actions.ts"
+import type { OwnedNft } from "../../OwnedNft.ts"
+import { Player } from "../audio/player.ts"
+import { speak, voiceOf } from "../audio/speech.ts"
+import { idOf, type Look, titleOf, voiceSeedOf } from "../look/look.ts"
+import type { Resolved } from "../look/resolve.ts"
+import type { Face } from "../print/card.ts"
+import type { Act, Places } from "../stage/layout.ts"
+import { placesIn } from "../stage/layout.ts"
+import type { Spot, Stage } from "../stage/stage.ts"
+import { wait } from "../stage/timeline.ts"
+import { beats } from "../stage/wakeScore.ts"
+import { labelOf, shorten } from "./label.ts"
+import type { Looks } from "./looks.ts"
+
+/** @internal */
+export type Step = "connect" | "choose" | Act
+
+/** What the site gave the element. @internal */
+export interface Site {
+  readonly nft: OwnedNft | null
+  readonly nfts: ReadonlyArray<OwnedNft> | undefined
+  /** `null` when nobody is connected, and `undefined` when the site does not say. */
+  readonly account: string | null | undefined
+  readonly actions: Actions
+  readonly parent: string
+}
+
+/** What the element does for the steps. @internal */
+export interface Host {
+  readonly site: () => Site
+  readonly looks: () => Looks
+  readonly settings: () => Resolved
+  /** The live part of the page, once it is there. */
+  readonly root: () => HTMLElement | null
+  readonly canvas: () => HTMLCanvasElement | null
+  readonly mark: () => HTMLElement | null
+  /** Where the button is, in the root's pixels, so things can come out of it and go back in. */
+  readonly home: () => Spot
+  readonly update: () => Promise<unknown>
+  /** Steps out of the way of the site's own dialog, and comes back. */
+  readonly step: (isAside: boolean) => void
+  readonly tell: (event: "awake" | "named" | "failed" | "step", detail: Record<string, unknown>) => void
+  readonly gone: () => void
+}
+
+/** What a woken NFT has, for as long as the page is open. @internal */
+export interface Woken {
+  readonly name: string
+  readonly agent: string | null
+  readonly wallet: string | null
+}
+
+/** How the last request to the wallet or a server went. @internal */
+export type Request = "idle" | "asking" | "cancelled" | "failed" | "taken"
+
+/** @internal */
+export interface Speech {
+  readonly text: string
+  /** How many of its characters are out. */
+  readonly said: number
+}
+
+const sample: Woken = { name: "", agent: "#22791", wallet: "0x1f0a4c3b2d5e6f708192a3b4c5d6e7f8091a2b3c" }
+
+const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+/** @internal */
+export class Awakening {
+  readonly player: Player
+  step: Step = "connect"
+  nft: OwnedNft | null = null
+  look: Look | null = null
+  stage: Stage | null = null
+  places: Places | null = null
+  isReady = false
+  isTorn = false
+  isLeaving = false
+  isAsking = false
+  /** The browser cannot draw the pack. */
+  isBroken = false
+  request: Request = "idle"
+  speech: Speech | null = null
+  /** The name as typed. */
+  name = ""
+  readonly woken = new Map<string, Woken>()
+  private readonly host: Host
+  private isBusy = false
+  /** What a preview prints on the card. */
+  private sample: Woken | null = null
+  /** Goes up whenever something else goes on the stage, so what was still loading is dropped. */
+  private run = 0
+  private asked = 0
+  private hush: () => void = () => undefined
+  private stopBuild: () => void = () => undefined
+
+  constructor(host: Host) {
+    this.host = host
+    this.player = new Player(host.settings().sound)
+  }
+
+  /** Starts at the first step that this visitor needs. */
+  async begin(from: Spot | null): Promise<void> {
+    this.run += 1
+    this.reset()
+    const { nft, step } = this.first()
+    // The stage tells of its own steps, when it is set.
+    if (nft === null) this.move(step)
+    else this.step = step
+    await this.refresh()
+    if (nft !== null) await this.put(nft, from)
+  }
+
+  /** The site's properties changed while it was open. */
+  async follow(): Promise<void> {
+    if (this.step !== "connect" && this.step !== "choose") return
+    const { nft, step } = this.first()
+    if (this.isBusy || (step === this.step && nft === null)) return
+    this.request = "idle"
+    if (nft === null) this.move(step)
+    else await this.put(nft, null)
+  }
+
+  /** Shows a step at once, for a preview. */
+  async jump(step: Step, name: string, nft: OwnedNft): Promise<void> {
+    this.run += 1
+    this.reset()
+    if (step === "connect" || step === "choose") {
+      this.stage?.pause()
+      this.nft = null
+      this.move(step)
+      return
+    }
+    if (step === "waking" || step === "naming" || step === "awake") this.sample = sample
+    this.name = step === "awake" ? name : ""
+    this.isAsking = step === "naming"
+    this.isTorn = step !== "sealed"
+    const stage = await this.show(nft, step === "waking" ? "asleep" : step)
+    if (step === "waking" && stage !== null) await this.wake(stage)
+  }
+
+  /** Puts the NFT somebody picked on the stage, coming from its place in the list. */
+  async pick(nft: OwnedNft, from: Spot): Promise<void> {
+    if (this.isBusy) return
+    this.player.play("tap")
+    await this.put(nft, from)
+  }
+
+  /** Goes back to the list. */
+  back(): void {
+    if (this.request === "asking") return
+    this.player.play("slide")
+    this.run += 1
+    this.reset()
+    this.stage?.pause()
+    this.nft = null
+    this.move("choose")
+  }
+
+  async connect(): Promise<void> {
+    const { connect } = this.host.site().actions
+    if (this.request === "asking") return
+    this.player.play("tap")
+    if (connect === undefined) return this.fail(new Error("The site gave the widget no `connect` action."))
+    this.request = "asking"
+    const asked = this.asked += 1
+    this.host.step(true)
+    await this.refresh()
+    try {
+      await connect()
+      if (asked !== this.asked) return
+      this.request = "idle"
+      this.host.step(false)
+      await this.refresh()
+      await this.follow()
+    } catch (error) {
+      if (asked !== this.asked) return
+      this.host.step(false)
+      await this.fail(error)
+    }
+  }
+
+  /** Somebody else's wallet, or another one of theirs. */
+  async switchWallet(): Promise<void> {
+    this.move("connect")
+    await this.connect()
+  }
+
+  async open(): Promise<void> {
+    const { player, stage } = this
+    if (stage === null || this.isBusy) return
+    this.isBusy = true
+    this.isTorn = true
+    void this.refresh()
+    const { run } = this
+    await stage.open({
+      snap: () => void player.play("rip"),
+      slide: () => {
+        player.play("drop")
+        player.play("slide")
+      },
+      land: () => {
+        player.play("land")
+        this.move("asleep")
+      }
+    })
+    if (run === this.run) this.isBusy = false
+  }
+
+  /** Tears it for somebody who taps or presses a key. */
+  async openByTap(): Promise<void> {
+    const { player, stage } = this
+    if (stage === null || this.isBusy) return
+    player.play("grab")
+    stage.holdTear()
+    for (let i = 1; i <= 26; i++) {
+      stage.tear((i / 26) ** 1.4, 0.75)
+      player.tear(0.5 + i / 40)
+      await wait(0.016)
+    }
+    await this.open()
+  }
+
+  async awaken(): Promise<void> {
+    const { nft, stage } = this
+    const { awaken } = this.host.site().actions
+    if (stage === null || nft === null || this.isBusy) return
+    if (awaken === undefined) return this.fail(new Error("The site gave the widget no `awaken` action."))
+    this.isBusy = true
+    this.request = "asking"
+    const asked = this.asked += 1
+    stage.stir()
+    void this.refresh()
+    const answer = await awaken(nft).then((value) => ({ value }), (error: unknown) => ({ error }))
+    if (asked !== this.asked) return
+    this.isBusy = false
+    if ("error" in answer) return this.fail(answer.error)
+    if (answer.value === "cancelled") return this.cancelled()
+    const { agentId = null, wallet = null } = answer.value
+    this.woken.set(idOf(nft), { name: "", agent: agentId === null ? null : `#${agentId}`, wallet })
+    this.request = "idle"
+    this.host.tell("awake", { nft, agentId, wallet })
+    await this.wake(stage)
+  }
+
+  /** The one long move from the burst of light to the first question. */
+  private async wake(stage: Stage): Promise<void> {
+    const { player } = this
+    this.isBusy = true
+    this.move("waking")
+    const { run } = this
+    const { speed } = this.settings.light
+    player.play("land", { rate: 0.7, trim: 5 })
+    this.stopBuild = player.rise((beats.burst - 0.12) / speed)
+    const { hello } = this.settings.words
+    stage.print(this.face)
+    await stage.wake({
+      eyes: () => void player.play("eyes"),
+      turn: () => void player.play("turn"),
+      burst: () => void player.play("reveal"),
+      gaze: () => void this.say(hello)
+    })
+    if (run !== this.run) return
+    this.isBusy = false
+    if (this.host.site().actions.name === undefined) {
+      stage.settle()
+      this.move("awake")
+      return
+    }
+    this.isAsking = true
+    this.move("naming")
+    await this.say(this.settings.words.ask)
+  }
+
+  /** Stops waiting for the wallet. What it answers later is not listened to. */
+  async cancel(): Promise<void> {
+    if (this.request !== "asking") return
+    this.asked += 1
+    this.isBusy = false
+    await this.cancelled()
+  }
+
+  type(name: string): void {
+    this.name = name
+    if (this.request !== "asking") this.request = "idle"
+    this.player.play("key")
+    this.stage?.tapKey()
+    void this.refresh()
+  }
+
+  async give(): Promise<void> {
+    const { nft, player, stage } = this
+    const { name: ask } = this.host.site().actions
+    const name = this.name.trim()
+    const woken = nft === null ? undefined : this.woken.get(idOf(nft))
+    if (stage === null || nft === null || ask === undefined || this.isBusy || labelOf(name) === "") return
+    this.isBusy = true
+    this.hush()
+    this.speech = null
+    this.request = "asking"
+    const asked = this.asked += 1
+    stage.print(this.face)
+    void this.refresh()
+    const answer = await ask(nft, name).then((value) => ({ value }), (error: unknown) => ({ error }))
+    if (asked !== this.asked) return
+    this.isBusy = false
+    if ("error" in answer) return this.fail(answer.error)
+    if (answer.value === "cancelled") return this.cancelled()
+    if (answer.value === "taken") {
+      player.play("cancel")
+      this.request = "taken"
+      await this.refresh()
+      return
+    }
+    this.isBusy = true
+    this.request = "idle"
+    this.isAsking = false
+    this.name = name
+    this.woken.set(idOf(nft), { agent: null, wallet: null, ...woken, name })
+    void this.refresh()
+    const { run } = this
+    stage.print(this.face)
+    await stage.stamp(() => void player.play("stamp"))
+    if (run !== this.run) return
+    this.isBusy = false
+    this.host.tell("named", { nft, name, address: this.addressOf(name) })
+    this.move("awake")
+    await this.say(this.settings.words.thanks.replaceAll("{name}", name))
+  }
+
+  /** Puts everything away and closes. */
+  async leave(): Promise<void> {
+    if (this.isLeaving) return
+    this.asked += 1
+    this.run += 1
+    this.isLeaving = true
+    this.isBusy = true
+    this.hush()
+    this.stopBuild()
+    this.speech = null
+    void this.refresh()
+    if (this.stage !== null && this.nft !== null && this.isReady) {
+      this.player.play("slide")
+      await this.stage.leave(this.host.home())
+      this.player.play("close")
+    }
+    this.end()
+    this.host.gone()
+  }
+
+  /** Frees the stage. */
+  end(): void {
+    this.run += 1
+    this.reset()
+    this.stage?.destroy()
+    this.stage = null
+    this.nft = null
+    this.isLeaving = false
+  }
+
+  /** Dresses what is on the stage in the site's new appearance. */
+  async restyle(): Promise<void> {
+    this.player.configure(this.settings.sound)
+    const { nft, run } = this
+    if (nft === null) return
+    const looks = this.host.looks()
+    const look = await looks.of(nft)
+    if (run !== this.run || looks !== this.host.looks()) return
+    this.look = look
+    this.player.configure(look.appearance.sound)
+    this.stage?.setLook(look)
+    this.stage?.print(this.face)
+    await this.refresh()
+  }
+
+  measure(): void {
+    const root = this.host.root()
+    if (root === null) return
+    const size = { w: root.clientWidth, h: root.clientHeight }
+    this.places = placesIn(size)
+    this.stage?.layout(size)
+    void this.host.update()
+  }
+
+  addressOf(name: string): string | null {
+    const label = labelOf(name)
+
+    return label === "" ? null : `${label}.${this.host.site().parent}`
+  }
+
+  /** What is on the card now. */
+  get face(): Face {
+    const { nft } = this
+    const woken = this.sample ?? (nft === null ? undefined : this.woken.get(idOf(nft)))
+    // A site that gives no names has the NFT's own on the card.
+    const canName = this.host.site().actions.name !== undefined
+
+    return {
+      name: canName || this.name !== "" || nft === null ? this.name.trimEnd() : titleOf(nft),
+      address: this.addressOf(this.name),
+      agent: woken?.agent ?? null,
+      wallet: woken?.wallet === undefined || woken.wallet === null ? null : shorten(woken.wallet)
+    }
+  }
+
+  get settings(): Resolved {
+    return this.look?.appearance ?? this.host.settings()
+  }
+
+  /** There is more than one to choose from. */
+  get hasList(): boolean {
+    const { nft, nfts } = this.host.site()
+
+    return nft === null && (nfts?.length ?? 0) > 1
+  }
+
+  private first(): { readonly step: Step; readonly nft: OwnedNft | null } {
+    const { account, nft, nfts } = this.host.site()
+    if (account === null) return { step: "connect", nft: null }
+    const only = nft ?? (nfts?.length === 1 ? nfts[0] ?? null : null)
+
+    return { step: only === null ? "choose" : "sealed", nft: only }
+  }
+
+  /** Brings an NFT in: in its pack, or as it was left. */
+  private async put(nft: OwnedNft, from: Spot | null): Promise<void> {
+    this.run += 1
+    this.reset()
+    const woken = this.woken.get(idOf(nft))
+    const canName = this.host.site().actions.name !== undefined
+    this.isBusy = true
+    this.name = woken?.name ?? ""
+    const act = woken === undefined ? "sealed" : woken.name === "" && canName ? "naming" : "awake"
+    this.isTorn = act !== "sealed"
+    const stage = await this.show(nft, act)
+    if (stage === null) return
+    const { run } = this
+    this.player.play("slide")
+    await stage.enter(from ?? this.host.home())
+    if (run !== this.run) return
+    this.isBusy = false
+    if (act === "naming") {
+      this.isAsking = true
+      await this.say(this.settings.words.ask)
+    } else if (act === "awake" && this.name !== "") await this.say(this.settings.words.again)
+  }
+
+  /** Sets the stage. `null` when something else was wanted before it was ready, or the browser cannot draw it. */
+  private async show(nft: OwnedNft, act: Act): Promise<Stage | null> {
+    const { run } = this
+    // three.js is large, so it loads only when somebody opens the widget.
+    const [look, { Stage: StageOf }] = await Promise.all([this.host.looks().of(nft), import("../stage/stage.ts")])
+    if (run !== this.run) return null
+    this.nft = nft
+    this.look = look
+    this.step = act
+    this.isBroken = false
+    await this.host.update()
+    const canvas = this.host.canvas()
+    if (canvas === null || run !== this.run) return null
+    this.player.configure(look.appearance.sound)
+    try {
+      this.stage ??= new StageOf(canvas, isCalm())
+    } catch (error) {
+      this.isBroken = true
+      this.host.tell("failed", { error })
+      await this.refresh()
+      return null
+    }
+    const { stage } = this
+    this.measure()
+    stage.mark = this.host.mark()
+    stage.setLook(look)
+    stage.show(act, this.face)
+    stage.start()
+    this.isReady = true
+    this.host.tell("step", { step: act, nft })
+    await this.host.update()
+
+    return stage
+  }
+
+  private say(text: string): Promise<void> {
+    const { look } = this
+    const { voice } = this.settings.sound
+    this.hush()
+
+    return new Promise((resolve) => {
+      this.speech = { text, said: 0 }
+      const instrument = voice === "token" ? voiceOf(look === null ? 0 : voiceSeedOf(look)) : voice
+      const stop = speak(this.player, text, instrument, (said, isLast) => {
+        this.speech = { text, said }
+        void this.host.update()
+        if (isLast) resolve()
+      })
+      this.hush = () => {
+        stop()
+        resolve()
+      }
+      void this.host.update()
+    })
+  }
+
+  private reset(): void {
+    this.asked += 1
+    this.hush()
+    this.stopBuild()
+    this.isBusy = false
+    this.isReady = false
+    this.isTorn = false
+    this.isAsking = false
+    this.speech = null
+    this.request = "idle"
+    this.name = ""
+    this.sample = null
+  }
+
+  private move(step: Step): void {
+    this.step = step
+    this.host.tell("step", { step, nft: this.nft })
+    void this.host.update()
+  }
+
+  private async cancelled(): Promise<void> {
+    this.player.play("cancel")
+    this.request = "cancelled"
+    await this.refresh()
+  }
+
+  private async fail(error: unknown): Promise<void> {
+    this.player.play("cancel")
+    this.request = "failed"
+    this.host.tell("failed", { error })
+    await this.refresh()
+  }
+
+  private async refresh(): Promise<void> {
+    await this.host.update()
+  }
+}

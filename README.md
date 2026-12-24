@@ -50,7 +50,7 @@ It runs on Node.js 22.19 or later, Bun, Deno, Cloudflare Workers and in browsers
 | Use the NFT's own wallet              | `NftWallet`                  | ERC-6551                     |
 | Name the agent                        | `Name`                       | ENS                          |
 | Find agents and check who they are    | `Agent.find`, `Agent.verify` | ERC-8004                     |
-| Rate agents and read their ratings    | `Reviews`, `Reputation`      | ERC-8217, ERC-8004           |
+| Rate agents and read their ratings    | `Reviews`, `Reputation`      | ERC-8004 for `Reputation`    |
 | Pay for web requests, or charge them  | `X402`                       | x402, ERC-8478               |
 | Sell and buy an NFT with its agent    | `Sale`, `OpenSea`            | Seaport 1.6                  |
 | Publish tools, take jobs, read skills | `Tools`, `Jobs`, `Skills`    | ERC-8257, ERC-8183, ERC-8338 |

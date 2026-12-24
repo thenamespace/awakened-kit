@@ -8,7 +8,6 @@
  * @stability stable
  * @since 0.1.0
  */
-import * as Data from "effect/Data"
 import * as Predicate from "effect/Predicate"
 import type { Address, Hash, Hex } from "viem"
 
@@ -29,7 +28,7 @@ const TypeId = "~@awakened-fun/sdk/PaymentError" as const
  * @category errors
  * @since 0.1.0
  */
-export class NoPaymentOption extends Data.TaggedError("NoPaymentOption")<
+export class NoPaymentOption extends internal.reason("NoPaymentOption")<
   AwakenedError.ReasonFields & {
     readonly options: ReadonlyArray<X402.SkippedOption>
   }
@@ -53,7 +52,7 @@ export class NoPaymentOption extends Data.TaggedError("NoPaymentOption")<
  * @category errors
  * @since 0.1.0
  */
-export class OverLimit extends Data.TaggedError("OverLimit")<
+export class OverLimit extends internal.reason("OverLimit")<
   AwakenedError.ReasonFields & {
     readonly token: Address
     readonly amount: bigint
@@ -82,7 +81,7 @@ export class OverLimit extends Data.TaggedError("OverLimit")<
  * @category errors
  * @since 0.1.0
  */
-export class TokenMismatch extends Data.TaggedError("TokenMismatch")<
+export class TokenMismatch extends internal.reason("TokenMismatch")<
   AwakenedError.ReasonFields & {
     readonly token: Address
   }
@@ -106,7 +105,7 @@ export class TokenMismatch extends Data.TaggedError("TokenMismatch")<
  * @category errors
  * @since 0.1.0
  */
-export class TokenNotPayable extends Data.TaggedError("TokenNotPayable")<
+export class TokenNotPayable extends internal.reason("TokenNotPayable")<
   AwakenedError.ReasonFields & { readonly token: Address }
 > {
   readonly code = "TOKEN_NOT_PAYABLE"
@@ -128,7 +127,7 @@ export class TokenNotPayable extends Data.TaggedError("TokenNotPayable")<
  * @category errors
  * @since 0.1.0
  */
-export class NoPaymentAddress extends Data.TaggedError("NoPaymentAddress")<AwakenedError.ReasonFields> {
+export class NoPaymentAddress extends internal.reason("NoPaymentAddress")<AwakenedError.ReasonFields> {
   readonly code = "NO_PAYMENT_ADDRESS"
   readonly isRetryable: boolean = false
   readonly hint: string = "Send `Payments.set` first."
@@ -148,7 +147,7 @@ export class NoPaymentAddress extends Data.TaggedError("NoPaymentAddress")<Awake
  * @category errors
  * @since 0.1.0
  */
-export class PayeeNotVerified extends Data.TaggedError("PayeeNotVerified")<
+export class PayeeNotVerified extends internal.reason("PayeeNotVerified")<
   AwakenedError.ReasonFields & { readonly check: X402.PayeeCheck }
 > {
   readonly code = "PAYEE_NOT_VERIFIED"
@@ -173,7 +172,7 @@ export class PayeeNotVerified extends Data.TaggedError("PayeeNotVerified")<
  * @category errors
  * @since 0.1.0
  */
-export class RequestFailed extends Data.TaggedError("RequestFailed")<
+export class RequestFailed extends internal.reason("RequestFailed")<
   AwakenedError.ReasonFields & {
     readonly url: string
   }
@@ -197,7 +196,7 @@ export class RequestFailed extends Data.TaggedError("RequestFailed")<
  * @category errors
  * @since 0.1.0
  */
-export class PaymentRefused extends Data.TaggedError("PaymentRefused")<
+export class PaymentRefused extends internal.reason("PaymentRefused")<
   AwakenedError.ReasonFields & {
     /** Why, in the words of x402, such as `"insufficient_funds"`. */
     readonly errorReason?: string | undefined
@@ -233,7 +232,7 @@ export class PaymentRefused extends Data.TaggedError("PaymentRefused")<
  * @category errors
  * @since 0.1.0
  */
-export class PaymentUnclear extends Data.TaggedError("PaymentUnclear")<
+export class PaymentUnclear extends internal.reason("PaymentUnclear")<
   AwakenedError.ReasonFields & {
     /** The transaction that may still land, when the server named one. */
     readonly transaction?: Hash | undefined

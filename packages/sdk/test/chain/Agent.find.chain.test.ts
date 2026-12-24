@@ -1,5 +1,5 @@
-import { AdapterScan, Agent as PromiseAgent, type AwakenedError } from "@awakened-fun/sdk"
-import { Agent, Awakened } from "@awakened-fun/sdk/effect"
+import { AdapterScan, Agent as PromiseAgent, type AwakenedError, Indexer } from "@awakened-fun/sdk"
+import { Agent, Awakened, Identity, Write } from "@awakened-fun/sdk/effect"
 import { afterAll, afterEach, assert, beforeAll } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect, Stream } from "effect"
@@ -8,7 +8,7 @@ import { setupServer } from "msw/node"
 
 import { awakenedKitty, nft as ape, twiceRegisteredName } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { holdNft, spender, withWallet } from "./clients.test-utils.ts"
+import { holdNft, nodeBehind, spender, withWallet } from "./clients.test-utils.ts"
 
 const kitty = { chainId: 1, ...awakenedKitty } as const
 const indexer = AdapterScan.make()
@@ -73,6 +73,46 @@ DevnetTest.layer(Local, { isolate: true })("Agent.find", (it) => {
       assert.deepStrictEqual(requests, [
         `?chain=mainnet%2Cbase&registration=registered&limit=50&offset=0&holder=${account.address}&q=pinky`
       ])
+    }))
+
+  // Anybody can make a collection, and one page has the agents of many.
+  it.effect("leaves out an NFT whose contract never answers, and keeps the rest of the page", () =>
+    Effect.gen(function*() {
+      const { account, ethereum, layer, options } = yield* withWallet()
+      yield* holdNft(account.address)
+      const register = Write.send(Identity.register({ nft: { chainId: 1, ...ape }, fileUrl: "" }))
+      const { value: { agentId } } = yield* register.pipe(Effect.provide(layer))
+      adapterScan([row(ape, [`${agentId}`]), row(awakenedKitty, ["57013"])])
+      const stuck = Awakened.layer({
+        ...options,
+        indexer,
+        transports: nodeBehind(ethereum, ({ method, params }) => {
+          if (method === "eth_call" && params[0].data.includes(ape.address.slice(2).toLowerCase())) {
+            throw Object.assign(new Error("execution aborted (timeout = 5s)"), { code: -32000 })
+          }
+        })
+      })
+
+      const page = yield* Agent.find({ text: "pinky" }).pipe(Effect.provide(stuck))
+
+      assert.deepStrictEqual(page.items.map(({ agentId }) => agentId), [57013n])
+    }))
+
+  it.effect("stops when an indexer names the same page again", () =>
+    Effect.gen(function*() {
+      const looping = Indexer.make({
+        id: "looping",
+        search: () => Effect.succeed({ items: [{ nft: kitty, agentId: 57013n, profile: null }], cursor: "again" })
+      })
+      const { layer } = yield* withWallet({}, { indexer: looping })
+
+      const found = yield* Agent.findAll({ text: "pinky" }).pipe(
+        Stream.take(5),
+        Stream.runCollect,
+        Effect.provide(layer)
+      )
+
+      assert.deepStrictEqual(found.map(({ agentId }) => agentId), [57013n, 57013n])
     }))
 
   it.effect("leaves out an NFT the account does not hold any more, of a token with one holder or many", () =>

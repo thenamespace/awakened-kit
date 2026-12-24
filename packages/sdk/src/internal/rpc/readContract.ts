@@ -13,7 +13,7 @@ import { call as viemCall, getBalance, getBlock, readContract as viemReadContrac
 
 import { stateOf } from "../awakened/awakened.ts"
 import { fromRead, isRevert, isUnreadable, type ReadError } from "../errors/fromViem.ts"
-import { ContractRead, ReadFailure } from "./batch.ts"
+import { ContractRead, isExhausted, ReadFailure } from "./batch.ts"
 import { blockOf, type Reader } from "./reader.ts"
 
 /**
@@ -104,7 +104,7 @@ export const readContractOrUndefined = <const A extends Abi, F extends ContractF
 
 /**
  * `readContractOrUndefined` for an address that may be no contract, or another one than expected: `undefined` too when
- * it answers with nothing, or with something that is not the function's type.
+ * it answers with nothing, with something that is not the function's type, or never ends.
  *
  * @internal
  */
@@ -113,7 +113,10 @@ export const probeContract = <const A extends Abi, F extends ContractFunctionNam
   parameters: Parameters<A, F>
 ): Effect.Effect<Return<A, F> | undefined, ReadError> =>
   attempt(reader, parameters).pipe(
-    Effect.catchIf((failure) => isRevert(failure.cause) || isUnreadable(failure.cause), () => Effect.undefined),
+    Effect.catchIf(
+      ({ cause }) => isRevert(cause) || isUnreadable(cause) || isExhausted(cause),
+      () => Effect.undefined
+    ),
     Effect.mapError(translate(reader, parameters.address, parameters.functionName))
   )
 

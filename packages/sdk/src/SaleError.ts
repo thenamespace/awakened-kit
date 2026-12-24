@@ -5,7 +5,6 @@
  * @stability stable
  * @since 0.1.0
  */
-import * as Data from "effect/Data"
 import * as Predicate from "effect/Predicate"
 import type { Address, Hex } from "viem"
 
@@ -27,7 +26,7 @@ const TypeId = "~@awakened-fun/sdk/SaleError" as const
  * @category errors
  * @since 0.1.0
  */
-export class OrderMismatch extends Data.TaggedError("OrderMismatch")<AwakenedError.ReasonFields> {
+export class OrderMismatch extends internal.reason("OrderMismatch")<AwakenedError.ReasonFields> {
   readonly code = "ORDER_MISMATCH"
   readonly isRetryable: boolean = false
   readonly hint: string =
@@ -48,7 +47,7 @@ export class OrderMismatch extends Data.TaggedError("OrderMismatch")<AwakenedErr
  * @category errors
  * @since 0.1.0
  */
-export class OrderNotActive extends Data.TaggedError("OrderNotActive")<
+export class OrderNotActive extends internal.reason("OrderNotActive")<
   AwakenedError.ReasonFields & { readonly hash: Hex; readonly status: Sale.InactiveStatus }
 > {
   readonly code = "ORDER_NOT_ACTIVE"
@@ -80,7 +79,7 @@ export class OrderNotActive extends Data.TaggedError("OrderNotActive")<
  * @category errors
  * @since 0.1.0
  */
-export class ContentGone extends Data.TaggedError("ContentGone")<
+export class ContentGone extends internal.reason("ContentGone")<
   AwakenedError.ReasonFields & {
     readonly token: Address | null
     readonly tokenId?: bigint | undefined
@@ -114,7 +113,7 @@ export class ContentGone extends Data.TaggedError("ContentGone")<
  * @category errors
  * @since 0.1.0
  */
-export class NotSeller extends Data.TaggedError("NotSeller")<
+export class NotSeller extends internal.reason("NotSeller")<
   AwakenedError.ReasonFields & { readonly seller: Address; readonly sender: Address }
 > {
   readonly code = "NOT_SELLER"
@@ -138,7 +137,7 @@ export class NotSeller extends Data.TaggedError("NotSeller")<
  * @category errors
  * @since 0.1.0
  */
-export class MarketFailed extends Data.TaggedError("MarketFailed")<
+export class MarketFailed extends internal.reason("MarketFailed")<
   AwakenedError.ReasonFields & {
     readonly method: "getTerms" | "find" | "publish" | "getSignature"
     readonly status?: number | undefined

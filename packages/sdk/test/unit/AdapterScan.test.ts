@@ -23,6 +23,7 @@ const row = (agentIds: ReadonlyArray<string>) => ({
   standard: 0,
   boundAddress: "0x06012c8cf97bead5deae237070f9587f8e7a266d",
   tokenId: "92044",
+  created: { blockNumber: "25510437", logIndex: 9, timestamp: 1798124439 },
   agentIds
 })
 const page = (...items: ReadonlyArray<JsonBodyType>) => ({ items, total: items.length, offset: 0, limit: 25 })
@@ -62,7 +63,11 @@ describe("AdapterScan", () => {
       const requests: Array<string> = []
       server.use(adapterScan(page(row(["57013", "57500"])), requests))
 
-      assert.deepStrictEqual(yield* lookUp(), { agentIds: [57013n, 57500n], newestAgentId: 58258n })
+      assert.deepStrictEqual(yield* lookUp(), {
+        agentIds: [57013n, 57500n],
+        newestAgentId: 58258n,
+        newestAgentBlock: 25510437n
+      })
       assert.deepStrictEqual(requests, [
         "?chain=mainnet&registration=registered&limit=1",
         "?chain=mainnet&bound=0x06012c8cf97BEaD5deAe237070F9587f8E7A266d&tokenId=92044"
@@ -73,7 +78,11 @@ describe("AdapterScan", () => {
     Effect.gen(function*() {
       server.use(adapterScan(page()))
 
-      assert.deepStrictEqual(yield* lookUp(), { agentIds: [], newestAgentId: 58258n })
+      assert.deepStrictEqual(yield* lookUp(), {
+        agentIds: [],
+        newestAgentId: 58258n,
+        newestAgentBlock: 25510437n
+      })
     }))
 
   it.effect("names the NFT's chain, not the client's", () =>
@@ -199,10 +208,12 @@ describe("AdapterScan", () => {
   it.effect("returns the claim of an NFT nobody registered, and none for one that is only registered", () =>
     Effect.gen(function*() {
       const claim = Claim.get({ nft: kitty }).pipe(Effect.provide(clientWith()))
-      const ubid = "0x6982a1f515ec2dfa20b54f931861af1109f99d87f23fca6bb542f83a5827cf0d"
+      const { ubid } = row([])
       const fileUrl = "https://example.com/momo.json"
+      const claimedRow = { ...row([]), claimed: true, agentURI: fileUrl }
+      const ofContract = { ...claimedRow, standard: 5, agentURI: "https://example.com/contract.json" }
 
-      server.use(adapterScan(page({ ...row([]), ubid, claimed: true, agentURI: fileUrl })))
+      server.use(adapterScan(page(ofContract, claimedRow)))
       const claimed = yield* claim
       server.use(adapterScan(page({ ...row(["57013"]), claimed: false, agentURI: null })))
       const registered = yield* claim

@@ -7,6 +7,7 @@ import type * as Plan from "../../Plan.ts"
 import * as PlanError from "../../PlanError.ts"
 import type * as Write from "../../Write.ts"
 import { type NftContext, nftContext } from "../nft/reader.ts"
+import { preconditionsOf } from "../plan/precondition.ts"
 import { make as makeRoute, type Route } from "../write/route.ts"
 import { contextOf, walletAddress } from "./address.ts"
 import { type ControlledWallet, requireWallet } from "./control.ts"
@@ -44,7 +45,7 @@ const executionOf = (
   const { nft } = context
   const [first] = steps
   const calls = executeCalls(context, options, address, Arr.flatMap(steps, (step) => step.calls))
-  const preconditions = Arr.flatMap(steps, (step) => step.preconditions ?? [])
+  const preconditions = Arr.map(preconditionsOf(steps), ({ precondition }) => precondition)
 
   return {
     id: Arr.join(Arr.map(steps, (step) => step.id), "+"),

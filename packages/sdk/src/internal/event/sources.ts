@@ -20,11 +20,13 @@ import type * as IndexerError from "../../IndexerError.ts"
 import * as InputError from "../../InputError.ts"
 import type * as Nft from "../../Nft.ts"
 import { adapterAbi, transferAbi } from "../abis.ts"
-import { readBinding } from "../agent/confirm.ts"
+import { bindingFrom } from "../agent/confirm.ts"
 import type { ReadError } from "../errors/fromViem.ts"
 import { findAgents } from "../identity/find.ts"
 import { type ChainContext, chainContext, type NftContext, nftContext } from "../nft/reader.ts"
 import { standardOf } from "../nft/token.ts"
+import { rpcBehind } from "../rpc/behind.ts"
+import { readContractOrUndefined } from "../rpc/readContract.ts"
 import { decodeLog } from "./decode.ts"
 import { type BlockRange, inChainOrder, type LogQuery, scanLogs, type Scanner } from "./scan.ts"
 
@@ -172,7 +174,9 @@ export const readEvents = Effect.fnUntraced(function*(
   )
   for (const log of bound) {
     const event = decodeLog(reader.chainId, contracts.adapter, log)
-    if (event?.type === "registered" && event.args.tokenId === nft?.nft.tokenId) agentIds.add(event.args.agentId)
+    if (event?.type !== "registered") continue
+    nfts.set(event.args.agentId, bindingFrom(reader.chainId, event.args)?.nft ?? null)
+    if (event.args.tokenId === nft?.nft.tokenId) agentIds.add(event.args.agentId)
   }
 
   const rest = yield* scanLogs(scanner, [
@@ -193,7 +197,20 @@ export const readEvents = Effect.fnUntraced(function*(
   yield* Effect.forEach(unknown, (agentId) =>
     agentId === null
       ? Effect.void
-      : Effect.map(readBinding(scope, agentId), (binding) => nfts.set(agentId, binding?.nft ?? null)), {
+      : Effect.flatMap(
+        // The adapter knows every agent it has an event of. A server that is behind does not, and fails here: an event
+        // that nobody can place would be lost.
+        readContractOrUndefined(reader, {
+          address: contracts.adapter,
+          abi: adapterAbi,
+          functionName: "bindingOf",
+          args: [agentId]
+        }),
+        (binding) =>
+          binding === undefined
+            ? Effect.fail(rpcBehind(reader, `it has an event of agent ${agentId}, and not the agent`))
+            : Effect.sync(() => nfts.set(agentId, bindingFrom(reader.chainId, binding)?.nft ?? null))
+      ), {
     concurrency: "unbounded",
     discard: true
   })

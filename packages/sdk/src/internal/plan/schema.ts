@@ -24,7 +24,13 @@ const Step = Schema.Struct({
   gas: Schema.optional(Schema.BigInt),
   atomic: Schema.optional(Schema.Literal(true)),
   preconditions: Schema.optional(
-    Schema.Array(Schema.Struct({ description: Schema.String, to: Address, data: Hex, result: Hex }))
+    Schema.Array(Schema.Struct({
+      description: Schema.String,
+      to: Address,
+      data: Hex,
+      result: Hex,
+      skipInBatch: Schema.optional(Schema.Literal(true))
+    }))
   )
 })
 

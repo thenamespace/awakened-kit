@@ -4,7 +4,6 @@
  * @stability stable
  * @since 0.1.0
  */
-import * as Data from "effect/Data"
 import * as Predicate from "effect/Predicate"
 
 import type * as AwakenedError from "./AwakenedError.ts"
@@ -24,7 +23,7 @@ const TypeId = "~@awakened-fun/sdk/InputError" as const
  * @category errors
  * @since 0.1.0
  */
-export class InvalidNft extends Data.TaggedError("InvalidNft")<
+export class InvalidNft extends internal.reason("InvalidNft")<
   AwakenedError.ReasonFields & { readonly field: "chainId" | "address" | "tokenId"; readonly input: unknown }
 > {
   readonly code = "INVALID_NFT"
@@ -47,7 +46,7 @@ export class InvalidNft extends Data.TaggedError("InvalidNft")<
  * @since 0.1.0
  */
 export class InvalidInteropAddress
-  extends Data.TaggedError("InvalidInteropAddress")<AwakenedError.ReasonFields & { readonly input: unknown }>
+  extends internal.reason("InvalidInteropAddress")<AwakenedError.ReasonFields & { readonly input: unknown }>
 {
   readonly code = "INVALID_INTEROP_ADDRESS"
   readonly isRetryable: boolean = false
@@ -71,7 +70,7 @@ export class InvalidInteropAddress
  * @category errors
  * @since 0.1.0
  */
-export class InvalidArgument extends Data.TaggedError("InvalidArgument")<
+export class InvalidArgument extends internal.reason("InvalidArgument")<
   AwakenedError.ReasonFields & { readonly argument: string; readonly input?: unknown }
 > {
   readonly code = "INVALID_ARGUMENT"

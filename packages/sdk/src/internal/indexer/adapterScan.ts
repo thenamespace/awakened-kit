@@ -5,12 +5,23 @@ import * as Predicate from "effect/Predicate"
 import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
 import * as Str from "effect/String"
-import { type Address, getAddress, type Hex, isAddress, isAddressEqual, isHash, isHex } from "viem"
+import {
+  type Address,
+  getAddress,
+  type Hex,
+  isAddress,
+  isAddressEqual,
+  isHash,
+  isHex,
+  keccak256,
+  stringToBytes
+} from "viem"
 
 import type * as AdapterScan from "../../AdapterScan.ts"
 import * as Deployments from "../../Deployments.ts"
 import type * as Indexer from "../../Indexer.ts"
 import * as IndexerError from "../../IndexerError.ts"
+import { redactUrl } from "../errors/redact.ts"
 import { make as makeAdapter } from "./adapter.ts"
 import { get, type HttpConfig } from "./http.ts"
 
@@ -32,10 +43,25 @@ const chainIds = new Map(Arr.map(Object.entries(chains), ([chainId, chain]) => [
 const AgentId = Schema.String.check(Schema.isPattern(/^\d{1,78}$/u))
 const Identities = Schema.Struct({ items: Schema.Array(Schema.Struct({ agentIds: Schema.Array(AgentId) })) })
 const decode = Schema.decodeUnknownResult(Identities)
+const BlockNumber = Schema.String.check(Schema.isPattern(/^\d{1,20}$/u))
+const decodeNewest = Schema.decodeUnknownResult(
+  Schema.Struct({
+    items: Schema.Array(Schema.Struct({
+      agentIds: Schema.Array(AgentId),
+      // When its NFT was first seen: by a claim, that is before the agent was registered.
+      created: Schema.optional(Schema.Struct({ blockNumber: BlockNumber }))
+    }))
+  })
+)
 const Hash = Schema.String.pipe(Schema.refine((text): text is Hex => isHash(text)))
 const decodeClaims = Schema.decodeUnknownResult(
   Schema.Struct({
-    items: Schema.Array(Schema.Struct({ ubid: Hash, claimed: Schema.Boolean, agentURI: Schema.NullOr(Schema.String) }))
+    items: Schema.Array(Schema.Struct({
+      ubid: Hash,
+      standard: Schema.Number,
+      claimed: Schema.Boolean,
+      agentURI: Schema.NullOr(Schema.String)
+    }))
   })
 )
 
@@ -49,7 +75,7 @@ const decodeAttestations = Schema.decodeUnknownResult(
       attestationType: Schema.Number,
       data: Bytes,
       order: Schema.Struct({
-        blockNumber: Schema.String.check(Schema.isPattern(/^\d{1,20}$/u)),
+        blockNumber: BlockNumber,
         logIndex: Schema.Number,
         timestamp: Schema.Number
       }),
@@ -101,6 +127,13 @@ const offsetOf = (cursor: string | undefined) =>
 const nextCursor = (offset: number, count: number, total: number): string | null =>
   count > 0 && offset + count < total ? `${offset + count}` : null
 
+// The key ends up in caches and logs, and the URL of a private server can have a password in it.
+const serverKey = (url: string): string => {
+  const shown = redactUrl(url)
+
+  return shown === url ? url : `${shown}#${keccak256(stringToBytes(url)).slice(2, 10)}`
+}
+
 /** @internal */
 export const make = (options: AdapterScan.Options): Indexer.Indexer => {
   const request = {
@@ -140,14 +173,14 @@ export const make = (options: AdapterScan.Options): Indexer.Indexer => {
 
   return makeAdapter({
     id,
-    key: `${id}:${options.url ?? "default"}`,
+    key: `${id}:${options.url === undefined ? "default" : serverKey(options.url)}`,
     getAgents: Effect.fnUntraced(function*({ nft }, context) {
       const { chain, config } = yield* serverOf([context])
       // The newest agent first: an agent indexed between the two requests is then in the second one's answer.
       const newest = yield* get(
         config,
         { route: "/identities", query: { chain, registration: "registered", limit: "1" } },
-        decode
+        decodeNewest
       )
       const rows = yield* get(
         config,
@@ -155,8 +188,11 @@ export const make = (options: AdapterScan.Options): Indexer.Indexer => {
         decode
       )
 
+      const newestBlock = newest.items[0]?.created?.blockNumber
+
       return {
         agentIds: agentIdsOf(rows),
+        ...(newestBlock === undefined ? {} : { newestAgentBlock: BigInt(newestBlock) }),
         newestAgentId: Arr.match(agentIdsOf(newest), { onEmpty: () => null, onNonEmpty: Arr.max(Order.BigInt) })
       }
     }),
@@ -170,7 +206,8 @@ export const make = (options: AdapterScan.Options): Indexer.Indexer => {
         },
         decodeClaims
       )
-      const row = items.find((item) => item.claimed)
+      // The later standards are an account and a whole contract, which it lists as token 0.
+      const row = items.find((item) => item.claimed && item.standard <= 4)
 
       return row === undefined ? null : { ubid: row.ubid, fileUrl: row.agentURI ?? "" }
     }),

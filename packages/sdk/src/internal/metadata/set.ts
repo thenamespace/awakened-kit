@@ -36,7 +36,7 @@ export const set = (options: Metadata.set.Options): Write.Write<void, Metadata.s
         })
       }
 
-      const { agentId, context } = yield* planAgent(planContext, options, operation)
+      const { agentId, context, preconditions } = yield* planAgent(planContext, options, operation)
 
       return makePlan({
         operation,
@@ -45,6 +45,7 @@ export const set = (options: Metadata.set.Options): Write.Write<void, Metadata.s
         steps: [{
           id: "setMetadata",
           description: `Store ${Arr.join(Arr.map(entries, ([key]) => key), ", ")} on agent ${agentId}`,
+          preconditions,
           calls: [{
             to: context.contracts.adapter,
             data: encodeFunctionData({

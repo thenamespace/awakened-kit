@@ -1,5 +1,6 @@
 import * as Arr from "effect/Array"
 import * as Effect from "effect/Effect"
+import * as Predicate from "effect/Predicate"
 import type { Address } from "viem"
 
 import type * as Awakened from "../../Awakened.ts"
@@ -9,7 +10,7 @@ import { requireAddress } from "../errors/invalidArgument.ts"
 import { findAgent } from "../identity/find.ts"
 import { nftContext } from "../nft/reader.ts"
 import { readToken } from "../nft/token.ts"
-import { readContract } from "../rpc/readContract.ts"
+import { probeContract, readContract } from "../rpc/readContract.ts"
 import { countLeftOut, relate } from "../trust/relation.ts"
 import { blocksOf } from "./blocks.ts"
 import { requireTags } from "./input.ts"
@@ -22,8 +23,9 @@ const groupSize = 200
 const tagsOf = (first: string, second: string): ReadonlyArray<string> =>
   second !== "" ? [first, second] : first !== "" ? [first] : []
 
-const dedupeAuthors = (authors: ReadonlyArray<Address>) =>
-  Arr.dedupeWith(authors, (a, b) => a.toLowerCase() === b.toLowerCase())
+const dedupeAuthors = (authors: ReadonlyArray<Address>): ReadonlyArray<Address> => [
+  ...new Map(Arr.map(authors, (author) => [author.toLowerCase(), author])).values()
+]
 
 const read = Effect.fnUntraced(function*(
   awakened: Awakened.Awakened,
@@ -51,28 +53,39 @@ const read = Effect.fnUntraced(function*(
     }))
   )
   const groups = Arr.chunksOf(Arr.take(authors, maxAuthors), groupSize)
-  // The contract reads everybody for an empty list, so nobody is no group.
-  const feedback = Arr.flatten(
-    yield* Effect.forEach(groups, (group) =>
-      Effect.map(
-        readContract(reader, {
-          address: registry,
-          abi: reputationAbi,
-          functionName: "readAllFeedback",
-          args: [agentId, group, firstTag, secondTag, false]
-        }),
-        ([clients, indexes, values, decimals, firstTags, secondTags]) =>
-          Arr.map(clients, (author, index) => ({
-            nft,
-            agentId,
-            author,
-            index: indexes[index] ?? BigInt(0),
-            value: values[index] ?? BigInt(0),
-            decimals: decimals[index] ?? 0,
-            tags: tagsOf(firstTags[index] ?? "", secondTags[index] ?? "")
-          }))
-      ))
+  const feedbackOf = (group: ReadonlyArray<Address>) =>
+    probeContract(reader, {
+      address: registry,
+      abi: reputationAbi,
+      functionName: "readAllFeedback",
+      args: [agentId, group, firstTag, secondTag, false]
+    })
+  // The contract reads everybody for an empty list, so nobody is no group. An author can give more feedback than one call
+  // can read, which must not hide that of the others.
+  const together = yield* Effect.forEach(
+    groups,
+    (group) => Effect.map(feedbackOf(group), (answer) => ({ group, answer }))
   )
+  const apart = yield* Effect.forEach(
+    together.flatMap(({ answer, group }) => answer === undefined ? group : []),
+    (author) => feedbackOf([author]),
+    { concurrency: "unbounded" }
+  )
+  const answers = [...Arr.map(together, ({ answer }) => answer), ...apart]
+  const feedback = answers.flatMap((answer) => {
+    if (answer === undefined) return []
+    const [clients, indexes, values, decimals, firstTags, secondTags] = answer
+
+    return Arr.map(clients, (author, index) => ({
+      nft,
+      agentId,
+      author,
+      index: indexes[index] ?? BigInt(0),
+      value: values[index] ?? BigInt(0),
+      decimals: decimals[index] ?? 0,
+      tags: tagsOf(firstTags[index] ?? "", secondTags[index] ?? "")
+    }))
+  })
   const related = isRelated
     ? yield* relate(context, {
       token,
@@ -82,7 +95,10 @@ const read = Effect.fnUntraced(function*(
     })
     : { statements: Arr.map(feedback, (each) => ({ ...each, relation: null })), isComplete: true }
 
-  return { items: related.statements, isComplete: related.isComplete && authors.length <= maxAuthors }
+  return {
+    items: related.statements,
+    isComplete: related.isComplete && authors.length <= maxAuthors && Arr.every(apart, Predicate.isNotUndefined)
+  }
 })
 
 /** @internal */

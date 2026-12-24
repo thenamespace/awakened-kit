@@ -4,7 +4,6 @@
  * @stability stable
  * @since 0.1.0
  */
-import * as Data from "effect/Data"
 import * as Predicate from "effect/Predicate"
 import type { Address } from "viem"
 
@@ -25,7 +24,7 @@ const TypeId = "~@awakened-fun/sdk/ToolError" as const
  * @category errors
  * @since 0.1.0
  */
-export class ToolNotFound extends Data.TaggedError("ToolNotFound")<
+export class ToolNotFound extends internal.reason("ToolNotFound")<
   AwakenedError.ReasonFields & { readonly toolId?: bigint | undefined }
 > {
   readonly code = "TOOL_NOT_FOUND"
@@ -51,7 +50,7 @@ export class ToolNotFound extends Data.TaggedError("ToolNotFound")<
  * @category errors
  * @since 0.1.0
  */
-export class NotToolCreator extends Data.TaggedError("NotToolCreator")<
+export class NotToolCreator extends internal.reason("NotToolCreator")<
   AwakenedError.ReasonFields & { readonly toolId: bigint; readonly creator: Address; readonly sender: Address }
 > {
   readonly code = "NOT_TOOL_CREATOR"
@@ -76,7 +75,7 @@ export class NotToolCreator extends Data.TaggedError("NotToolCreator")<
  * @category errors
  * @since 0.1.0
  */
-export class ManifestUnavailable extends Data.TaggedError("ManifestUnavailable")<
+export class ManifestUnavailable extends internal.reason("ManifestUnavailable")<
   AwakenedError.ReasonFields & { readonly url: string; readonly status?: number | undefined }
 > {
   readonly code = "MANIFEST_UNAVAILABLE"
@@ -102,7 +101,7 @@ export class ManifestUnavailable extends Data.TaggedError("ManifestUnavailable")
  * @category errors
  * @since 0.1.0
  */
-export class ManifestNotVerified extends Data.TaggedError("ManifestNotVerified")<
+export class ManifestNotVerified extends internal.reason("ManifestNotVerified")<
   AwakenedError.ReasonFields & { readonly url: string; readonly check: Tools.Check }
 > {
   readonly code = "MANIFEST_NOT_VERIFIED"

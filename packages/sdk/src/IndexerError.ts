@@ -5,7 +5,6 @@
  * @stability stable
  * @since 0.1.0
  */
-import * as Data from "effect/Data"
 import * as Predicate from "effect/Predicate"
 
 import type * as AwakenedError from "./AwakenedError.ts"
@@ -47,7 +46,7 @@ const withStatus = (summary: string, origin: Origin): string =>
  * @category errors
  * @since 0.1.0
  */
-export class IndexerUnsupported extends Data.TaggedError("IndexerUnsupported")<AwakenedError.ReasonFields & Origin> {
+export class IndexerUnsupported extends internal.reason("IndexerUnsupported")<AwakenedError.ReasonFields & Origin> {
   readonly code = "INDEXER_UNSUPPORTED"
   readonly isRetryable: boolean = false
   readonly hint: string = "Use an indexer that serves the query, or write one with `Indexer.make`."
@@ -67,7 +66,7 @@ export class IndexerUnsupported extends Data.TaggedError("IndexerUnsupported")<A
  * @category errors
  * @since 0.1.0
  */
-export class IndexerUnavailable extends Data.TaggedError("IndexerUnavailable")<AwakenedError.ReasonFields & Origin> {
+export class IndexerUnavailable extends internal.reason("IndexerUnavailable")<AwakenedError.ReasonFields & Origin> {
   readonly code = "INDEXER_UNAVAILABLE"
   readonly isRetryable: boolean = true
   readonly hint: string = "Retry later."
@@ -87,7 +86,7 @@ export class IndexerUnavailable extends Data.TaggedError("IndexerUnavailable")<A
  * @category errors
  * @since 0.1.0
  */
-export class IndexerRateLimited extends Data.TaggedError("IndexerRateLimited")<AwakenedError.ReasonFields & Origin> {
+export class IndexerRateLimited extends internal.reason("IndexerRateLimited")<AwakenedError.ReasonFields & Origin> {
   readonly code = "INDEXER_RATE_LIMITED"
   readonly isRetryable: boolean = true
   readonly hint: string = "Retry later, or pass the indexer's API key in `headers` if it offers one."
@@ -107,7 +106,7 @@ export class IndexerRateLimited extends Data.TaggedError("IndexerRateLimited")<A
  * @category errors
  * @since 0.1.0
  */
-export class IndexerBehind extends Data.TaggedError("IndexerBehind")<AwakenedError.ReasonFields & Origin> {
+export class IndexerBehind extends internal.reason("IndexerBehind")<AwakenedError.ReasonFields & Origin> {
   readonly code = "INDEXER_BEHIND"
   readonly isRetryable: boolean = true
   readonly hint: string = "Retry later; the indexer is catching up with the chain."
@@ -128,7 +127,7 @@ export class IndexerBehind extends Data.TaggedError("IndexerBehind")<AwakenedErr
  * @since 0.1.0
  */
 export class IndexerRequestRejected
-  extends Data.TaggedError("IndexerRequestRejected")<AwakenedError.ReasonFields & Origin>
+  extends internal.reason("IndexerRequestRejected")<AwakenedError.ReasonFields & Origin>
 {
   readonly code = "INDEXER_REQUEST_REJECTED"
   readonly isRetryable: boolean = false
@@ -150,7 +149,7 @@ export class IndexerRequestRejected
  * @since 0.1.0
  */
 export class IndexerResponseInvalid
-  extends Data.TaggedError("IndexerResponseInvalid")<AwakenedError.ReasonFields & Origin>
+  extends internal.reason("IndexerResponseInvalid")<AwakenedError.ReasonFields & Origin>
 {
   readonly code = "INDEXER_RESPONSE_INVALID"
   readonly isRetryable: boolean = false

@@ -20,7 +20,7 @@ export const setFileUrl = (
     options,
     explain: [explainGuess],
     plan: Effect.fnUntraced(function*(planContext) {
-      const { agentId, context } = yield* planAgent(planContext, options, operation)
+      const { agentId, context, preconditions } = yield* planAgent(planContext, options, operation)
 
       return makePlan({
         operation,
@@ -29,6 +29,7 @@ export const setFileUrl = (
         steps: [{
           id: "setFileUrl",
           description: `Set the file of agent ${agentId}`,
+          preconditions,
           calls: [{
             to: context.contracts.adapter,
             data: encodeFunctionData({

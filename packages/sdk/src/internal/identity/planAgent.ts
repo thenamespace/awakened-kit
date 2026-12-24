@@ -1,10 +1,11 @@
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
-import { type Address, getAbiItem, maxUint256, toFunctionSelector } from "viem"
+import { type Address, encodeFunctionData, getAbiItem, maxUint256, toFunctionSelector } from "viem"
 
 import * as AgentError from "../../AgentError.ts"
 import type * as Identity from "../../Identity.ts"
 import type * as Nft from "../../Nft.ts"
+import type * as Plan from "../../Plan.ts"
 import type * as Write from "../../Write.ts"
 import { adapterAbi, nftAbi } from "../abis.ts"
 import type { ReadError } from "../errors/fromViem.ts"
@@ -23,6 +24,8 @@ import { registrationIn } from "./register.ts"
 export interface PlannedAgent {
   readonly context: NftContext
   readonly agentId: bigint
+  /** What the step that changes the agent needs: a guessed ID can turn out to be another agent of the same sender. */
+  readonly preconditions: ReadonlyArray<Plan.Precondition> | undefined
 }
 
 /**
@@ -74,13 +77,28 @@ export const planAgent = Effect.fnUntraced(function*(
   const given = options.agentId
   // Nothing to check yet: the adapter does not know the agent, and the registration checked the sender.
   const registration = given === undefined ? registrationIn(earlier, nft) : undefined
-  if (registration !== undefined) return { context, agentId: registration.value.agentId }
+  if (registration !== undefined) {
+    const { agentId, ubid } = registration.value
+    registration.changedBy.push(operation)
+
+    return {
+      context,
+      agentId,
+      preconditions: [{
+        description: `agent ${agentId} is not the one this send registered: another agent took the ID`,
+        to: context.contracts.adapter,
+        data: encodeFunctionData({ abi: adapterAbi, functionName: "bindingHashOf", args: [agentId] }),
+        result: ubid,
+        skipInBatch: true
+      }]
+    }
+  }
 
   const { agentId } = yield* requireAgent(context, given)
   const from = yield* sender(nft.chainId)
   if (from !== undefined) yield* requireController(context, agentId, from)
 
-  return { context, agentId }
+  return { context, agentId, preconditions: undefined }
 })
 
 const registerSelector = toFunctionSelector(getAbiItem({ abi: adapterAbi, name: "register" }))

@@ -4,7 +4,6 @@
  * @stability stable
  * @since 0.1.0
  */
-import * as Data from "effect/Data"
 import * as Predicate from "effect/Predicate"
 
 import type * as AwakenedError from "./AwakenedError.ts"
@@ -23,7 +22,7 @@ const TypeId = "~@awakened-fun/sdk/SkillError" as const
  * @category errors
  * @since 0.1.0
  */
-export class SkillNotFound extends Data.TaggedError("SkillNotFound")<
+export class SkillNotFound extends internal.reason("SkillNotFound")<
   AwakenedError.ReasonFields & { readonly tokenId: bigint }
 > {
   readonly code = "SKILL_NOT_FOUND"
@@ -45,7 +44,7 @@ export class SkillNotFound extends Data.TaggedError("SkillNotFound")<
  * @category errors
  * @since 0.1.0
  */
-export class SkillUnavailable extends Data.TaggedError("SkillUnavailable")<
+export class SkillUnavailable extends internal.reason("SkillUnavailable")<
   AwakenedError.ReasonFields & { readonly url: string; readonly status?: number | undefined }
 > {
   readonly code = "SKILL_UNAVAILABLE"
@@ -72,7 +71,7 @@ export class SkillUnavailable extends Data.TaggedError("SkillUnavailable")<
  * @category errors
  * @since 0.1.0
  */
-export class SkillNotVerified extends Data.TaggedError("SkillNotVerified")<
+export class SkillNotVerified extends internal.reason("SkillNotVerified")<
   AwakenedError.ReasonFields & { readonly part: "document" | "package" }
 > {
   readonly code = "SKILL_NOT_VERIFIED"
@@ -94,7 +93,7 @@ export class SkillNotVerified extends Data.TaggedError("SkillNotVerified")<
  * @category errors
  * @since 0.1.0
  */
-export class SkillEncrypted extends Data.TaggedError("SkillEncrypted")<AwakenedError.ReasonFields> {
+export class SkillEncrypted extends internal.reason("SkillEncrypted")<AwakenedError.ReasonFields> {
   readonly code = "SKILL_ENCRYPTED"
   readonly isRetryable: boolean = false
   readonly hint: string = "Ask the skill's publisher how to read it."

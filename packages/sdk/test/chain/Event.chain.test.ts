@@ -7,7 +7,7 @@ import { Effect, Queue, Stream } from "effect"
 
 import { awakenedKitty, kitty, moreTokenIds, nft as ape } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { holdNft, nodeBehind, spender, withWallet } from "./clients.test-utils.ts"
+import { holdNft, nodeBehind, nodeUntil, spender, withWallet } from "./clients.test-utils.ts"
 
 const nft = { chainId: 1, ...ape } as const
 const secondNft = { ...nft, tokenId: moreTokenIds[0] } as const
@@ -169,6 +169,24 @@ DevnetTest.layer(Local, { isolate: true })("Event", (it) => {
 
       assert.deepStrictEqual(events.map((event) => event.event === "AgentURISet" ? event.args.newURI : null), files)
       assert.strictEqual(refused, "LOG_RANGE_TOO_LARGE")
+    }))
+
+  // A watch would never look at those blocks again.
+  it.effect("fails when the RPC does not know the agent of an event yet, instead of losing the event", () =>
+    Effect.gen(function*() {
+      const { account, ethereum, layer, options } = yield* withWallet()
+      yield* holdNft(account.address)
+      const old = yield* ethereum.use((client) => client.getBlockNumber({ cacheTime: 0 }))
+      yield* register(nft).pipe(Effect.provide(layer))
+      const fromBlock = yield* nextBlock
+      yield* setFile(nft, "https://example.com/momo.json").pipe(Effect.provide(layer))
+      const lagging = Awakened.layer({ ...options, transports: nodeUntil(ethereum, old, () => true) })
+      const read = Event.get({ collection, fromBlock, toBlock: fromBlock })
+
+      const refused = yield* code(read).pipe(Effect.provide(lagging))
+
+      assert.strictEqual(refused, "RPC_REQUEST_FAILED")
+      assert.deepStrictEqual(summary(yield* read.pipe(Effect.provide(layer))), [["file-changed", "AgentURISet", 2222n]])
     }))
 
   it.effect("refuses a range that ends before it starts, no requests, and a collection that is no address", () =>

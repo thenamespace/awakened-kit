@@ -79,7 +79,12 @@ export interface Definition<A, E> {
    */
   readonly confirmed?: ((input: Confirmed<A>) => Effect.Effect<A, E | Write.Write.SendError>) | undefined
   /**
-   * Finishes the plan with a signature, once a send starts. Planning asks for none, so an app can show the plan first: it has
+   * Names what only one send at a time may do. A second one fails with `PlanInProgress`, in this process and in the
+   * browser's other tabs.
+   */
+  readonly exclusive?: ((plan: Plan.Plan) => string) | undefined
+  /**
+   * The last look before the wallet opens: it refuses a plan that is too old by now, or finishes it with a signature, once a send starts. Planning asks for none, so an app can show the plan first: it has
    * a `signature` requirement for each. The result keeps the plan's shape.
    */
   readonly sign?: ((plan: Plan.Plan, signer: Signer) => Effect.Effect<Plan.Plan, E | Write.Write.SendError>) | undefined

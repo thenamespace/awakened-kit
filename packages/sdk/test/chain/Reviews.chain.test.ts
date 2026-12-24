@@ -3,12 +3,13 @@ import { Awakened, Identity, NftWallet, Payments, Reviews, Write } from "@awaken
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"
-import { encodeFunctionData, type Hex, parseAbi, zeroHash } from "viem"
+import { encodeFunctionData, type Hex, multicall3Abi, parseAbi, stringToHex, zeroHash } from "viem"
 
 import { moreTokenIds, newestAgentId, nft as ape, wrappedName } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
 import { holdNft, nodeBehind, other, sent, spender, withPeople, withWallet } from "./clients.test-utils.ts"
 
+const { adapter } = Deployments.ethereum.contracts
 const nft = { chainId: 1, ...ape } as const
 const reference = "0x81857ade3fe8c82429a4a1a4aab4c904939d3d625760a96be453c726e888c21f"
 
@@ -16,16 +17,15 @@ const code = <A, R>(effect: Effect.Effect<A, AwakenedError.AwakenedError, R>) =>
   Effect.map(Effect.flip(effect), (error) => error.code)
 
 // An attestation as anybody can write it, without the SDK's rules.
+const attestData = (ubid: Hex, type: number, data: Hex) =>
+  encodeFunctionData({
+    abi: parseAbi(["function attest(uint8 attestationType, bytes32 ubid, bytes32 variant, bytes data)"]),
+    functionName: "attest",
+    args: [type, ubid, zeroHash, data]
+  })
 const attest = (ubid: Hex, ...attestations: ReadonlyArray<readonly [type: number, data: Hex]>) =>
   Write.fromCalls({
-    calls: attestations.map(([type, data]) => ({
-      to: Deployments.ethereum.contracts.adapter,
-      data: encodeFunctionData({
-        abi: parseAbi(["function attest(uint8 attestationType, bytes32 ubid, bytes32 variant, bytes data)"]),
-        functionName: "attest",
-        args: [type, ubid, zeroHash, data]
-      })
-    }))
+    calls: attestations.map(([type, data]) => ({ to: adapter, data: attestData(ubid, type, data) }))
   })
 
 const register = Identity.register({ nft, fileUrl: "https://example.com/momo.json" })
@@ -225,16 +225,61 @@ DevnetTest.layer(Local, { isolate: true })("Reviews", (it) => {
       assert.deepStrictEqual(ratedAfter, { count: 2, average: 40, ...none, wallet: 1, paymentAddress: 1 })
     }))
 
+  // Whoever holds one of such a token could give it to every critic.
+  it.effect("counts the rating of somebody who was given a token that many can hold afterwards", () =>
+    Effect.gen(function*() {
+      const { account, layer, otherLayer } = yield* withPeople
+      const nft = { chainId: 1, ...wrappedName }
+      yield* holdNft(account.address, wrappedName)
+      yield* Write.send(Reviews.rate({ nft, rating: 10 })).pipe(Effect.provide(otherLayer))
+      yield* holdNft(other.address, wrappedName)
+
+      const { leftOut, ratings } = yield* Reviews.getSummary({ nft }).pipe(Effect.provide(layer))
+
+      assert.deepStrictEqual(ratings, { count: 1, average: 10 })
+      assert.strictEqual(leftOut.holder, 0)
+    }))
+
+  it.effect("reads more reviews from the chain than an RPC takes in one request", () =>
+    Effect.gen(function*() {
+      const { account, ethereum, layer, options } = yield* withPeople
+      yield* holdNft(account.address)
+      const { value: { ubid } } = yield* Write.send(register).pipe(Effect.provide(layer))
+      const comments = Array.from({ length: 600 }, (_, index) => ({
+        target: adapter,
+        allowFailure: false,
+        callData: attestData(ubid, 4, stringToHex(`${index}`))
+      }))
+      yield* ethereum.send({
+        account,
+        to: "0xcA11bde05977b3631167028862bE2a173976CA11",
+        data: encodeFunctionData({ abi: multicall3Abi, functionName: "aggregate3", args: [comments] })
+      })
+      const strict = Awakened.layer({
+        ...options,
+        transports: nodeBehind(ethereum, ({ method, params }) => {
+          if (method === "eth_getLogs" && params[0].topics.flat().length > 503) throw new Error("exceed max topics")
+        })
+      })
+
+      const { isComplete, items } = yield* Reviews.list({ nft }).pipe(Effect.provide(strict))
+
+      assert.deepStrictEqual([items.length, isComplete], [600, true])
+    }))
+
   it.effect("says it does not know everything when the RPC has no old blocks", () =>
     Effect.gen(function*() {
       const { ethereum, layer, options, otherLayer } = yield* withPeople
+      yield* Write.send(Reviews.rate({ nft, rating: 80 })).pipe(Effect.provide(otherLayer))
+      yield* ethereum.mine()
+      const newest = yield* ethereum.use((client) => client.getBlockNumber())
       const pruned = Awakened.layer({
         ...options,
         transports: nodeBehind(ethereum, ({ method, params }) => {
-          if (method === "eth_call" && String(params[1]).startsWith("0x")) throw new Error("missing trie node")
+          const isOld = method === "eth_call" && String(params[1]).startsWith("0x") && BigInt(params[1]) < newest
+          if (isOld) throw new Error("missing trie node")
         })
       })
-      yield* Write.send(Reviews.rate({ nft, rating: 80 })).pipe(Effect.provide(otherLayer))
 
       const known = yield* Reviews.getSummary({ nft }).pipe(Effect.provide(layer))
       const unknown = yield* Reviews.getSummary({ nft }).pipe(Effect.provide(pruned))

@@ -1,3 +1,4 @@
+import * as Arr from "effect/Array"
 import * as Cache from "effect/Cache"
 import * as Effect from "effect/Effect"
 import type { Account, Address } from "viem"
@@ -48,8 +49,10 @@ export interface Prepared {
   readonly plan: Plan.Plan
   readonly value: unknown
   readonly explanation: Explanation
-  /** Asks for the signatures the plan needs, and returns what to send. */
+  /** Checks the plan once more, asks for the signatures it needs, and returns what to send. */
   readonly sign?: ((signer: Signer) => Effect.Effect<Prepared, AwakenedError.AwakenedError>) | undefined
+  /** What only one send at a time may do (`Definition.exclusive`). */
+  readonly exclusive?: ReadonlyArray<string> | undefined
   /** Whether there may be nothing to send (`Definition.mayBeEmpty`). */
   readonly mayBeEmpty?: boolean | undefined
   /** Reads the value again from the receipts, for writes whose value only they know (`Definition.confirmed`). */
@@ -161,6 +164,10 @@ export const planInput = Effect.fnUntraced(function*(
       plan,
       value: tuple ? values : values[0],
       confirm,
+      exclusive: Arr.flatMap(
+        definitions,
+        ({ exclusive }, index) => exclusive === undefined ? [] : [exclusive(plans[index] ?? head)]
+      ),
       mayBeEmpty: definitions.every((definition) => definition.mayBeEmpty === true),
       explanation: {
         explainers: [...definitions.flatMap((definition) => definition.explain ?? []), ...route?.explain ?? []],
@@ -179,6 +186,8 @@ export const planInput = Effect.fnUntraced(function*(
 
         return definition.sign === undefined ? Effect.succeed(plan) : definition.sign(plan, signer)
       })
+      // Nothing was signed: a route need not rewrite the plan again.
+      if (unsigned.plan.requirements.every(({ kind }) => kind !== "signature")) return unsigned
       const signed = yield* complete([first, ...rest])
 
       return {

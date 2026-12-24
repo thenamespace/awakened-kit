@@ -4,7 +4,6 @@
  * @stability stable
  * @since 0.1.0
  */
-import * as Data from "effect/Data"
 import * as Predicate from "effect/Predicate"
 
 import type * as AwakenedError from "./AwakenedError.ts"
@@ -24,7 +23,7 @@ const TypeId = "~@awakened-fun/sdk/NameError" as const
  * @category errors
  * @since 0.1.0
  */
-export class InvalidName extends Data.TaggedError("InvalidName")<
+export class InvalidName extends internal.reason("InvalidName")<
   AwakenedError.ReasonFields & { readonly input: string; readonly suggestion?: string | undefined }
 > {
   readonly code = "INVALID_NAME"
@@ -51,9 +50,7 @@ export class InvalidName extends Data.TaggedError("InvalidName")<
  * @category errors
  * @since 0.1.0
  */
-export class LabelTaken
-  extends Data.TaggedError("LabelTaken")<AwakenedError.ReasonFields & { readonly label: string }>
-{
+export class LabelTaken extends internal.reason("LabelTaken")<AwakenedError.ReasonFields & { readonly label: string }> {
   readonly code = "LABEL_TAKEN"
   readonly isRetryable: boolean = false
   readonly hint: string = "Ask for another label. `Name.check` says which are free."
@@ -74,7 +71,7 @@ export class LabelTaken
  * @since 0.1.0
  */
 export class IssuerFailed
-  extends Data.TaggedError("IssuerFailed")<AwakenedError.ReasonFields & { readonly method: "find" | "check" | "issue" }>
+  extends internal.reason("IssuerFailed")<AwakenedError.ReasonFields & { readonly method: "find" | "check" | "issue" }>
 {
   readonly code = "ISSUER_FAILED"
   readonly isRetryable: boolean = true
@@ -97,7 +94,7 @@ export class IssuerFailed
  * @category errors
  * @since 0.1.0
  */
-export class RequestInvalid extends Data.TaggedError("RequestInvalid")<AwakenedError.ReasonFields> {
+export class RequestInvalid extends internal.reason("RequestInvalid")<AwakenedError.ReasonFields> {
   readonly code = "REQUEST_INVALID"
   readonly isRetryable: boolean = false
   readonly hint: string = "Answer the request with an error, and issue nothing."
@@ -119,7 +116,7 @@ export class RequestInvalid extends Data.TaggedError("RequestInvalid")<AwakenedE
  * @since 0.1.0
  */
 export class NameNotWritable
-  extends Data.TaggedError("NameNotWritable")<AwakenedError.ReasonFields & { readonly ensName?: string | undefined }>
+  extends internal.reason("NameNotWritable")<AwakenedError.ReasonFields & { readonly ensName?: string | undefined }>
 {
   readonly code = "NAME_NOT_WRITABLE"
   readonly isRetryable: boolean = false

@@ -15,7 +15,7 @@ import { make as makePlan } from "../plan/plan.ts"
 import { make as makeWrite } from "../write/write.ts"
 import { bindingHash } from "./bindingHash.ts"
 import { makeFileUrl } from "./fileUrl.ts"
-import { findAgents, nextAgentId } from "./find.ts"
+import { findAgents, findNewAgents, lookUp, nextAgentId, type Unread } from "./find.ts"
 
 const operation = "Identity.register"
 
@@ -25,9 +25,13 @@ const operation = "Identity.register"
  * @internal
  */
 export interface Registration {
-  readonly nft: Nft.Nft
+  readonly context: NftContext
   /** What the write returns. The agent ID is a guess until the transaction is mined. */
   readonly value: Identity.Registered
+  /** The ID the next agent got when this was planned, and the block that was in. */
+  readonly unread: Unread
+  /** The writes of the same send that change the agent, by its guessed ID. */
+  readonly changedBy: Array<string>
 }
 
 const registrations = new WeakMap<Plan.Plan, Registration>()
@@ -43,7 +47,7 @@ const isSameNft = (a: Nft.Nft, b: Nft.Nft): boolean =>
 export const registrationIn = (plans: ReadonlyArray<Plan.Plan>, nft: Nft.Nft): Registration | undefined => {
   for (const plan of plans) {
     const registration = registrations.get(plan)
-    if (registration !== undefined && isSameNft(registration.nft, nft)) return registration
+    if (registration !== undefined && isSameNft(registration.context.nft, nft)) return registration
   }
 
   return undefined
@@ -60,6 +64,9 @@ const agentIdIn = (receipts: ReadonlyArray<TransactionReceipt>, { contracts, nft
   }).find(({ address, args }) => args.tokenId === nft.tokenId && isAddressEqual(address, contracts.adapter))
     ?.args.agentId
 
+const already = ({ reader }: NftContext, agentId: bigint, detail?: string) =>
+  new AgentError.AgentError({ reason: new AgentError.AlreadyRegistered({ agentId, detail }), ...reader.context })
+
 /** @internal */
 export const register = <E>(
   options: EffectIdentity.register.Options<E>
@@ -72,25 +79,21 @@ export const register = <E>(
     plan: Effect.fnUntraced(function*({ account, awakened, earlier, sender }) {
       const context = yield* nftContext(awakened, options.nft, { operation, account })
       const { contracts, nft, reader } = context
-      const already = (agentId: bigint, detail?: string) =>
-        new AgentError.AgentError({
-          reason: new AgentError.AlreadyRegistered({ agentId, detail }),
-          ...reader.context
-        })
-
       const twice = registrationIn(earlier, nft)
-      if (twice !== undefined) return yield* already(twice.value.agentId, "an earlier write of this send registers it")
+      if (twice !== undefined) {
+        return yield* already(context, twice.value.agentId, "an earlier write of this send registers it")
+      }
 
       const token = yield* readToken(context, options.standard)
       const from = yield* sender(nft.chainId)
       if (from !== undefined) yield* requireHolder(context, token, from)
 
-      const [agent] = yield* findAgents(context)
-      if (agent !== undefined) return yield* already(agent.agentId)
+      const { agents: [agent], next: seen, pinned } = yield* lookUp(context)
+      if (agent !== undefined) return yield* already(context, agent.agentId)
 
       const before = Arr.filter(earlier, (plan) => plan.chainId === nft.chainId && registrations.has(plan)).length
       const fileUrl = yield* fileUrlFor(reader.context)
-      const next = yield* nextAgentId(context)
+      const next = seen ?? (yield* nextAgentId(pinned))
       const plan = makePlan({
         operation,
         chainId: nft.chainId,
@@ -111,17 +114,43 @@ export const register = <E>(
         warnings: fileWarnings(fileUrl)
       })
       registrations.set(plan, {
-        nft,
-        value: { agentId: next + BigInt(before), ubid: bindingHash(context, standardIds[token.standard]) }
+        context,
+        value: { agentId: next + BigInt(before), ubid: bindingHash(context, standardIds[token.standard]) },
+        unread: { firstAgentId: next, fromBlock: pinned.reader.blockNumber },
+        changedBy: []
       })
 
       return plan
+    }),
+    exclusive: (plan) => {
+      const { nft } = registrationOf(plan).context
+
+      return `register/${nft.chainId}/${nft.address}/${nft.tokenId}`
+    },
+    // A plan can wait for its user for minutes, and a second agent could never be removed.
+    sign: Effect.fnUntraced(function*(plan) {
+      const { context, unread } = registrationOf(plan)
+      const [agent] = yield* findNewAgents(context, unread)
+
+      return agent === undefined ? plan : yield* already(context, agent.agentId)
     }),
     value: (plan) => registrationOf(plan).value,
     confirmed: Effect.fnUntraced(function*({ plan, reader, receipts, value }) {
       const context = yield* nftContext(reader.awakened, options.nft, { operation })
       const agentId = agentIdIn(receipts, context) ??
         (yield* findAgents(context))[0]?.agentId
+      // Only a batch gets here with another ID: sent apart, the changes check it first.
+      if (agentId !== undefined && agentId !== value.agentId && registrationOf(plan).changedBy.length > 0) {
+        return yield* new AgentError.AgentError({
+          reason: new AgentError.AgentIdTaken({
+            agentId,
+            changedAgentId: value.agentId,
+            detail: Arr.join(registrationOf(plan).changedBy, ", ")
+          }),
+          ...reader.context,
+          planId: plan.id
+        })
+      }
       if (agentId !== undefined) return { ...value, agentId }
 
       return yield* new AgentError.AgentError({

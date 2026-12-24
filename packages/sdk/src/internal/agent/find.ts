@@ -110,5 +110,9 @@ export const findAll = (
     options.cursor,
     (cursor) =>
       Effect.map(find(awakened, { ...options, cursor } as Agent.find.Parameters), (page) =>
-        [page.items, page.cursor === null ? Option.none() : Option.some<string | undefined>(page.cursor)] as const)
+        // An indexer that names the same page again would be asked forever.
+        [
+          page.items,
+          page.cursor === null || page.cursor === cursor ? Option.none() : Option.some<string | undefined>(page.cursor)
+        ] as const)
   )

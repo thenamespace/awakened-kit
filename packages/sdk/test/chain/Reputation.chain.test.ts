@@ -3,7 +3,7 @@ import { Awakened, NftWallet, Payments, Reputation, Write } from "@awakened-fun/
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"
-import { type Address, encodeFunctionData, numberToHex, zeroHash } from "viem"
+import { type Address, encodeFunctionData, numberToHex, toFunctionSelector, zeroHash } from "viem"
 
 import { awakenedKitty, nft as ape, reputationAbi } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
@@ -158,6 +158,29 @@ DevnetTest.layer(Local, { isolate: true })("Reputation", (it) => {
       }).pipe(Effect.provide(layer))
 
       assert.deepStrictEqual(answers, [[1, true], [1, false]])
+    }))
+
+  // An author can give so much that no call can read it.
+  it.effect("reads the others when one author gave more than the RPC can read, and says that some is missing", () =>
+    Effect.gen(function*() {
+      const { ethereum, layer, options, otherLayer } = yield* withPeople
+      yield* Write.send(Reputation.give({ nft, value: 80 })).pipe(Effect.provide(otherLayer))
+      const readAllFeedback = toFunctionSelector("readAllFeedback(uint256,address[],string,string,bool)").slice(2)
+      const spammed = Awakened.layer({
+        ...options,
+        transports: nodeBehind(ethereum, ({ method, params }) => {
+          const data = method === "eth_call" ? params[0].data : ""
+          if (data.includes(readAllFeedback) && data.includes(spender.slice(2))) {
+            throw Object.assign(new Error("execution aborted (timeout = 5s)"), { code: -32000 })
+          }
+        })
+      })
+      const read = Reputation.list({ nft, authors: [other.address, spender] })
+
+      const [all, some] = [yield* read.pipe(Effect.provide(layer)), yield* read.pipe(Effect.provide(spammed))]
+
+      assert.deepStrictEqual([all.items.length, all.isComplete], [1, true])
+      assert.deepStrictEqual([some.items.map(({ author }) => author), some.isComplete], [[other.address], false])
     }))
 
   it.effect("knows who held the NFT as far back as the RPC has blocks, and says so", () =>

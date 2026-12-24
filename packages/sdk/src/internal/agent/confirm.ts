@@ -35,29 +35,43 @@ export interface Binding {
 }
 
 /**
+ * The NFT the adapter's answer is about, or `undefined` when it is about none.
+ *
+ * @internal
+ */
+export const bindingFrom = (
+  chainId: number,
+  { boundAddress, standard: number, tokenId }: {
+    readonly boundAddress: Address
+    readonly standard: number
+    readonly tokenId: bigint
+  }
+): Binding | undefined => {
+  const standard = standards[number]
+
+  return standard === undefined || boundAddress === zeroAddress
+    ? undefined
+    : { nft: { chainId, address: boundAddress, tokenId }, standard, number }
+}
+
+/**
  * The NFT an agent belongs to, or `undefined` for an agent that does not exist or belongs to no NFT.
  *
  * @internal
  */
-export const readBinding = Effect.fnUntraced(function*(
+export const readBinding = (
   { contracts, reader }: ChainContext,
   agentId: bigint
-): Effect.fn.Return<Binding | undefined, ReadError> {
-  const binding = yield* readContractOrUndefined(reader, {
-    address: contracts.adapter,
-    abi: adapterAbi,
-    functionName: "bindingOf",
-    args: [agentId]
-  })
-  const standard = standards[binding?.standard ?? -1]
-  if (binding === undefined || standard === undefined || binding.boundAddress === zeroAddress) return undefined
-
-  return {
-    nft: { chainId: reader.chainId, address: binding.boundAddress, tokenId: binding.tokenId },
-    standard,
-    number: binding.standard
-  }
-})
+): Effect.Effect<Binding | undefined, ReadError> =>
+  Effect.map(
+    readContractOrUndefined(reader, {
+      address: contracts.adapter,
+      abi: adapterAbi,
+      functionName: "bindingOf",
+      args: [agentId]
+    }),
+    (binding) => binding === undefined ? undefined : bindingFrom(reader.chainId, binding)
+  )
 
 // Who holds the NFT, or `undefined` when nobody does, or not `expected`.
 const readHolder = Effect.fnUntraced(function*(

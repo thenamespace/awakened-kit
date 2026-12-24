@@ -104,7 +104,11 @@ export const relate = Effect.fnUntraced(function*<S extends Statement>(
   const relationOf = yield* relationNow(context, token, payments)
   const now = yield* Effect.forEach(statements, ({ author }) => relationOf(author), { concurrency: "unbounded" })
 
-  const others = Arr.filter(statements, (_, index) => now[index] === null)
+  // Anybody can give a critic one of a token many can hold, and make a holder of them. So these count only when they held
+  // it as they said it.
+  const isUnsure = (relation: Reviews.Relation | null | undefined) =>
+    relation === null || (token.holder === null && relation === "holder")
+  const others = Arr.filter(statements, (_, index) => isUnsure(now[index]))
   const said = Arr.zip(others, yield* blocksOf(others))
   const blocks = Arr.take(
     Arr.dedupe(Arr.filter(Arr.map(said, ([, blockNumber]) => blockNumber), Predicate.isNotUndefined)),
@@ -139,7 +143,11 @@ export const relate = Effect.fnUntraced(function*<S extends Statement>(
   return {
     statements: Arr.map(statements, (statement, index) => ({
       ...statement,
-      relation: now[index] ?? (held.get(statement) === true ? "past-holder" : null)
+      relation: !isUnsure(now[index])
+        ? now[index] ?? null
+        : held.get(statement) !== true
+        ? null
+        : now[index] ?? "past-holder"
     })),
     isComplete: Arr.every(others, (statement) => held.get(statement) !== undefined)
   }

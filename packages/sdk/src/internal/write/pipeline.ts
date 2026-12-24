@@ -1,3 +1,4 @@
+import * as Arr from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Result from "effect/Result"
 import { type Address, isAddressEqual } from "viem"
@@ -257,9 +258,15 @@ export const send = (
   options: SendOptions
 ): Effect.Effect<Write.Write.Result<unknown>, AwakenedError.AwakenedError> =>
   planInput(awakened, input, options).pipe(
-    Effect.flatMap((prepared) =>
-      withPlanLock(prepared.plan.id, "Write.send", sendPrepared(awakened, prepared, options))
-    ),
+    Effect.flatMap((prepared) => {
+      const context = { operation: "Write.send", planId: prepared.plan.id }
+
+      return Arr.reduce(
+        [context.planId, ...prepared.exclusive ?? []],
+        sendPrepared(awakened, prepared, options),
+        (effect, name) => withPlanLock(name, context, effect)
+      )
+    }),
     Effect.withSpan("Write.send")
   )
 
@@ -278,7 +285,7 @@ export const resume = Effect.fn("Write.resume")(function*(
   const id = "plan" in target ? target.plan.id : target.id
   const result = yield* withPlanLock(
     id,
-    operation,
+    { operation, planId: id },
     Effect.gen(function*() {
       // Another send may have moved on since the app read its progress.
       const saved = "plan" in target

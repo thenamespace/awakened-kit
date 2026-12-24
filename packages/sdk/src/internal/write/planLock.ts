@@ -33,24 +33,25 @@ const lockInBrowser = (id: string): Promise<(() => Promise<void>) | undefined> =
 }
 
 /**
- * Runs `effect` while nobody else sends the plan: not this process, and in a browser no other tab. Two sends of one plan
- * would each send the steps that are left. Fails with `PlanInProgress` when somebody does.
+ * Runs `effect` while nobody else holds `name`: not this process, and in a browser no other tab. Fails with
+ * `PlanInProgress` when somebody does. The name is a plan's ID, since two sends of one plan would each send the steps that
+ * are left, or something that must not happen twice.
  *
  * @internal
  */
 export const withPlanLock = <A, E, R>(
-  id: string,
-  operation: string,
+  name: string,
+  context: { readonly operation: string; readonly planId: string },
   effect: Effect.Effect<A, E, R>
 ): Effect.Effect<A, E | PlanError.PlanError, R> =>
   Effect.acquireUseRelease(
     Effect.gen(function*() {
-      const busy = new PlanError.PlanError({ reason: new PlanError.PlanInProgress({}), operation, planId: id })
-      if (held.has(id)) return yield* busy
-      held.add(id)
-      const release = yield* Effect.promise(() => lockInBrowser(id))
+      const busy = new PlanError.PlanError({ reason: new PlanError.PlanInProgress({}), ...context })
+      if (held.has(name)) return yield* busy
+      held.add(name)
+      const release = yield* Effect.promise(() => lockInBrowser(name))
       if (release === undefined) {
-        held.delete(id)
+        held.delete(name)
 
         return yield* busy
       }
@@ -58,5 +59,5 @@ export const withPlanLock = <A, E, R>(
       return release
     }),
     () => effect,
-    (release) => Effect.promise(() => release()).pipe(Effect.ensuring(Effect.sync(() => held.delete(id))))
+    (release) => Effect.promise(() => release()).pipe(Effect.ensuring(Effect.sync(() => held.delete(name))))
   )

@@ -33,6 +33,8 @@ const maxReviews = 2000
 const pageSize = 200
 // An RPC that indexes logs answers at once. The rest would keep the call waiting, and an indexer has it all.
 const maxLogRequests = 20
+// An RPC takes at most 1,000 values for one topic.
+const maxTopics = 500
 
 /**
  * The hash that reviews of the NFT's agent name (ERC-8217). A token that many can hold can have an agent under a second
@@ -64,6 +66,8 @@ const fromIndexer = Effect.fnUntraced(function*(
     )
     reviews.push(...page.items)
     if (page.cursor === null) return { reviews, isComplete: true }
+    // An indexer that names the same page again, or has nothing on one, would be asked forever.
+    if (page.cursor === cursor || page.items.length === 0) break
     cursor = page.cursor
   }
 
@@ -88,21 +92,20 @@ const fromLogs = Effect.fnUntraced(function*(
     firstBlock(reader, yield* latestBlock(reader)),
     maxLogRequests
   )
-  const [first] = made.logs
+  const newest = made.logs.slice(-maxReviews)
+  const [first] = newest
   if (first === undefined) return { reviews: [], isComplete: made.isComplete }
 
-  const attestations = Arr.flatMap(made.logs, (log) => {
+  const attestations = Arr.flatMap(newest, (log) => {
     const event = decodeLog(log)
 
     return event?.eventName === "Attested" ? [{ log, args: event.args }] : []
   })
-  const gone = yield* readHistory(
-    reader,
-    { address, topics: [revoked, Arr.dedupe(Arr.map(attestations, ({ args }) => args.attestationId))] },
-    first.blockNumber ?? BigInt(0),
-    maxLogRequests
+  const gone = yield* Effect.forEach(
+    Arr.chunksOf(Arr.dedupe(Arr.map(attestations, ({ args }) => args.attestationId)), maxTopics),
+    (ids) => readHistory(reader, { address, topics: [revoked, ids] }, first.blockNumber ?? BigInt(0), maxLogRequests)
   )
-  const revokes = Arr.flatMap(gone.logs, (log) => {
+  const revokes = Arr.flatMap(gone.flatMap(({ logs }) => logs), (log) => {
     const event = decodeLog(log)
 
     return event?.eventName === "AttestationRevoked" ? [{ log, args: event.args }] : []
@@ -143,7 +146,7 @@ const fromLogs = Effect.fnUntraced(function*(
         )
       }]
     }),
-    isComplete: made.isComplete && gone.isComplete
+    isComplete: made.isComplete && made.logs.length <= maxReviews && Arr.every(gone, ({ isComplete }) => isComplete)
   }
 })
 

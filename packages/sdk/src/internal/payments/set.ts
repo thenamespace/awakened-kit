@@ -112,7 +112,7 @@ export const set = (
     explain: [explainGuess, explainSignature],
     plan: Effect.fnUntraced(function*(planContext) {
       const { account } = planContext
-      const { agentId, context } = yield* planAgent(planContext, options, operation)
+      const { agentId, context, preconditions } = yield* planAgent(planContext, options, operation)
       const { contracts, nft, reader } = context
       const receiver = yield* receiverOf(context, options, planContext)
       const to = receiver.address
@@ -127,6 +127,7 @@ export const set = (
       const stepWith = ({ deadline, signature }: Permission): Plan.Step => ({
         id: "setPaymentAddress",
         description: `Send the payments of agent ${agentId} to ${to}`,
+        preconditions,
         calls: [...receiver.calls, {
           to: contracts.adapter,
           data: encodeFunctionData({

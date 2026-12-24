@@ -4,7 +4,6 @@
  * @stability stable
  * @since 0.1.0
  */
-import * as Data from "effect/Data"
 import * as Predicate from "effect/Predicate"
 import type { Address } from "viem"
 
@@ -26,7 +25,7 @@ const TypeId = "~@awakened-fun/sdk/AgentError" as const
  * @since 0.1.0
  */
 export class AlreadyRegistered
-  extends Data.TaggedError("AlreadyRegistered")<AwakenedError.ReasonFields & { readonly agentId: bigint }>
+  extends internal.reason("AlreadyRegistered")<AwakenedError.ReasonFields & { readonly agentId: bigint }>
 {
   readonly code = "ALREADY_REGISTERED"
   readonly isRetryable: boolean = false
@@ -47,7 +46,7 @@ export class AlreadyRegistered
  * @category errors
  * @since 0.1.0
  */
-export class NotRegistered extends Data.TaggedError("NotRegistered")<
+export class NotRegistered extends internal.reason("NotRegistered")<
   AwakenedError.ReasonFields & { readonly agentId?: bigint | undefined }
 > {
   readonly code = "NOT_REGISTERED"
@@ -71,16 +70,37 @@ export class NotRegistered extends Data.TaggedError("NotRegistered")<
  * agent's ID. In one atomic batch nothing landed, and the same send can be repeated. Without batches the agent may be
  * registered by now, so send the other writes alone.
  *
+ * With `changedAgentId` the send landed, and retrying fails: the expected ID went to another agent of the same sender,
+ * which got the changes. That happens when two sends each register an agent and change it. Change both agents again.
+ *
  * @stability stable
  * @category errors
  * @since 0.1.0
  */
-export class AgentIdTaken extends Data.TaggedError("AgentIdTaken")<AwakenedError.ReasonFields> {
+export class AgentIdTaken extends internal.reason("AgentIdTaken")<
+  AwakenedError.ReasonFields & {
+    /** The NFT's agent, when the send registered it. */
+    readonly agentId?: bigint | undefined
+    /** The sender's other agent, which got the changes meant for this one. */
+    readonly changedAgentId?: bigint | undefined
+  }
+> {
   readonly code = "AGENT_ID_TAKEN"
-  readonly isRetryable: boolean = true
-  readonly hint: string = "Send again. If the agent was registered already, leave `Identity.register` out."
+  get isRetryable(): boolean {
+    return this.changedAgentId === undefined
+  }
+  get hint(): string {
+    return this.changedAgentId === undefined
+      ? "Send again. If the agent was registered already, leave `Identity.register` out."
+      : `Send the changes for agent ${this.agentId} again, without \`Identity.register\`, and restore agent ${this.changedAgentId}.`
+  }
   override get message(): string {
-    return internal.withDetail("Another agent was registered first and took the expected ID", this.detail)
+    return internal.withDetail(
+      this.changedAgentId === undefined
+        ? "Another agent was registered first and took the expected ID"
+        : `The changes meant for agent ${this.agentId} went to agent ${this.changedAgentId}`,
+      this.detail
+    )
   }
 }
 
@@ -95,7 +115,7 @@ export class AgentIdTaken extends Data.TaggedError("AgentIdTaken")<AwakenedError
  * @category errors
  * @since 0.1.0
  */
-export class NotHolder extends Data.TaggedError("NotHolder")<
+export class NotHolder extends internal.reason("NotHolder")<
   AwakenedError.ReasonFields & {
     readonly sender: Address
     /** Who holds the NFT; `undefined` for a token with many holders. */
@@ -127,7 +147,7 @@ export class NotHolder extends Data.TaggedError("NotHolder")<
  * @category errors
  * @since 0.1.0
  */
-export class OwnAgent extends Data.TaggedError("OwnAgent")<AwakenedError.ReasonFields & { readonly sender: Address }> {
+export class OwnAgent extends internal.reason("OwnAgent")<AwakenedError.ReasonFields & { readonly sender: Address }> {
   readonly code = "OWN_AGENT"
   readonly isRetryable: boolean = false
   readonly hint: string = "Only somebody else can rate an agent. The holder can answer with `Reviews.comment`."
@@ -149,7 +169,7 @@ export class OwnAgent extends Data.TaggedError("OwnAgent")<AwakenedError.ReasonF
  * @since 0.1.0
  */
 export class TokenNotSupported
-  extends Data.TaggedError("TokenNotSupported")<AwakenedError.ReasonFields & { readonly address: Address }>
+  extends internal.reason("TokenNotSupported")<AwakenedError.ReasonFields & { readonly address: Address }>
 {
   readonly code = "TOKEN_NOT_SUPPORTED"
   readonly isRetryable: boolean = false
@@ -172,7 +192,7 @@ export class TokenNotSupported
  * @since 0.1.0
  */
 export class TokenNotFound
-  extends Data.TaggedError("TokenNotFound")<AwakenedError.ReasonFields & { readonly tokenId: bigint }>
+  extends internal.reason("TokenNotFound")<AwakenedError.ReasonFields & { readonly tokenId: bigint }>
 {
   readonly code = "TOKEN_NOT_FOUND"
   readonly isRetryable: boolean = false
@@ -195,7 +215,7 @@ export class TokenNotFound
  * @since 0.1.0
  */
 export class NoSingleOwner
-  extends Data.TaggedError("NoSingleOwner")<AwakenedError.ReasonFields & { readonly standard: Nft.Standard }>
+  extends internal.reason("NoSingleOwner")<AwakenedError.ReasonFields & { readonly standard: Nft.Standard }>
 {
   readonly code = "NO_SINGLE_OWNER"
   readonly isRetryable: boolean = false
@@ -221,7 +241,7 @@ export class NoSingleOwner
  * @since 0.1.0
  */
 export class SignatureRequired
-  extends Data.TaggedError("SignatureRequired")<AwakenedError.ReasonFields & { readonly address?: Address | undefined }>
+  extends internal.reason("SignatureRequired")<AwakenedError.ReasonFields & { readonly address?: Address | undefined }>
 {
   readonly code = "SIGNATURE_REQUIRED"
   readonly isRetryable: boolean = false
@@ -246,7 +266,7 @@ export class SignatureRequired
  * @category errors
  * @since 0.1.0
  */
-export class SignatureExpired extends Data.TaggedError("SignatureExpired")<AwakenedError.ReasonFields> {
+export class SignatureExpired extends internal.reason("SignatureExpired")<AwakenedError.ReasonFields> {
   readonly code = "SIGNATURE_EXPIRED"
   readonly isRetryable: boolean = true
   readonly hint: string = "Send again, and approve both prompts within 4 minutes."
@@ -267,7 +287,7 @@ export class SignatureExpired extends Data.TaggedError("SignatureExpired")<Awake
  * @category errors
  * @since 0.1.0
  */
-export class FileInvalid extends Data.TaggedError("FileInvalid")<
+export class FileInvalid extends internal.reason("FileInvalid")<
   AwakenedError.ReasonFields & { readonly url?: string | undefined }
 > {
   readonly code = "FILE_INVALID"
@@ -289,7 +309,7 @@ export class FileInvalid extends Data.TaggedError("FileInvalid")<
  * @category errors
  * @since 0.1.0
  */
-export class FileUnavailable extends Data.TaggedError("FileUnavailable")<
+export class FileUnavailable extends internal.reason("FileUnavailable")<
   AwakenedError.ReasonFields & { readonly url: string; readonly status?: number | undefined }
 > {
   readonly code = "FILE_UNAVAILABLE"
@@ -313,7 +333,7 @@ export class FileUnavailable extends Data.TaggedError("FileUnavailable")<
  * @category errors
  * @since 0.1.0
  */
-export class FileUploadFailed extends Data.TaggedError("FileUploadFailed")<AwakenedError.ReasonFields> {
+export class FileUploadFailed extends internal.reason("FileUploadFailed")<AwakenedError.ReasonFields> {
   readonly code = "FILE_UPLOAD_FAILED"
   readonly isRetryable: boolean = true
   readonly hint: string = "Look at `cause`. Without `upload` the file is stored onchain."

@@ -4,7 +4,6 @@
  * @stability stable
  * @since 0.1.0
  */
-import * as Data from "effect/Data"
 import * as Predicate from "effect/Predicate"
 import type { Address } from "viem"
 
@@ -25,7 +24,7 @@ const TypeId = "~@awakened-fun/sdk/ConfigError" as const
  * @since 0.1.0
  */
 export class UnknownChain
-  extends Data.TaggedError("UnknownChain")<AwakenedError.ReasonFields & { readonly chainId: number }>
+  extends internal.reason("UnknownChain")<AwakenedError.ReasonFields & { readonly chainId: number }>
 {
   readonly code = "UNKNOWN_CHAIN"
   readonly isRetryable: boolean = false
@@ -47,7 +46,7 @@ export class UnknownChain
  * @since 0.1.0
  */
 export class InvalidDeployment
-  extends Data.TaggedError("InvalidDeployment")<AwakenedError.ReasonFields & { readonly issues: ReadonlyArray<string> }>
+  extends internal.reason("InvalidDeployment")<AwakenedError.ReasonFields & { readonly issues: ReadonlyArray<string> }>
 {
   readonly code = "INVALID_DEPLOYMENT"
   readonly isRetryable: boolean = false
@@ -69,7 +68,7 @@ export class InvalidDeployment
  * @since 0.1.0
  */
 export class ChainNotConfigured
-  extends Data.TaggedError("ChainNotConfigured")<AwakenedError.ReasonFields & { readonly chainId: number }>
+  extends internal.reason("ChainNotConfigured")<AwakenedError.ReasonFields & { readonly chainId: number }>
 {
   readonly code = "CHAIN_NOT_CONFIGURED"
   readonly isRetryable: boolean = false
@@ -91,7 +90,7 @@ export class ChainNotConfigured
  * @category errors
  * @since 0.1.0
  */
-export class ContractNotDeployed extends Data.TaggedError("ContractNotDeployed")<
+export class ContractNotDeployed extends internal.reason("ContractNotDeployed")<
   AwakenedError.ReasonFields & { readonly address?: Address | undefined }
 > {
   readonly code = "CONTRACT_NOT_DEPLOYED"
@@ -115,7 +114,7 @@ export class ContractNotDeployed extends Data.TaggedError("ContractNotDeployed")
  * @since 0.1.0
  */
 export class UnsupportedOnDeployment
-  extends Data.TaggedError("UnsupportedOnDeployment")<AwakenedError.ReasonFields & { readonly feature: string }>
+  extends internal.reason("UnsupportedOnDeployment")<AwakenedError.ReasonFields & { readonly feature: string }>
 {
   readonly code = "UNSUPPORTED_ON_DEPLOYMENT"
   readonly isRetryable: boolean = false
@@ -137,7 +136,7 @@ export class UnsupportedOnDeployment
  * @category errors
  * @since 0.1.0
  */
-export class InvalidOption extends Data.TaggedError("InvalidOption")<
+export class InvalidOption extends internal.reason("InvalidOption")<
   AwakenedError.ReasonFields & { readonly option: string; readonly value?: unknown }
 > {
   readonly code = "INVALID_OPTION"
@@ -162,7 +161,7 @@ export class InvalidOption extends Data.TaggedError("InvalidOption")<
  * @category errors
  * @since 0.1.0
  */
-export class IndexerNotConfigured extends Data.TaggedError("IndexerNotConfigured")<AwakenedError.ReasonFields> {
+export class IndexerNotConfigured extends internal.reason("IndexerNotConfigured")<AwakenedError.ReasonFields> {
   readonly code = "INDEXER_NOT_CONFIGURED"
   readonly isRetryable: boolean = false
   readonly hint: string =

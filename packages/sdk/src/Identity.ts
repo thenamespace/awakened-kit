@@ -156,6 +156,8 @@ export declare namespace register {
  * **Gotchas**
  *
  * - The link is permanent. Nobody can remove an agent, or give it to another NFT.
+ * - The contract does not refuse a second agent, so the SDK does. It cannot see a transaction that another device sends at
+ *   the same moment.
  * - A client with `indexer: null` reads the adapter's whole history for the lookup, which many public RPCs refuse.
  * - The agent has no payment address yet. `Payments.set` sets it.
  * - The file cannot name the agent's ID yet. Add it later: on your server, or with `Identity.setFileUrl`.

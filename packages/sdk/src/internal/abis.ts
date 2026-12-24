@@ -11,6 +11,7 @@ export const adapterAbi = parseAbi([
   "function setAgentURI(uint256 agentId, string newURI)",
   "function tokenURI(uint256 agentId) view returns (string)",
   "function bindingOf(uint256 agentId) view returns (Binding)",
+  "function bindingHashOf(uint256 agentId) view returns (bytes32)",
   "function getAgentWallet(uint256 agentId) view returns (address)",
   "function setAgentWallet(uint256 agentId, address newWallet, uint256 deadline, bytes signature)",
   "function unsetAgentWallet(uint256 agentId)",

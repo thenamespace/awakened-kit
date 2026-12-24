@@ -2,10 +2,11 @@ import * as Arr from "effect/Array"
 import * as Data from "effect/Data"
 import { NodeInspectSymbol } from "effect/Inspectable"
 import * as Predicate from "effect/Predicate"
+import * as Rec from "effect/Record"
 
 import type * as AwakenedError from "../../AwakenedError.ts"
 import { version as packageVersion } from "../version.ts"
-import { redactUrls } from "./redact.ts"
+import { redactCause, redactUrls } from "./redact.ts"
 
 // What every error family shares, kept apart from `AwakenedError.ts`: that module's union names every family, so
 // the families can't import it at runtime.
@@ -18,6 +19,48 @@ export const TypeId = "~@awakened-fun/sdk/AwakenedError" as const
 /** @internal */
 export const isAwakenedError = (u: unknown): u is AwakenedError.AwakenedError => Predicate.hasProperty(u, TypeId)
 
+// JSON has no `bigint`, and a log that throws loses the error it was about.
+const toJsonValue = (value: unknown): unknown => {
+  if (Predicate.isBigInt(value)) return `${value}`
+  if (Arr.isArray(value)) return Arr.map(value, toJsonValue)
+
+  return Predicate.isObject(value) && Object.getPrototypeOf(value) === Object.prototype
+    ? Rec.map(value as Record<string, unknown>, toJsonValue)
+    : value
+}
+
+const jsonOf = (error: { readonly message: string }, message: string): Record<string, unknown> => {
+  const json: Record<string, unknown> = { message }
+  for (const [key, value] of Object.entries(error)) {
+    if (key !== "cause" && !key.startsWith("~")) json[key] = toJsonValue(value)
+  }
+
+  return json
+}
+
+/**
+ * `Data.TaggedError` for a reason.
+ *
+ * **Details**
+ *
+ * - viem's errors carry the RPC's URL, which often has a key in it, and error trackers follow `cause`. The cause keeps its
+ *   class and its fields, without the key.
+ * - Not internal: each reason's declaration extends it.
+ */
+export const reason: typeof Data.TaggedError = (tag) => {
+  const Base = Data.TaggedError(tag) as unknown as new(fields?: object) => Error
+  class Reason extends Base {
+    constructor(fields?: { readonly cause?: unknown }) {
+      super(fields?.cause === undefined ? fields : { ...fields, cause: redactCause(fields.cause) })
+    }
+    toJSON() {
+      return jsonOf(this, this.message)
+    }
+  }
+
+  return Reason as never
+}
+
 /**
  * `Data.TaggedError` for a family. Effect prints its errors as plain fields in Node.js, so a logged one would show neither
  * its message nor its stack.
@@ -29,9 +72,16 @@ export const isAwakenedError = (u: unknown): u is AwakenedError.AwakenedError =>
  */
 export const family: typeof Data.TaggedError = (tag) => {
   const Family = Data.TaggedError(tag)
-  Object.defineProperty(Family.prototype, NodeInspectSymbol, {
-    value(this: Error) {
-      return this.stack ?? `${this.name}: ${this.message}`
+  Object.defineProperties(Family.prototype, {
+    [NodeInspectSymbol]: {
+      value(this: Error) {
+        return this.stack ?? `${this.name}: ${this.message}`
+      }
+    },
+    toJSON: {
+      value(this: AwakenedError.AwakenedError) {
+        return { ...jsonOf(this, this.shortMessage), code: this.code, hint: this.hint, isRetryable: this.isRetryable }
+      }
     }
   })
 

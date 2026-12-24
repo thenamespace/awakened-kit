@@ -1,3 +1,5 @@
+import * as Arr from "effect/Array"
+import * as Predicate from "effect/Predicate"
 import * as Result from "effect/Result"
 
 // RPC URLs often carry an API key in the path (`/v2/<key>`) or the query (`?apikey=`), and
@@ -31,3 +33,37 @@ export const redactUrl = (url: string): string => {
  */
 export const redactUrls = (text: string): string =>
   text.replace(/\b(?:https?|wss?):\/\/[^\s"'<>)]+/gu, (url) => redactUrl(url))
+
+const redactField = (value: unknown, depth: number): unknown => {
+  if (Predicate.isString(value)) return redactUrls(value)
+  if (!Arr.isArray(value)) return redactCause(value, depth + 1)
+  const redacted = Arr.map(value, (item) => Predicate.isString(item) ? redactUrls(item) : item)
+
+  return Arr.some(redacted, (item, index) => item !== value[index]) ? redacted : value
+}
+
+/**
+ * An error and the errors behind it, their URLs redacted. One that has no URL with a secret stays the same object.
+ * Another is a copy with the same class and fields.
+ *
+ * @internal
+ */
+export const redactCause = (error: unknown, depth = 0): unknown => {
+  if (!Predicate.isError(error) || depth > 16) return error
+
+  // V8 has the stack behind a getter that only answers for the error it belongs to.
+  const fields: Record<string, PropertyDescriptor> = {
+    ...Object.getOwnPropertyDescriptors(error),
+    stack: { value: error.stack, writable: true, configurable: true }
+  }
+  let isSecret = false
+  for (const field of Object.values(fields)) {
+    if (!("value" in field)) continue
+    const redacted = redactField(field.value, depth)
+    if (redacted === field.value) continue
+    field.value = redacted
+    isSecret = true
+  }
+
+  return isSecret ? Object.create(Object.getPrototypeOf(error), fields) : error
+}

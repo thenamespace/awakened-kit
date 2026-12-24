@@ -144,6 +144,44 @@ export const nodeBehind = (
 }
 
 /**
+ * One request to a node.
+ *
+ * @internal
+ */
+export interface RpcRequest {
+  readonly method: string
+  readonly params?: any
+}
+
+/**
+ * The Ethereum node, which answers the requests `isBehind` names as a server does that has no block after `last`.
+ *
+ * @internal
+ */
+export const nodeUntil = (
+  { chain, rpcUrl }: Effect.Success<typeof local>["ethereum"],
+  last: bigint,
+  isBehind: (request: RpcRequest) => boolean
+) => {
+  const node = http(rpcUrl)({ chain })
+  const block = toHex(last)
+
+  return {
+    1: custom({
+      request: (request: RpcRequest) => {
+        if (!isBehind(request)) return node.request(request as never)
+        if (request.method === "eth_blockNumber") return Promise.resolve(block)
+        const [call, at, ...rest] = request.params ?? []
+        if (request.method !== "eth_call") return node.request(request as never)
+        if (at !== "latest" && BigInt(at) > last) throw Object.assign(new Error("header not found"), { code: -32000 })
+
+        return node.request({ method: "eth_call", params: [call, block, ...rest] } as never)
+      }
+    }, { retryCount: 0 })
+  }
+}
+
+/**
  * A client on Ethereum that signs through a browser wallet of the test's account, with a plan storage of its own.
  * `client` changes the client's options.
  *

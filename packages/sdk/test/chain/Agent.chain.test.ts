@@ -89,7 +89,7 @@ DevnetTest.layer(Local, { isolate: true })("Agent.get", (it) => {
       assert.deepStrictEqual([agent.ensName, agent.ensNameError?.code], [null, "FILE_INVALID"])
     }))
 
-  it.effect("asks the RPC twice for an NFT without an agent, and four times with one", () =>
+  it.effect("asks the RPC three times for an NFT without an agent, and five times with one", () =>
     Effect.gen(function*() {
       const { account, ethereum, layer, options } = yield* withWallet()
       yield* holdNft(account.address)
@@ -104,7 +104,7 @@ DevnetTest.layer(Local, { isolate: true })("Agent.get", (it) => {
       yield* Effect.provide(Write.send(Identity.register({ nft, fileUrl: "{\"name\":\"Momo\"}" })), layer)
       yield* Effect.provide(Agent.get({ nft }), counted)
 
-      assert.deepStrictEqual([asleep.length, requests.length], [2, 4])
+      assert.deepStrictEqual([asleep.length, requests.length], [3, 5])
     }))
 
   it.effect("fails when nobody can say whether the NFT has an agent", () =>

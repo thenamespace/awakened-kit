@@ -9,6 +9,20 @@ import { call } from "../rpc/readContract.ts"
 import type { Reader } from "../rpc/reader.ts"
 
 /**
+ * What to check before `steps` go in one transaction: a read that needs an earlier one of them has nothing to say yet.
+ *
+ * @internal
+ */
+export const preconditionsOf = (
+  steps: ReadonlyArray<Plan.Step>
+): ReadonlyArray<{ readonly step: Plan.Step; readonly precondition: Plan.Precondition }> =>
+  Arr.flatMap(steps, (step, index) =>
+    Arr.flatMap(
+      step.preconditions ?? [],
+      (precondition) => index > 0 && precondition.skipInBatch === true ? [] : [{ step, precondition }]
+    ))
+
+/**
  * Fails with `PlanStale` unless every precondition of `steps` still reads as planned, on `reader`'s chain. A read
  * that now reverts changed too; other read failures fail as they are.
  *
@@ -20,7 +34,7 @@ export const checkPreconditions = (
   context: AwakenedError.Context
 ): Effect.Effect<void, PlanError.PlanError | ReadError> =>
   Effect.forEach(
-    Arr.flatMap(steps, (step) => Arr.map(step.preconditions ?? [], (precondition) => ({ step, precondition }))),
+    preconditionsOf(steps),
     ({ step, precondition }) =>
       call(reader, { to: precondition.to, data: precondition.data }).pipe(
         Effect.map((result) => result?.toLowerCase() === precondition.result.toLowerCase()),

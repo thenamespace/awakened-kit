@@ -4,7 +4,6 @@
  * @stability stable
  * @since 0.1.0
  */
-import * as Data from "effect/Data"
 import * as Predicate from "effect/Predicate"
 import type { Address } from "viem"
 
@@ -24,7 +23,7 @@ const TypeId = "~@awakened-fun/sdk/PlanError" as const
  * @category errors
  * @since 0.1.0
  */
-export class PlanStale extends Data.TaggedError("PlanStale")<AwakenedError.ReasonFields> {
+export class PlanStale extends internal.reason("PlanStale")<AwakenedError.ReasonFields> {
   readonly code = "PLAN_STALE"
   readonly isRetryable: boolean = false
   readonly hint: string = "Prepare the plan again."
@@ -44,7 +43,7 @@ export class PlanStale extends Data.TaggedError("PlanStale")<AwakenedError.Reaso
  * @category errors
  * @since 0.1.0
  */
-export class PlanChainMismatch extends Data.TaggedError("PlanChainMismatch")<
+export class PlanChainMismatch extends internal.reason("PlanChainMismatch")<
   AwakenedError.ReasonFields & { readonly expectedChainId: number; readonly actualChainId: number }
 > {
   readonly code = "PLAN_CHAIN_MISMATCH"
@@ -66,7 +65,7 @@ export class PlanChainMismatch extends Data.TaggedError("PlanChainMismatch")<
  * @category errors
  * @since 0.1.0
  */
-export class PlanAccountMismatch extends Data.TaggedError("PlanAccountMismatch")<
+export class PlanAccountMismatch extends internal.reason("PlanAccountMismatch")<
   AwakenedError.ReasonFields & { readonly expected?: Address | undefined; readonly actual?: Address | undefined }
 > {
   readonly code = "PLAN_ACCOUNT_MISMATCH"
@@ -88,7 +87,7 @@ export class PlanAccountMismatch extends Data.TaggedError("PlanAccountMismatch")
  * @category errors
  * @since 0.1.0
  */
-export class PlanInvalid extends Data.TaggedError("PlanInvalid")<AwakenedError.ReasonFields> {
+export class PlanInvalid extends internal.reason("PlanInvalid")<AwakenedError.ReasonFields> {
   readonly code = "PLAN_INVALID"
   readonly isRetryable: boolean = false
   readonly hint: string = "Pass text `Plan.toJson` wrote, or a plan with at least one call."
@@ -108,7 +107,7 @@ export class PlanInvalid extends Data.TaggedError("PlanInvalid")<AwakenedError.R
  * @category errors
  * @since 0.1.0
  */
-export class PlanRouteRequired extends Data.TaggedError("PlanRouteRequired")<AwakenedError.ReasonFields> {
+export class PlanRouteRequired extends internal.reason("PlanRouteRequired")<AwakenedError.ReasonFields> {
   readonly code = "PLAN_ROUTE_REQUIRED"
   readonly isRetryable: boolean = false
   readonly hint: string = "Resume with the same `via` the plan was sent with."
@@ -118,7 +117,8 @@ export class PlanRouteRequired extends Data.TaggedError("PlanRouteRequired")<Awa
 }
 
 /**
- * The plan is being sent already, by this process or another tab of the browser.
+ * The plan is being sent already, by this process or another tab of the browser. Or another send there registers the same
+ * NFT, which must not happen twice.
  *
  * **Details**
  *
@@ -128,7 +128,7 @@ export class PlanRouteRequired extends Data.TaggedError("PlanRouteRequired")<Awa
  * @category errors
  * @since 0.1.0
  */
-export class PlanInProgress extends Data.TaggedError("PlanInProgress")<AwakenedError.ReasonFields> {
+export class PlanInProgress extends internal.reason("PlanInProgress")<AwakenedError.ReasonFields> {
   readonly code = "PLAN_IN_PROGRESS"
   readonly isRetryable: boolean = true
   readonly hint: string = "Wait for the other send. `Write.resume` then sends what is left, if anything is."
@@ -149,9 +149,7 @@ export class PlanInProgress extends Data.TaggedError("PlanInProgress")<AwakenedE
  * @category errors
  * @since 0.1.0
  */
-export class RouteFailed
-  extends Data.TaggedError("RouteFailed")<AwakenedError.ReasonFields & { readonly via: string }>
-{
+export class RouteFailed extends internal.reason("RouteFailed")<AwakenedError.ReasonFields & { readonly via: string }> {
   readonly code = "ROUTE_FAILED"
   readonly isRetryable: boolean = false
   readonly hint: string = "Read `cause` for the route's own error."
@@ -174,7 +172,7 @@ export class RouteFailed
  * @since 0.1.0
  */
 export class PlanNotFound
-  extends Data.TaggedError("PlanNotFound")<AwakenedError.ReasonFields & { readonly id: string }>
+  extends internal.reason("PlanNotFound")<AwakenedError.ReasonFields & { readonly id: string }>
 {
   readonly code = "PLAN_NOT_FOUND"
   readonly isRetryable: boolean = false
@@ -195,7 +193,7 @@ export class PlanNotFound
  * @category errors
  * @since 0.1.0
  */
-export class PlanUnsigned extends Data.TaggedError("PlanUnsigned")<AwakenedError.ReasonFields> {
+export class PlanUnsigned extends internal.reason("PlanUnsigned")<AwakenedError.ReasonFields> {
   readonly code = "PLAN_UNSIGNED"
   readonly isRetryable: boolean = false
   readonly hint: string = "Send the write itself, or the plan object `Write.prepare` returned."

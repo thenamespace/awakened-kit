@@ -17,6 +17,8 @@ type Erased = (query: unknown, context: Indexer.Indexer.Context) => Effect.Effec
 const isIndexedAgents = (u: unknown): u is Indexer.IndexedAgents =>
   Predicate.hasProperty(u, "agentIds") && Arr.isArray(u.agentIds) && Arr.every(u.agentIds, Predicate.isBigInt)
   && Predicate.hasProperty(u, "newestAgentId") && (u.newestAgentId === null || Predicate.isBigInt(u.newestAgentId))
+  && (!Predicate.hasProperty(u, "newestAgentBlock") || u.newestAgentBlock === undefined
+    || Predicate.isBigInt(u.newestAgentBlock))
 
 const isIndexedClaim = (u: unknown): u is Indexer.IndexedClaim =>
   Predicate.hasProperty(u, "ubid") && isHex(u.ubid) && Predicate.hasProperty(u, "fileUrl")

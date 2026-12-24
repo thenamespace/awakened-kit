@@ -134,6 +134,8 @@ export declare namespace set {
  * - It creates the NFT's wallet when that does not exist yet.
  * - It works in the same `Write.send` as `Identity.register`. When somebody else registers an agent at the same moment, a
  *   batch fails with `AgentError` (`AgentIdTaken`), nothing changes, and sending it again works.
+ * - When that agent is the sender's own too, from another send at the same moment, it gets the address. The error then has
+ *   `changedAgentId`.
  * - It fails with `AgentError` (`SignatureRequired`) for an address the sender cannot sign for.
  *
  * **Gotchas**

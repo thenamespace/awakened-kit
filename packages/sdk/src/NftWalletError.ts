@@ -5,7 +5,6 @@
  * @stability stable
  * @since 0.1.0
  */
-import * as Data from "effect/Data"
 import * as Predicate from "effect/Predicate"
 import type { Address } from "viem"
 
@@ -26,7 +25,7 @@ const TypeId = "~@awakened-fun/sdk/NftWalletError" as const
  * @category errors
  * @since 0.1.0
  */
-export class NftWalletLocked extends Data.TaggedError("NftWalletLocked")<
+export class NftWalletLocked extends internal.reason("NftWalletLocked")<
   AwakenedError.ReasonFields & { readonly address: Address; readonly until: Date }
 > {
   readonly code = "NFT_WALLET_LOCKED"
@@ -49,7 +48,7 @@ export class NftWalletLocked extends Data.TaggedError("NftWalletLocked")<
  * @category errors
  * @since 0.1.0
  */
-export class OwnershipCycle extends Data.TaggedError("OwnershipCycle")<
+export class OwnershipCycle extends internal.reason("OwnershipCycle")<
   AwakenedError.ReasonFields & { readonly nft: Nft.Nft; readonly to: Address }
 > {
   readonly code = "OWNERSHIP_CYCLE"
@@ -74,7 +73,7 @@ export class OwnershipCycle extends Data.TaggedError("OwnershipCycle")<
  * @category errors
  * @since 0.1.0
  */
-export class NftWalletNotCreated extends Data.TaggedError("NftWalletNotCreated")<
+export class NftWalletNotCreated extends internal.reason("NftWalletNotCreated")<
   AwakenedError.ReasonFields & { readonly address: Address }
 > {
   readonly code = "NFT_WALLET_NOT_CREATED"
@@ -96,7 +95,7 @@ export class NftWalletNotCreated extends Data.TaggedError("NftWalletNotCreated")
  * @category errors
  * @since 0.1.0
  */
-export class NotSupportedByWallet extends Data.TaggedError("NotSupportedByWallet")<
+export class NotSupportedByWallet extends internal.reason("NotSupportedByWallet")<
   AwakenedError.ReasonFields & { readonly feature: string; readonly implementation: Address }
 > {
   readonly code = "NOT_SUPPORTED_BY_WALLET"
@@ -125,7 +124,7 @@ export class NotSupportedByWallet extends Data.TaggedError("NotSupportedByWallet
  * @category errors
  * @since 0.1.0
  */
-export class BundlerRefused extends Data.TaggedError("BundlerRefused")<AwakenedError.ReasonFields> {
+export class BundlerRefused extends internal.reason("BundlerRefused")<AwakenedError.ReasonFields> {
   readonly code = "BUNDLER_REFUSED"
   readonly isRetryable: boolean = false
   readonly hint: string =

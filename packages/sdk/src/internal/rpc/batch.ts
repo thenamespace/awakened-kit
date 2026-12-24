@@ -72,8 +72,21 @@ const isStarved = (cause: unknown): boolean => {
   if (revert instanceof RawContractError) return revert.data === undefined || revert.data === "0x"
 
   // Some nodes fail the whole request instead.
-  return /out ?of ?gas|gas required/iu.test(cause.message)
+  return isExhausted(cause)
 }
+
+/**
+ * Whether a node gave up on a call: it took all the gas or time the node has for one, or answered with too much. A contract
+ * can do that on purpose.
+ *
+ * @internal
+ */
+export const isExhausted = (cause: unknown): boolean =>
+  cause instanceof BaseError && !/rate.?limit|too many requests/iu.test(cause.message)
+  && /out ?of ?gas|gas (?:required|limit|uint)|execution (?:aborted|timeout|timed)|too large|max(?:imum)? .*size/iu
+    .test(
+      cause.message
+    )
 
 const ask = (
   client: Awakened.ViemClient,

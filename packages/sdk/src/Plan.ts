@@ -120,6 +120,11 @@ export interface Precondition {
   readonly data: Hex
   /** The return data the step needs. */
   readonly result: Hex
+  /**
+   * Whether the read only holds once the step before it landed. It is left out when both go in one transaction, where
+   * nothing can be read between them.
+   */
+  readonly skipInBatch?: true | undefined
 }
 
 /**

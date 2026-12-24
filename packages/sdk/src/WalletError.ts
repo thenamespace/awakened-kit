@@ -4,7 +4,6 @@
  * @stability stable
  * @since 0.1.0
  */
-import * as Data from "effect/Data"
 import * as Predicate from "effect/Predicate"
 import type { Address } from "viem"
 
@@ -24,7 +23,7 @@ const TypeId = "~@awakened-fun/sdk/WalletError" as const
  * @category errors
  * @since 0.1.0
  */
-export class WalletNotConfigured extends Data.TaggedError("WalletNotConfigured")<AwakenedError.ReasonFields> {
+export class WalletNotConfigured extends internal.reason("WalletNotConfigured")<AwakenedError.ReasonFields> {
   readonly code = "WALLET_NOT_CONFIGURED"
   readonly isRetryable: boolean = false
   readonly hint: string = "Pass `wallet` or `account` to the client, or `account` to the call."
@@ -44,7 +43,7 @@ export class WalletNotConfigured extends Data.TaggedError("WalletNotConfigured")
  * @category errors
  * @since 0.1.0
  */
-export class UserRejected extends Data.TaggedError("UserRejected")<AwakenedError.ReasonFields> {
+export class UserRejected extends internal.reason("UserRejected")<AwakenedError.ReasonFields> {
   readonly code = "USER_REJECTED"
   readonly isRetryable: boolean = false
   readonly hint: string = "Ask the user to approve the request in their wallet."
@@ -64,7 +63,7 @@ export class UserRejected extends Data.TaggedError("UserRejected")<AwakenedError
  * @category errors
  * @since 0.1.0
  */
-export class ChainMismatch extends Data.TaggedError("ChainMismatch")<
+export class ChainMismatch extends internal.reason("ChainMismatch")<
   AwakenedError.ReasonFields & {
     readonly expectedChainId?: number | undefined
     readonly actualChainId?: number | undefined
@@ -92,7 +91,7 @@ export class ChainMismatch extends Data.TaggedError("ChainMismatch")<
  * @category errors
  * @since 0.1.0
  */
-export class AccountNotFound extends Data.TaggedError("AccountNotFound")<AwakenedError.ReasonFields> {
+export class AccountNotFound extends internal.reason("AccountNotFound")<AwakenedError.ReasonFields> {
   readonly code = "ACCOUNT_NOT_FOUND"
   readonly isRetryable: boolean = false
   readonly hint: string = "Connect an account, or pass `account` to the call."
@@ -112,7 +111,7 @@ export class AccountNotFound extends Data.TaggedError("AccountNotFound")<Awakene
  * @category errors
  * @since 0.1.0
  */
-export class InsufficientEth extends Data.TaggedError("InsufficientEth")<
+export class InsufficientEth extends internal.reason("InsufficientEth")<
   AwakenedError.ReasonFields & { readonly required?: bigint | undefined; readonly available?: bigint | undefined }
 > {
   readonly code = "INSUFFICIENT_ETH"
@@ -134,7 +133,7 @@ export class InsufficientEth extends Data.TaggedError("InsufficientEth")<
  * @category errors
  * @since 0.1.0
  */
-export class InsufficientTokenBalance extends Data.TaggedError("InsufficientTokenBalance")<
+export class InsufficientTokenBalance extends internal.reason("InsufficientTokenBalance")<
   AwakenedError.ReasonFields & {
     readonly token?: Address | undefined
     readonly required?: bigint | undefined
@@ -160,7 +159,7 @@ export class InsufficientTokenBalance extends Data.TaggedError("InsufficientToke
  * @category errors
  * @since 0.1.0
  */
-export class InsufficientAllowance extends Data.TaggedError("InsufficientAllowance")<
+export class InsufficientAllowance extends internal.reason("InsufficientAllowance")<
   AwakenedError.ReasonFields & {
     readonly token?: Address | undefined
     readonly required?: bigint | undefined
@@ -186,7 +185,7 @@ export class InsufficientAllowance extends Data.TaggedError("InsufficientAllowan
  * @category errors
  * @since 0.1.0
  */
-export class WalletBatchUnsupported extends Data.TaggedError("WalletBatchUnsupported")<AwakenedError.ReasonFields> {
+export class WalletBatchUnsupported extends internal.reason("WalletBatchUnsupported")<AwakenedError.ReasonFields> {
   readonly code = "WALLET_BATCH_UNSUPPORTED"
   readonly isRetryable: boolean = false
   readonly hint: string =
@@ -207,7 +206,7 @@ export class WalletBatchUnsupported extends Data.TaggedError("WalletBatchUnsuppo
  * @category errors
  * @since 0.1.0
  */
-export class PermissionsNotSupported extends Data.TaggedError("PermissionsNotSupported")<AwakenedError.ReasonFields> {
+export class PermissionsNotSupported extends internal.reason("PermissionsNotSupported")<AwakenedError.ReasonFields> {
   readonly code = "PERMISSIONS_NOT_SUPPORTED"
   readonly isRetryable: boolean = false
   readonly hint: string = "Ask `Budget.isSupported` first. MetaMask 13.23 and later has it, for its smart accounts."

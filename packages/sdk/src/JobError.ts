@@ -5,7 +5,6 @@
  * @stability stable
  * @since 0.1.0
  */
-import * as Data from "effect/Data"
 import * as Predicate from "effect/Predicate"
 import type { Address } from "viem"
 
@@ -26,7 +25,7 @@ const TypeId = "~@awakened-fun/sdk/JobError" as const
  * @category errors
  * @since 0.1.0
  */
-export class JobNotFound extends Data.TaggedError("JobNotFound")<
+export class JobNotFound extends internal.reason("JobNotFound")<
   AwakenedError.ReasonFields & { readonly jobId?: bigint | undefined }
 > {
   readonly code = "JOB_NOT_FOUND"
@@ -51,7 +50,7 @@ export class JobNotFound extends Data.TaggedError("JobNotFound")<
  * @category errors
  * @since 0.1.0
  */
-export class JobNotReady extends Data.TaggedError("JobNotReady")<
+export class JobNotReady extends internal.reason("JobNotReady")<
   AwakenedError.ReasonFields & { readonly jobId: bigint; readonly status: Jobs.Status; readonly isLate: boolean }
 > {
   readonly code = "JOB_NOT_READY"
@@ -77,7 +76,7 @@ export class JobNotReady extends Data.TaggedError("JobNotReady")<
  * @category errors
  * @since 0.1.0
  */
-export class NotJobRole extends Data.TaggedError("NotJobRole")<
+export class NotJobRole extends internal.reason("NotJobRole")<
   AwakenedError.ReasonFields & {
     readonly jobId: bigint
     readonly role: Jobs.Role
@@ -107,7 +106,7 @@ export class NotJobRole extends Data.TaggedError("NotJobRole")<
  * @category errors
  * @since 0.1.0
  */
-export class PriceChanged extends Data.TaggedError("PriceChanged")<
+export class PriceChanged extends internal.reason("PriceChanged")<
   AwakenedError.ReasonFields & { readonly jobId: bigint; readonly token: Address | null; readonly amount: bigint }
 > {
   readonly code = "PRICE_CHANGED"
@@ -134,7 +133,7 @@ export class PriceChanged extends Data.TaggedError("PriceChanged")<
  * @category errors
  * @since 0.1.0
  */
-export class RefundTooEarly extends Data.TaggedError("RefundTooEarly")<
+export class RefundTooEarly extends internal.reason("RefundTooEarly")<
   AwakenedError.ReasonFields & { readonly jobId: bigint; readonly date: Date }
 > {
   readonly code = "REFUND_TOO_EARLY"

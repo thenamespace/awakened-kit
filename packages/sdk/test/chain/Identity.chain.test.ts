@@ -8,8 +8,8 @@ import {
 import { Awakened, Identity, NftWallet, Reviews, Write } from "@awakened-fun/sdk/effect"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
-import { Effect } from "effect"
-import { http } from "viem"
+import { Array, Effect } from "effect"
+import { type Address, encodeFunctionData, http } from "viem"
 
 import {
   agentAbi,
@@ -23,14 +23,45 @@ import {
   wrappedName
 } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { holdNft, local, registerElsewhere, sent, withWallet, withWalletDuring } from "./clients.test-utils.ts"
+import {
+  holdNft,
+  local,
+  nodeUntil,
+  registerElsewhere,
+  type RpcRequest,
+  sent,
+  withWallet,
+  withWalletDuring
+} from "./clients.test-utils.ts"
 
 const { adapter } = Deployments.ethereum.contracts
+const multicall3 = "0xca11bde05977b3631167028862be2a173976ca11"
 const fileUrl = "https://example.com/momo.json"
 const nft = { chainId: 1, ...ape } as const
 
-const indexing = (agentIds: ReadonlyArray<bigint>, newest: bigint | null = newestAgentId) =>
-  Indexer.make({ id: "test", getAgents: () => Effect.succeed({ agentIds, newestAgentId: newest }) })
+const indexing = (
+  agentIds: ReadonlyArray<bigint>,
+  newest: bigint | null = newestAgentId,
+  newestAgentBlock?: bigint
+) =>
+  Indexer.make({
+    id: "test",
+    getAgents: () => Effect.succeed({ agentIds, newestAgentId: newest, newestAgentBlock })
+  })
+
+// What a registration of `token` by `account` with another program does.
+const registerOutside = Effect.fnUntraced(function*(token: { readonly address: Address; readonly tokenId: bigint }) {
+  const { account, ethereum } = yield* local
+  yield* ethereum.send({
+    account,
+    to: adapter,
+    data: encodeFunctionData({
+      abi: agentAbi,
+      functionName: "register",
+      args: [0, token.address, token.tokenId, "https://example.com/outside.json"]
+    })
+  })
+})
 
 const code = <A, R>(effect: Effect.Effect<A, AwakenedError.AwakenedError, R>) =>
   Effect.map(Effect.flip(effect), (error) => error.code)
@@ -129,6 +160,77 @@ DevnetTest.layer(Local, { isolate: true })("Identity.register", (it) => {
       const error = yield* Effect.flip(register)
 
       assert.deepInclude(error.reason, { _tag: "AlreadyRegistered", agentId: value.agentId })
+    }))
+
+  // Anybody can register agents without an NFT, thousands at a time.
+  it.effect("finds an agent the indexer has not read yet among thousands", () =>
+    Effect.gen(function*() {
+      const { ethereum, options } = yield* local
+      const block = yield* ethereum.use((client) => client.getBlockNumber())
+      const { account, layer } = yield* withWallet()
+      yield* holdNft(account.address)
+      const { value } = yield* Write.send(Identity.register({ nft, fileUrl })).pipe(Effect.provide(layer))
+      const behind = Awakened.layer({ ...options, indexer: indexing([], 40_000n, block) })
+
+      const identity = yield* Identity.get({ nft }).pipe(Effect.provide(behind))
+
+      assert.strictEqual(identity?.agentId, value.agentId)
+    }))
+
+  // Some servers of a public RPC are behind the others, and say of a new agent that there is none.
+  it.effect.each([
+    { title: "all of it", isBehind: () => true, indexed: (agentId: bigint) => indexing([agentId], agentId) },
+    {
+      title: "one server of it",
+      isBehind: ({ method, params }: RpcRequest) => method === "eth_call" && params[0].to?.toLowerCase() === multicall3,
+      indexed: () => indexing([])
+    }
+  ])(
+    "does not register an NFT with an agent when the RPC is behind: $title",
+    ({ indexed, isBehind }) =>
+      Effect.gen(function*() {
+        const { account, ethereum, layer, options, wallet } = yield* withWallet()
+        yield* holdNft(account.address)
+        const old = yield* ethereum.use((client) => client.getBlockNumber())
+        const { value } = yield* Write.send(Identity.register({ nft, fileUrl })).pipe(Effect.provide(layer))
+        const again = Awakened.layer({
+          ...options,
+          wallet: wallet.client,
+          indexer: indexed(value.agentId),
+          transports: nodeUntil(ethereum, old, isBehind)
+        })
+
+        const result = yield* code(Write.send(Identity.register({ nft, fileUrl }))).pipe(Effect.provide(again))
+
+        assert.strictEqual(result, "RPC_REQUEST_FAILED")
+        assert.deepStrictEqual(sent(wallet.requests), ["eth_sendTransaction"])
+      })
+  )
+
+  it.effect("registers an NFT once when two sends start together", () =>
+    Effect.gen(function*() {
+      const { account, layer, wallet } = yield* withWallet()
+      yield* holdNft(account.address)
+      const register = Effect.result(Write.send(Identity.register({ nft, fileUrl })))
+
+      const results = yield* Effect.all([register, register], { concurrency: "unbounded" }).pipe(Effect.provide(layer))
+
+      const failures = Array.getFailures(results)
+      assert.deepStrictEqual(failures.map(({ code }) => code), ["PLAN_IN_PROGRESS"])
+      assert.deepStrictEqual(sent(wallet.requests), ["eth_sendTransaction"])
+    }))
+
+  it.effect("stops a prepared plan once the NFT was registered elsewhere, before the wallet opens", () =>
+    Effect.gen(function*() {
+      const { account, layer, wallet } = yield* withWallet()
+      yield* holdNft(account.address)
+      const plan = yield* Write.prepare(Identity.register({ nft, fileUrl })).pipe(Effect.provide(layer))
+      yield* registerOutside(ape)
+
+      const error = yield* Effect.flip(Write.send(plan)).pipe(Effect.provide(layer))
+
+      assert.deepInclude(error.reason, { _tag: "AlreadyRegistered", agentId: newestAgentId + 1n })
+      assert.deepStrictEqual(sent(wallet.requests), [])
     }))
 
   it.effect.each([
@@ -342,6 +444,52 @@ DevnetTest.layer(Local, { isolate: true })("Identity.setFileUrl", (it) => {
       ]).pipe(Effect.provide(layer))
 
       assert.deepStrictEqual(codes, ["NOT_REGISTERED", "NOT_REGISTERED", "NOT_HOLDER"])
+    }))
+
+  // The sender may change both of its agents, so the chain refuses nothing.
+  it.effect("says which other agent of the sender got the change when that one took the expected ID", () =>
+    Effect.gen(function*() {
+      const sibling = { ...ape, tokenId: moreTokenIds[0] }
+      const { account, layer } = yield* withWalletDuring(
+        "wallet_sendCalls",
+        registerOutside(sibling),
+        { atomic: true }
+      )
+      yield* holdNft(account.address)
+      yield* holdNft(account.address, sibling)
+
+      const error = yield* Effect.flip(
+        Write.send([Identity.register({ nft, fileUrl }), Identity.setFileUrl({ nft, fileUrl })])
+      ).pipe(Effect.provide(layer))
+
+      assert.deepInclude(error.reason, {
+        _tag: "AgentIdTaken",
+        agentId: newestAgentId + 2n,
+        changedAgentId: newestAgentId + 1n,
+        isRetryable: false
+      })
+    }))
+
+  it.effect("leaves the sender's other agent alone when the wallet sends one call at a time", () =>
+    Effect.gen(function*() {
+      const sibling = { ...ape, tokenId: moreTokenIds[0] }
+      const { account, layer } = yield* withWalletDuring(
+        "eth_sendTransaction",
+        registerOutside(sibling)
+      )
+      yield* holdNft(account.address)
+      yield* holdNft(account.address, sibling)
+
+      const refused = yield* code(
+        Write.send([
+          Identity.register({ nft, fileUrl }),
+          Identity.setFileUrl({ nft, fileUrl: "https://example.com/2" })
+        ])
+      ).pipe(Effect.provide(layer))
+
+      const other = yield* Identity.get({ nft: { chainId: 1, ...sibling } }).pipe(Effect.provide(layer))
+      assert.strictEqual(refused, "PLAN_STALE")
+      assert.strictEqual(other?.fileUrl, "https://example.com/outside.json")
     }))
 
   it.effect("says so when somebody else took the expected agent ID, changes nothing, and works again", () =>

@@ -5,8 +5,10 @@
  * **Details**
  *
  * - `AdapterScan.make()` is the ready one. `make` and `fromPromise` wrap an API of your own.
- * - The SDK never trusts an indexer alone. It confirms every agent it names on the chain, and reads the agents
- *   registered since the indexer last looked itself.
+ * - The SDK confirms every agent an indexer names on the chain, and finds the agents registered since the indexer last
+ *   looked itself.
+ * - An indexer that leaves an older agent out makes the NFT look as if it had none, and nothing on the chain says
+ *   otherwise. Use one you trust with that.
  *
  * @stability stable
  * @since 0.1.0
@@ -66,6 +68,12 @@ export interface IndexedAgents {
    * costs reads, and one that is too high can hide an agent.
    */
   readonly newestAgentId: bigint | null
+  /**
+   * The block that agent was registered in, or an earlier one. With it, the SDK finds the agents registered since in the
+   * chain's events, however many there are. Without it, a lookup fails with `IndexerError` (`IndexerBehind`) after
+   * 10,000.
+   */
+  readonly newestAgentBlock?: bigint | undefined
 }
 
 /**

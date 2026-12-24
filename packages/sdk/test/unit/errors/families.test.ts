@@ -1,6 +1,8 @@
-import { AwakenedError, ChainError, WalletError } from "@awakened-fun/sdk"
+import { AwakenedError, ChainError, NftWalletError, WalletError } from "@awakened-fun/sdk"
 import { assert, describe, it } from "@effect/vitest"
-import { Effect } from "effect"
+import { Cause, Effect } from "effect"
+import { inspect } from "node:util"
+import { HttpRequestError, zeroAddress } from "viem"
 
 import manifest from "../../../package.json" with { type: "json" }
 
@@ -49,6 +51,40 @@ describe("error families", () => {
 
     assert.strictEqual(error.details, "HTTP request failed. URL: https://rpc.example/v2/***")
     assert.include(error.message, "Details: HTTP request failed. URL: https://rpc.example/v2/***")
+  })
+
+  // Loggers and error trackers print what they are given, and the RPC's URL has the application's key in it.
+  it("never prints the key in an RPC's URL, and keeps the cause's class and fields", () => {
+    const secret = "sk_0123456789abcdef"
+    const cause = new HttpRequestError({ url: `https://rpc.example/v2/${secret}`, status: 503 })
+    const wrapped = new Error(`failed: https://rpc.example/v2/${secret}`, { cause })
+    const error = new ChainError.ChainError({ reason: new ChainError.RpcRequestFailed({ cause: wrapped }) })
+
+    const printed = [
+      JSON.stringify(error),
+      JSON.stringify(error.reason),
+      inspect(error.reason, { depth: null, showHidden: true }),
+      Cause.pretty(Cause.fail(error))
+    ].join("\n")
+
+    const kept = error.reason.cause as Error & { readonly cause: HttpRequestError }
+    assert.include(printed, "https://rpc.example/v2/***")
+    assert.notInclude(printed, secret)
+    assert.instanceOf(kept.cause, HttpRequestError)
+    assert.strictEqual(kept.cause.status, 503)
+  })
+
+  it("turns into JSON with its bigints as text", () => {
+    const nft = { chainId: 1, address: zeroAddress, tokenId: 5n }
+    const error = new NftWalletError.NftWalletError({
+      reason: new NftWalletError.OwnershipCycle({ nft, to: zeroAddress }),
+      operation: "NftWallet.send"
+    })
+
+    const json = JSON.parse(JSON.stringify(error))
+
+    assert.deepInclude(json, { _tag: "NftWalletError", code: "OWNERSHIP_CYCLE", operation: "NftWallet.send" })
+    assert.deepStrictEqual(json.reason.nft, { ...nft, tokenId: "5" })
   })
 
   it("recognises every family across package copies by its marker, not its class", () => {

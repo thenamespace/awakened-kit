@@ -17,7 +17,7 @@ export const clear = (options: Payments.clear.Options): Write.Write<void, Paymen
     options,
     explain: [explainGuess],
     plan: Effect.fnUntraced(function*(planContext) {
-      const { agentId, context } = yield* planAgent(planContext, options, operation)
+      const { agentId, context, preconditions } = yield* planAgent(planContext, options, operation)
 
       return makePlan({
         operation,
@@ -26,6 +26,7 @@ export const clear = (options: Payments.clear.Options): Write.Write<void, Paymen
         steps: [{
           id: "clearPaymentAddress",
           description: `Stop the payments of agent ${agentId}`,
+          preconditions,
           calls: [{
             to: context.contracts.adapter,
             data: encodeFunctionData({ abi: adapterAbi, functionName: "unsetAgentWallet", args: [agentId] }),

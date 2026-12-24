@@ -4,7 +4,6 @@
  * @stability stable
  * @since 0.1.0
  */
-import * as Data from "effect/Data"
 import * as Predicate from "effect/Predicate"
 import type { Address, Hex } from "viem"
 
@@ -24,7 +23,7 @@ const TypeId = "~@awakened-fun/sdk/ChainError" as const
  * @category errors
  * @since 0.1.0
  */
-export class RpcRequestFailed extends Data.TaggedError("RpcRequestFailed")<
+export class RpcRequestFailed extends internal.reason("RpcRequestFailed")<
   AwakenedError.ReasonFields & {
     readonly method?: string | undefined
     readonly url?: string | undefined
@@ -50,7 +49,7 @@ export class RpcRequestFailed extends Data.TaggedError("RpcRequestFailed")<
  * @category errors
  * @since 0.1.0
  */
-export class RpcTimeout extends Data.TaggedError("RpcTimeout")<
+export class RpcTimeout extends internal.reason("RpcTimeout")<
   AwakenedError.ReasonFields & { readonly method?: string | undefined; readonly url?: string | undefined }
 > {
   readonly code = "RPC_TIMEOUT"
@@ -73,7 +72,7 @@ export class RpcTimeout extends Data.TaggedError("RpcTimeout")<
  * @since 0.1.0
  */
 export class RateLimited
-  extends Data.TaggedError("RateLimited")<AwakenedError.ReasonFields & { readonly url?: string | undefined }>
+  extends internal.reason("RateLimited")<AwakenedError.ReasonFields & { readonly url?: string | undefined }>
 {
   readonly code = "RATE_LIMITED"
   readonly isRetryable: boolean = true
@@ -94,7 +93,7 @@ export class RateLimited
  * @category errors
  * @since 0.1.0
  */
-export class LogRangeTooLarge extends Data.TaggedError("LogRangeTooLarge")<AwakenedError.ReasonFields> {
+export class LogRangeTooLarge extends internal.reason("LogRangeTooLarge")<AwakenedError.ReasonFields> {
   readonly code = "LOG_RANGE_TOO_LARGE"
   readonly isRetryable: boolean = false
   readonly hint: string = "Narrow the block range, or use an RPC URL with wider log ranges."
@@ -114,7 +113,7 @@ export class LogRangeTooLarge extends Data.TaggedError("LogRangeTooLarge")<Awake
  * @category errors
  * @since 0.1.0
  */
-export class ContractReverted extends Data.TaggedError("ContractReverted")<
+export class ContractReverted extends internal.reason("ContractReverted")<
   AwakenedError.ReasonFields & {
     readonly errorName?: string | undefined
     readonly args?: ReadonlyArray<unknown> | undefined
@@ -144,7 +143,7 @@ export class ContractReverted extends Data.TaggedError("ContractReverted")<
  * @since 0.1.0
  */
 export class TransactionReverted
-  extends Data.TaggedError("TransactionReverted")<AwakenedError.ReasonFields & { readonly hash: Hex }>
+  extends internal.reason("TransactionReverted")<AwakenedError.ReasonFields & { readonly hash: Hex }>
 {
   readonly code = "TRANSACTION_REVERTED"
   readonly isRetryable: boolean = false
@@ -168,7 +167,7 @@ export class TransactionReverted
  * @category errors
  * @since 0.1.0
  */
-export class TransactionReplaced extends Data.TaggedError("TransactionReplaced")<
+export class TransactionReplaced extends internal.reason("TransactionReplaced")<
   AwakenedError.ReasonFields & {
     readonly hash: Hex
     readonly replacement: Hex
@@ -200,7 +199,7 @@ export class TransactionReplaced extends Data.TaggedError("TransactionReplaced")
  * @category errors
  * @since 0.1.0
  */
-export class BundlePartiallyLanded extends Data.TaggedError("BundlePartiallyLanded")<
+export class BundlePartiallyLanded extends internal.reason("BundlePartiallyLanded")<
   AwakenedError.ReasonFields & { readonly bundleId: string; readonly hashes: ReadonlyArray<Hex> }
 > {
   readonly code = "BUNDLE_PARTIALLY_LANDED"
@@ -225,7 +224,7 @@ export class BundlePartiallyLanded extends Data.TaggedError("BundlePartiallyLand
  * @category errors
  * @since 0.1.0
  */
-export class SafeExecutionFailed extends Data.TaggedError("SafeExecutionFailed")<
+export class SafeExecutionFailed extends internal.reason("SafeExecutionFailed")<
   AwakenedError.ReasonFields & { readonly safe: Address; readonly safeTxHash: Hex; readonly hash: Hex }
 > {
   readonly code = "SAFE_EXECUTION_FAILED"
@@ -248,7 +247,7 @@ export class SafeExecutionFailed extends Data.TaggedError("SafeExecutionFailed")
  * @category errors
  * @since 0.1.0
  */
-export class ReceiptTimeout extends Data.TaggedError("ReceiptTimeout")<
+export class ReceiptTimeout extends internal.reason("ReceiptTimeout")<
   AwakenedError.ReasonFields & {
     readonly hash?: Hex | undefined
     readonly bundleId?: string | undefined
@@ -275,7 +274,7 @@ export class ReceiptTimeout extends Data.TaggedError("ReceiptTimeout")<
  * @category errors
  * @since 0.1.0
  */
-export class NonceConflict extends Data.TaggedError("NonceConflict")<AwakenedError.ReasonFields> {
+export class NonceConflict extends internal.reason("NonceConflict")<AwakenedError.ReasonFields> {
   readonly code = "NONCE_CONFLICT"
   readonly isRetryable: boolean = true
   readonly hint: string = "Wait for pending transactions to confirm, then retry."
@@ -295,7 +294,7 @@ export class NonceConflict extends Data.TaggedError("NonceConflict")<AwakenedErr
  * @category errors
  * @since 0.1.0
  */
-export class SimulationUnsupported extends Data.TaggedError("SimulationUnsupported")<AwakenedError.ReasonFields> {
+export class SimulationUnsupported extends internal.reason("SimulationUnsupported")<AwakenedError.ReasonFields> {
   readonly code = "SIMULATION_UNSUPPORTED"
   readonly isRetryable: boolean = false
   readonly hint: string =

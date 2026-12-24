@@ -7,7 +7,7 @@ import { snapshotApi } from "../commands/apiSnapshot.ts"
 const declarations = (docs: string, type: string) =>
   `/**\n * ${docs}\n *\n * @stability stable\n * @since 0.1.0\n */\nexport declare const get: () => ${type};\n//# sourceMappingURL=Nft.d.ts.map\n`
 
-// A package with one public module, in both APIs, and an internal one.
+// A package with one public module, in both APIs, an internal one, and the build of one that was renamed.
 const workspace = Effect.gen(function*() {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -15,11 +15,15 @@ const workspace = Effect.gen(function*() {
   const dist = path.join(root, "packages/kit/dist")
   yield* fs.makeDirectory(path.join(dist, "effect"), { recursive: true })
   yield* fs.makeDirectory(path.join(dist, "internal"))
+  yield* fs.makeDirectory(path.join(root, "packages/kit/src/effect"), { recursive: true })
+  yield* fs.writeFileString(path.join(root, "packages/kit/src/Nft.ts"), "")
+  yield* fs.writeFileString(path.join(root, "packages/kit/src/effect/Nft.ts"), "")
   yield* fs.writeFileString(path.join(root, "packages/kit/package.json"), "{ \"name\": \"@scope/kit\" }")
   const write = (file: string, content: string) => fs.writeFileString(path.join(dist, file), content)
   yield* write("Nft.d.ts", declarations("Reads it.", "string"))
   yield* write("effect/Nft.d.ts", declarations("Reads it.", "string"))
   yield* write("internal/nft.d.ts", declarations("Reads it.", "string"))
+  yield* write("Token.d.ts", declarations("Reads it.", "string"))
 
   return { root, write, snapshot: fs.readFileString(path.join(root, "packages/kit/api-snapshot.txt")) }
 })

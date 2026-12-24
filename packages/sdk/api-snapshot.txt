@@ -1380,38 +1380,6 @@ export declare namespace watch {
 // unstable
 export declare const watch: (awakened: Awakened.Awakened, options: watch.Options) => () => void;
 
-=== Helper
-
-// unstable
-import type { Address } from "viem";
-import type * as AgentError from "./AgentError.ts";
-import type * as Awakened from "./Awakened.ts";
-import type * as ChainError from "./ChainError.ts";
-import type * as ConfigError from "./ConfigError.ts";
-import type * as InputError from "./InputError.ts";
-import type * as Nft from "./Nft.ts";
-import type * as Write from "./Write.ts";
-// unstable
-export interface Selection {
-    readonly nft: Nft.Nft;
-    readonly address: Address;
-}
-// unstable
-export type ErrorType = AgentError.AgentError | ChainError.ChainError | ConfigError.ConfigError | InputError.InputError;
-// unstable
-export declare const allow: (options: Selection) => Write.Write<void, ErrorType>;
-// unstable
-export declare const remove: (options: Selection) => Write.Write<void, ErrorType>;
-// unstable
-export declare namespace isAllowed {
-    // unstable
-    interface Options extends Selection {
-        readonly signal?: AbortSignal | undefined;
-    }
-}
-// unstable
-export declare const isAllowed: (awakened: Awakened.Awakened, options: isAllowed.Options) => Promise<boolean>;
-
 === Identity
 
 // stable
@@ -5534,24 +5502,6 @@ export declare namespace watch {
 }
 // unstable
 export declare const watch: (options: watch.Options) => Stream.Stream<Root.Event, watch.ErrorType, Awakened>;
-
-=== effect/Helper
-
-// unstable
-import * as Effect from "effect/Effect";
-import * as Root from "../Helper.ts";
-import type * as Write from "../Write.ts";
-import { Awakened } from "./Awakened.ts";
-// unstable
-export type Selection = Root.Selection;
-// unstable
-export type ErrorType = Root.ErrorType;
-// unstable
-export declare const allow: (options: Root.Selection) => Write.Write<void, ErrorType>;
-// unstable
-export declare const remove: (options: Root.Selection) => Write.Write<void, ErrorType>;
-// unstable
-export declare const isAllowed: (options: Root.Selection) => Effect.Effect<boolean, ErrorType, Awakened>;
 
 === effect/Identity
 

@@ -22,21 +22,27 @@ export const summarize = (declarations: string): string =>
       .replace(/^\/\/# sourceMappingURL=.*$/gmu, "")
   )
 
-// The built declarations of a package's public modules. Its barrels only list them.
+// The built declarations of a package's public modules. Its barrels only list them. The source says which modules there are:
+// a build keeps the output of a module that was renamed.
 const snapshotOf = Effect.fn("apiSnapshot.snapshotOf")(function*(dir: string) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
 
-  const files = globSync(["*.d.ts", "effect/*.d.ts"], { cwd: path.join(dir, "dist"), posix: true }).sort()
-  if (files.length === 0) return yield* SetupError.make({ message: `${dir}: no declarations; run \`pnpm build\`` })
+  const modules = Arr.map(
+    globSync(["*.ts", "effect/*.ts"], { cwd: path.join(dir, "src"), posix: true }).sort(),
+    Str.replace(/\.ts$/u, "")
+  )
+  if (!(yield* fs.exists(path.join(dir, "dist")))) {
+    return yield* SetupError.make({ message: `${dir}: no declarations; run \`pnpm build\`` })
+  }
 
-  const modules = yield* Effect.forEach(files, (file) =>
+  const parts = yield* Effect.forEach(modules, (module) =>
     Effect.map(
-      fs.readFileString(path.join(dir, "dist", file)),
-      (declarations) => `=== ${Str.replace(".d.ts", "")(file)}\n\n${summarize(declarations)}\n`
+      fs.readFileString(path.join(dir, "dist", `${module}.d.ts`)),
+      (declarations) => `=== ${module}\n\n${summarize(declarations)}\n`
     ))
 
-  return Arr.join(modules, "\n")
+  return Arr.join(parts, "\n")
 })
 
 // The modules whose part of the snapshot is not the same.

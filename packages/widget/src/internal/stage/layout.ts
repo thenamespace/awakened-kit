@@ -11,8 +11,8 @@ const largest = 1.3
 const packScale = 1.08
 /** @internal */
 export const packY = 44
-/** Words go this far under the middle. */
-const wordsY = 182
+/** Words go this far under the middle. The pack reaches lower than the card. */
+const wordsY = { pack: 182, card: 168 } as const
 /** What is on the stage reaches this far over the middle. */
 const reach = 252
 /** The words and the button under them need this much, in pixels, however small the rest is. */
@@ -45,24 +45,31 @@ export interface Places {
   /** The part with the name, so a real field can be on it. */
   readonly plate: Box
   /** Where words go, down from the top. */
-  readonly words: number
+  readonly underPack: number
+  readonly underCard: number
 }
 
 /** @internal */
 export interface Size {
   readonly w: number
   readonly h: number
+  /** How much of the height at the bottom is taken by the site's own elements. */
+  readonly foot?: number | undefined
 }
 
+/** The height that is left for the stage. A site cannot take more than a third. */
+const roomOf = ({ foot = 0, h }: Size): number => h - Math.min(foot, h / 3)
+
 /** @internal */
-export const unitOf = ({ h, w }: Size): number => Math.min(w / frame.w, h / frame.h, largest)
+export const unitOf = (size: Size): number => Math.min(size.w / frame.w, roomOf(size) / frame.h, largest)
 
 /** How far everything moves up, in pixels, so the button fits in a low window: a phone on its side, or one with its keyboard open. @internal */
 export const liftOf = (size: Size): number => {
   const unit = unitOf(size)
-  const missing = wordsRoom - (size.h / 2 - wordsY * unit)
+  const room = roomOf(size)
+  const missing = wordsRoom - (room / 2 - wordsY.pack * unit)
 
-  return Math.max(0, Math.min(missing, size.h / 2 - reach * unit))
+  return (size.h - room) / 2 + Math.max(0, Math.min(missing, room / 2 - reach * unit))
 }
 
 /** @internal */
@@ -82,6 +89,7 @@ export const placesIn = (size: Size): Places => {
     sleeper: cardBox(poses.asleep),
     card: cardBox(poses.awake),
     plate: box((named.y - named.size / 2) * unit + plate / 2, ((named.size * card.w) / card.h) * unit, plate),
-    words: middle + wordsY * unit
+    underPack: middle + wordsY.pack * unit,
+    underCard: middle + wordsY.card * unit
   }
 }

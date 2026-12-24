@@ -17,7 +17,7 @@ export const backdropFragment = /* glsl */ `
 precision highp float;
 varying vec2 vPos;
 uniform vec2 uFocus,uShadowAt,uShadowHalf;
-uniform float uTime,uCharge,uNight,uDay,uFlash,uShadow,uShadowTurn,uUnit,uGather,uFlow,uDim,uReach,uHalo,uField,uScreen,uStrength;
+uniform float uTime,uCharge,uNight,uDay,uFlash,uShadow,uShadowTurn,uUnit,uGather,uFlow,uDim,uReach,uHalo,uHorizon,uField,uScreen,uStrength;
 uniform vec3 uFoil,uLight;
 uniform float uPulses[${pulseCount}];
 ${common}
@@ -108,7 +108,7 @@ vec4 halo(vec2 p){
   vec2 d=at-uFocus; float r=length(d*vec2(1.,.86))/uUnit,a=atan(d.y,d.x);
   float burst=day(at,r,a);
   // It rises like a sun: full over the card, gone by the words under it.
-  float up=smoothstep(-150.,95.,at.y/uUnit);
+  float up=mix(1.,smoothstep(-150.,95.,at.y/uUnit),uHorizon);
   float tone=(smoothstep(430.,120.,r)*(.22+.44*burst)+pulses(r,2.4,560.,50.)*.7)*up*uStrength;
   float size=.62*sqrt(clamp(tone,0.,1.)*uHalo);
   vec2 q=fract(g)-.5; if(is(uScreen,2.)) q.x=0.;

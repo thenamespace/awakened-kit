@@ -71,6 +71,40 @@ name, and the back has no name line.
 | `awake`  | `{ nft, agentId, wallet, hash, error }` |
 | `named`  | `{ nft, name, address }`                |
 | `failed` | `{ error }`                             |
+| `shared` | `{ nft, way }`                          |
+
+### Sharing it
+
+An NFT that is awake has a share button. It makes a picture of the card in the pack's colours, and the visitor posts it on X,
+copies it, saves it or sends it. `appearance.share` says what it says:
+
+```ts
+button.appearance = {
+  share: {
+    post: "{{#if name}}Meet {{name}}, my {{collection}}.{{else}}My {{nft}} just woke up.{{/if}}",
+    link: "https://example.com/agents/{{agent}}",
+    via: "example",
+    hashtags: ["awakened"],
+    picture: { shape: "square", title: "Hi, I'm {{title}}.", image: "/share.webp" }
+  }
+}
+```
+
+Texts are templates, written like Handlebars: values, `{{#if}}`, `{{#unless}}` and `{{else}}`. [Share.ts](src/Share.ts) lists
+the values. With several texts in `post`, each NFT gets one of them. `isOn: false` leaves the button out.
+
+X takes no picture from a link. So the picture is on the clipboard when the post opens, and the visitor pastes it.
+
+### Your own elements at the end
+
+What you put in the element with `slot="awake"` shows under the buttons once an NFT is awake. It is still your page's: your
+styles and your listeners apply. The card moves up to make room, for up to a third of the window.
+
+```html
+<awakened-button>
+  <a slot="awake" href="/agents">See all agents</a>
+</awakened-button>
+```
 
 ### Without the SDK
 

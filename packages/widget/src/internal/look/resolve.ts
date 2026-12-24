@@ -4,6 +4,7 @@ import type * as Light from "../../Light.ts"
 import type * as Material from "../../Material.ts"
 import type * as Pattern from "../../Pattern.ts"
 import { presets } from "../../Preset.ts"
+import type * as Share from "../../Share.ts"
 import type * as Sound from "../../Sound.ts"
 import { english, type Words } from "../../Words.ts"
 import { clamp } from "./colour.ts"
@@ -22,6 +23,7 @@ export interface Resolved {
   readonly button: Full<Appearance.Button>
   readonly page: Full<Appearance.Page>
   readonly sound: Full<Sound.Sound>
+  readonly share: Omit<Full<Share.Share>, "picture"> & { readonly picture: Full<Share.Picture> }
   readonly words: Words
 }
 
@@ -71,7 +73,24 @@ const defaults: Omit<Resolved, "colors" | "words"> = {
   },
   button: { style: "bar", position: "bottom", theme: "dark" },
   page: { dim: 0.8, color: "#050507", image: null, blur: 0, font: null },
-  sound: { isOn: true, volume: 1, voice: "token", cues: {} }
+  sound: { isOn: true, volume: 1, voice: "token", cues: {} },
+  share: {
+    isOn: true,
+    ways: ["x", "copy", "save", "link", "more"],
+    post:
+      "{{#if name}}I woke up my {{nft}}. Say hi to {{name}}.{{else}}I just woke up my {{nft}}. It is an agent now.{{/if}}",
+    link: "{{page}}",
+    via: null,
+    hashtags: [],
+    picture: {
+      shape: "wide",
+      background: "print",
+      image: null,
+      title: "{{title}} is awake.",
+      text: "{{address}}",
+      footer: "{{#if agent}}Agent #{{agent}}{{#if chain}} on {{chain}}{{/if}}{{/if}}"
+    }
+  }
 }
 
 /** What is set in `over` on top of `under`. An `undefined` counts as not set. */
@@ -125,6 +144,10 @@ export const resolve = (appearance: Appearance.Appearance, designed?: Appearance
     button: merge(defaults.button, preset.button, appearance.button),
     page: merge(defaults.page, preset.page, appearance.page),
     sound: merge(defaults.sound, preset.sound, appearance.sound),
+    share: {
+      ...merge(defaults.share, preset.share, appearance.share),
+      picture: merge(defaults.share.picture, preset.share?.picture, appearance.share?.picture)
+    },
     words: merge(english, preset.words, appearance.words)
   }
 }

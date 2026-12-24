@@ -86,8 +86,20 @@ export const english = {
   done: "Done",
   another: "Wake another",
   flip: "Turn the card over",
-  copy: "Copy the address of {name}",
   copied: "Copied",
+  // The menu to share it
+  share: "Share",
+  shareX: "Post on X",
+  /** Before it is pressed. X takes no picture from a link. */
+  shareHint: "The picture is copied for you to paste",
+  sharePaste: "Picture copied. Paste it into your post.",
+  shareAttach: "Save the picture and add it to your post.",
+  shareCopy: "Picture",
+  shareSave: "Save",
+  shareSaved: "Saved",
+  shareLink: "Link",
+  shareMore: "More",
+  shareFailed: "The picture couldn't be made here.",
   // Small controls
   close: "Close",
   soundOn: "Turn sound on",

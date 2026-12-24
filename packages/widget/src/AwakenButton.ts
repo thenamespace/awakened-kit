@@ -42,6 +42,8 @@ import { overlayStyles } from "./internal/element/overlayStyles.ts"
 import { lockScroll, savesData, whenIdle } from "./internal/element/page.ts"
 import { renderConnect, renderPicker } from "./internal/element/picker.ts"
 import { pickerStyles } from "./internal/element/pickerStyles.ts"
+import { Sharing } from "./internal/element/sharing.ts"
+import { sharingStyles } from "./internal/element/sharingStyles.ts"
 import { makeCanvas } from "./internal/look/canvas.ts"
 import { idOf, type Look, titleOf } from "./internal/look/look.ts"
 import { resolve, type Resolved } from "./internal/look/resolve.ts"
@@ -90,8 +92,11 @@ export type Step = typeof steps[number]
  * **Details**
  *
  * It tells the page what happens with events that bubble: `step` with `{ step, nft }`, `awake` with `{ nft, agentId, wallet, hash, error }`,
- * `named` with `{ nft, name, address }`, and `failed` with `{ error }`. An `awake` with an `error` is awake, and a part after the
+ * `named` with `{ nft, name, address }`, `shared` with `{ nft, way }`, and `failed` with `{ error }`. An `awake` with an `error` is awake, and a part after the
  * registration is missing.
+ *
+ * What a site puts in the element with `slot="awake"` shows under the buttons once an NFT is awake. It stays the page's own: its styles and its
+ * listeners apply. The `awake` and `named` events say what to fill it with.
  *
  * **Example** (With the SDK, for the NFTs of whoever is connected)
  *
@@ -147,7 +152,7 @@ export class AwakenButton extends LitElement {
   }
 
   /** @internal */
-  static override styles = [base, launcherStyles, overlayStyles, pickerStyles]
+  static override styles = [base, launcherStyles, overlayStyles, sharingStyles, pickerStyles]
 
   /** The client, the NFTs and the features, for a widget that works with the SDK. Make it once: another one starts the search again. */
   declare config: Config | null
@@ -182,9 +187,12 @@ export class AwakenButton extends LitElement {
   private readonly awakening: Awakening
   private readonly holdings: Holdings
   private readonly field: NameField
+  private readonly sharing: Sharing
   private readonly root = createRef<HTMLElement>()
   private readonly mark = createRef<HTMLElement>()
   private readonly dialog = createRef<HTMLDialogElement>()
+  /** What the site adds under the buttons. */
+  private readonly extra = createRef<HTMLElement>()
   private readonly tear
   private readonly turn
   private isOpen = false
@@ -198,7 +206,6 @@ export class AwakenButton extends LitElement {
   private chain: Actions = {}
   /** Goes up each time something else is asked of it, so the last one wins. */
   private asked = 0
-  private isCopied = false
   private search = ""
   private look: Look | null = null
   private small: HTMLCanvasElement | null = null
@@ -222,6 +229,7 @@ export class AwakenButton extends LitElement {
       looks: () => this.looks,
       settings: () => this.settings,
       root: () => this.root.value ?? null,
+      foot: () => this.extra.value?.offsetHeight ?? 0,
       mark: () => this.mark.value ?? null,
       home: () => this.home(),
       update: () => {
@@ -245,6 +253,14 @@ export class AwakenButton extends LitElement {
       changed: () => void this.restock()
     })
     this.field = new NameField(this.awakening)
+    this.sharing = new Sharing({
+      awakening: this.awakening,
+      update: () => this.requestUpdate(),
+      tell: (way) =>
+        this.dispatchEvent(
+          new CustomEvent("shared", { detail: { nft: this.awakening.nft, way }, bubbles: true, composed: true })
+        )
+    })
     this.tear = createTear(() => this.root.value ?? null, this.awakening)
     this.turn = createTurn(() => this.root.value ?? null, this.awakening)
   }
@@ -343,6 +359,7 @@ export class AwakenButton extends LitElement {
     this.field.follow(
       this.awakening.step === "naming" && this.awakening.isAsking && this.awakening.request !== "asking"
     )
+    this.sharing.follow(this.isOpen && this.awakening.step === "awake" && !this.awakening.isLeaving)
     this.focusMain()
   }
 
@@ -385,7 +402,8 @@ export class AwakenButton extends LitElement {
         @cancel=${(event: Event) => {
       // Escape plays the exit too.
       event.preventDefault()
-      void this.close()
+      if (this.sharing.isOpen) this.sharing.close()
+      else void this.close()
     }}
         @close=${() => {
       // A second Escape closes it at once, without asking. The event comes late, so it may be up again by now.
@@ -444,8 +462,7 @@ export class AwakenButton extends LitElement {
           field: this.field,
           tear: this.tear,
           turn: this.turn,
-          isCopied: this.isCopied,
-          onCopy: () => void this.copy(),
+          sharing: this.sharing,
           onDone: this.isInline ? null : () => void this.close()
         })
         : nothing
@@ -464,6 +481,11 @@ export class AwakenButton extends LitElement {
         onClose: this.isInline ? null : () => void this.close()
       })
     }
+        <div ${ref(this.extra)} class="extra" ?data-filled=${
+      this.querySelector(":scope > [slot='awake']") !== null
+    } ?data-off=${step !== "awake" || !isReady || isLeaving}>
+          <slot name="awake" @slotchange=${() => this.requestUpdate()}></slot>
+        </div>
         <p class="hidden" aria-live="polite">${step === "waking" ? words.waking : speech?.text ?? ""}</p>
       </div>
     `
@@ -576,6 +598,7 @@ export class AwakenButton extends LitElement {
     this.sizes ??= new ResizeObserver(() => this.awakening.measure())
     this.sizes.disconnect()
     this.sizes.observe(root)
+    if (this.extra.value !== undefined) this.sizes.observe(this.extra.value)
     this.awakening.measure()
   }
 
@@ -648,21 +671,6 @@ export class AwakenButton extends LitElement {
     const { player } = this.awakening
     player.setMuted(!player.isMuted)
     this.requestUpdate()
-  }
-
-  private async copy(): Promise<void> {
-    const { awakening } = this
-    const { address } = awakening
-    if (address === null) return
-    // The page may not be allowed to copy. The name is on the card to read.
-    const isCopied = await navigator.clipboard.writeText(address).then(() => true, () => false)
-    awakening.player.play(isCopied ? "copy" : "cancel")
-    this.isCopied = isCopied
-    this.requestUpdate()
-    setTimeout(() => {
-      this.isCopied = false
-      this.requestUpdate()
-    }, 1800)
   }
 
   /** Each step has one thing to press, and it takes the keyboard. */

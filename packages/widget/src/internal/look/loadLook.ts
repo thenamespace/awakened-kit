@@ -4,7 +4,7 @@ import { artworkOf, dress, type Look } from "./look.ts"
 import { loadPicture } from "./pictures.ts"
 import { resolve, type Resolved } from "./resolve.ts"
 
-const pictureLinks = ({ card, eyes, light, material, patterns, print }: Resolved): ReadonlyArray<string> =>
+const pictureLinks = ({ card, eyes, light, material, patterns, print, share }: Resolved): ReadonlyArray<string> =>
   [
     ...patterns.map((pattern) => pattern.type === "image" ? pattern.url : null),
     print.logo,
@@ -15,7 +15,8 @@ const pictureLinks = ({ card, eyes, light, material, patterns, print }: Resolved
     card.back,
     material.shineMap,
     material.embossMap,
-    light.particleImage
+    light.particleImage,
+    share.isOn ? share.picture.image : null
   ].filter((link) => link !== null).filter((link) => link !== "")
 
 /**

@@ -100,6 +100,12 @@ export * as Preset from "./Preset.ts"
  * @stability unstable
  * @since 0.1.0
  */
+export * as Share from "./Share.ts"
+
+/**
+ * @stability unstable
+ * @since 0.1.0
+ */
 export * as Sound from "./Sound.ts"
 
 /**

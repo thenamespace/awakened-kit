@@ -5,6 +5,7 @@ import type { OwnedNft } from "../../OwnedNft.ts"
 import { titleOf } from "../look/look.ts"
 import type { Resolved } from "../look/resolve.ts"
 import type { PrintedFact } from "../print/card.ts"
+import type { Values } from "../share/template.ts"
 import { shorten } from "./label.ts"
 
 /** What is known of an NFT that is awake. @internal */
@@ -17,6 +18,7 @@ export interface Known {
 
 /** Where people look things up on a chain. */
 interface Sites {
+  readonly name: string
   readonly explorer: string
   /** One token of a contract, on that explorer. */
   readonly tokenPath: (address: string, tokenId: bigint | string) => string
@@ -32,14 +34,23 @@ const ens = "https://app.ens.domains"
 
 const sites: ReadonlyMap<number, Sites> = new Map([
   [1, {
+    name: "Ethereum",
     explorer: "https://etherscan.io",
     tokenPath: onEtherscan,
     ens,
     openSea: "ethereum",
     agents: "ethereum"
   }],
-  [8453, { explorer: "https://basescan.org", tokenPath: onEtherscan, ens, openSea: "base", agents: "base" }],
+  [8453, {
+    name: "Base",
+    explorer: "https://basescan.org",
+    tokenPath: onEtherscan,
+    ens,
+    openSea: "base",
+    agents: "base"
+  }],
   [4663, {
+    name: "Robinhood Chain",
     explorer: "https://robinhoodchain.blockscout.com",
     tokenPath: onBlockscout,
     ens,
@@ -48,6 +59,7 @@ const sites: ReadonlyMap<number, Sites> = new Map([
   }],
   // OpenSea closed its site for test networks.
   [11155111, {
+    name: "Sepolia",
     explorer: "https://sepolia.etherscan.io",
     tokenPath: onEtherscan,
     ens: "https://sepolia.app.ens.domains",
@@ -103,4 +115,26 @@ export const factsOf = (
 
     return { fact, label, value: value ?? words.factNone, link: links[fact] }
   })
+}
+
+/** What the texts to share can say. @internal */
+export const valuesOf = (nft: OwnedNft, known: Known, given: string): Values => {
+  const { agentId, name, wallet } = known
+  const links = linksOf(nft, known)
+
+  return {
+    title: given === "" ? titleOf(nft) : given,
+    name: given,
+    address: name,
+    nft: titleOf(nft),
+    collection: nft.collection.name,
+    id: `${nft.tokenId}`,
+    agent: agentId,
+    wallet,
+    chain: sites.get(nft.chainId)?.name ?? null,
+    agentUrl: links.agent,
+    nftUrl: links.nft,
+    // What comes after the path can be private.
+    page: window.location.origin + window.location.pathname
+  }
 }

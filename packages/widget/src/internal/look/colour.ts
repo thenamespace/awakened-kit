@@ -98,3 +98,7 @@ export const cssToHex = (css: string): string => {
 
 /** Whether dark text reads better on it than light text. @internal */
 export const isLight = (hex: string): boolean => lchOf(hex).l > 0.64
+
+/** A colour that lets some of what is under it through. `alpha` runs from 0 to 1. @internal */
+export const alphaOf = (css: string, alpha: number): string =>
+  `${cssToHex(css)}${Math.round(clamp(alpha) * 255).toString(16).padStart(2, "0")}`

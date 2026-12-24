@@ -155,6 +155,10 @@ export const overlayStyles = css`
     pointer-events: auto;
     animation: rise 420ms var(--delay, 50ms) var(--spring) both;
   }
+  /* No title is over it. */
+  .rise:only-child {
+    margin-top: 8px;
+  }
   .row {
     display: flex;
     align-items: center;
@@ -231,9 +235,6 @@ export const overlayStyles = css`
     .key:hover {
       filter: brightness(1.05);
     }
-    .fact:hover {
-      background: rgb(127 127 127 / 0.18);
-    }
     .touch:hover::after {
       border-color: #fff;
     }
@@ -250,9 +251,6 @@ export const overlayStyles = css`
     border-radius: 8px;
     touch-action: none;
     -webkit-tap-highlight-color: transparent;
-  }
-  .fact:active {
-    background: rgb(127 127 127 / 0.28);
   }
   /* A point to touch, on the card's corner. It is out of the way while the card moves under it. */
   .touch {
@@ -299,6 +297,23 @@ export const overlayStyles = css`
   }
   .touch[aria-pressed="false"]::after {
     animation: ripple 1.8s 1.6s ease-out 3;
+  }
+  .extra {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    display: grid;
+    justify-items: center;
+    pointer-events: none;
+  }
+  .extra[data-filled] {
+    padding: 4px 16px max(16px, env(safe-area-inset-bottom));
+  }
+  .extra ::slotted(*) {
+    pointer-events: auto;
+  }
+  .extra[data-off] {
+    visibility: hidden;
   }
   .corner {
     position: absolute;

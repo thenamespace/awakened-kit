@@ -31,6 +31,7 @@ import type * as Light from "./Light.ts"
 import type * as Material from "./Material.ts"
 import type * as Pattern from "./Pattern.ts"
 import type * as Preset from "./Preset.ts"
+import type * as Share from "./Share.ts"
 import type * as Sound from "./Sound.ts"
 import type * as Words from "./Words.ts"
 
@@ -377,5 +378,6 @@ export interface Appearance {
   readonly button?: Button | undefined
   readonly page?: Page | undefined
   readonly sound?: Sound.Sound | undefined
+  readonly share?: Share.Share | undefined
   readonly words?: Partial<Words.Words> | undefined
 }

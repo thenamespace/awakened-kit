@@ -10,9 +10,9 @@ import type { Box } from "../stage/layout.ts"
 import type { Awakening } from "./awakening.ts"
 import type { Drag } from "./drag.ts"
 import { turnOver } from "./gestures.ts"
-import { icons } from "./icons.ts"
 import { labelOf } from "./label.ts"
 import { hasMouse, type NameField } from "./nameField.ts"
+import type { Sharing } from "./sharing.ts"
 
 /** The tab of the tape sticks out of the pack this far, with room for a finger. */
 const tabReach = 48
@@ -129,15 +129,13 @@ export interface Overlay {
   readonly field: NameField
   readonly tear: Drag
   readonly turn: Drag
-  readonly isCopied: boolean
-  readonly onCopy: () => void
+  readonly sharing: Sharing
   /** `null` when it is part of the page, so there is nothing to go back to. */
   readonly onDone: (() => void) | null
 }
 
-const renderAwake = ({ awakening, isCopied, onCopy, onDone }: Overlay) => {
-  const { hasList, name, settings: { words } } = awakening
-  const isNamed = name.trim() !== ""
+const renderAwake = ({ awakening, onDone, sharing }: Overlay) => {
+  const { hasList, settings: { share, words } } = awakening
   const back = () => awakening.back()
   const main = onDone !== null
     ? html`<button type="button" class="key" data-main @click=${onDone}>${words.done}</button>`
@@ -148,18 +146,9 @@ const renderAwake = ({ awakening, isCopied, onCopy, onDone }: Overlay) => {
   return html`
     <div class="rise" style="--delay: 350ms">
       <div class="row">
-        ${isNamed && main !== nothing ? html`<span class="gap"></span>` : nothing}
+        ${main !== nothing && share.isOn ? html`<span class="gap"></span>` : nothing}
         ${main}
-        ${
-    isNamed
-      ? html`<button
-            type="button"
-            class="icon"
-            aria-label=${isCopied ? words.copied : words.copy.replaceAll("{name}", name)}
-            @click=${onCopy}
-          >${isCopied ? icons.done : icons.copy}</button>`
-      : nothing
-  }
+        ${share.isOn ? sharing.renderButton(words) : nothing}
       </div>
       ${
     hasList && onDone !== null
@@ -224,7 +213,7 @@ const renderCard = (awakening: Awakening, box: Box, turn: Drag) => {
 
 /** The live areas and the words of the step that is on the stage. @internal */
 export const renderStage = (overlay: Overlay): TemplateResult => {
-  const { awakening, field, tear, turn } = overlay
+  const { awakening, field, sharing, tear, turn } = overlay
   const { isAsking, isLeaving, isReady, isTorn, nft, places, request, settings: { words }, speech, step } = awakening
   if (!isReady || isLeaving || places === null || nft === null) return html``
   const { card, pack } = places
@@ -241,7 +230,7 @@ export const renderStage = (overlay: Overlay): TemplateResult => {
   }
     ${step !== "awake" ? nothing : renderCard(awakening, card, turn)}
     ${step === "naming" && isAsking && request !== "asking" ? field.render(words.nameLabel) : nothing}
-    <div class="words" style="top: ${places.words}px">
+    <div class="words" style="top: ${step === "sealed" ? places.underPack : places.underCard}px">
       ${
     step === "sealed" && !isTorn ? renderWords(words.sealedTitle, words.sealedText.replaceAll("{nft}", title)) : nothing
   }
@@ -256,5 +245,6 @@ export const renderStage = (overlay: Overlay): TemplateResult => {
       ${step === "naming" && isAsking ? renderNaming(awakening) : nothing}
       ${step === "awake" ? renderAwake(overlay) : nothing}
     </div>
+    ${step === "awake" ? sharing.render() : nothing}
   `
 }

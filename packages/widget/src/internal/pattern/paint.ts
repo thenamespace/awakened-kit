@@ -2,6 +2,7 @@ import type { Brush, Name } from "../../Pattern.ts"
 import { makeCanvas } from "../look/canvas.ts"
 import { isLight } from "../look/colour.ts"
 import type { Layer, Look } from "../look/look.ts"
+import { pack } from "../print/measures.ts"
 import { classic } from "./classic.ts"
 import { digital } from "./digital.ts"
 import { geometric } from "./geometric.ts"
@@ -82,25 +83,30 @@ const colorsOf = ({ colors, name }: Layer, { palette }: Look): ReadonlyArray<str
 }
 
 /**
- * Draws the patterns of a look over a whole canvas. `middle` is where their middle is, as a part of the height. With `mask` everything they
- * cover is white, to press them out of the pack.
+ * Draws the patterns of a look over a whole canvas. `across` and `middle` are where their middle is, as a part of the width and the height,
+ * and `unit` is how large they are: by default the canvas is as wide as a pack. With `mask` everything they cover is white, to press them
+ * out of the pack.
  *
  * @internal
  */
 export const paintPatterns = (
   context: CanvasRenderingContext2D,
   look: Look,
-  { mask = false, middle }: { readonly mask?: boolean; readonly middle: number }
+  { across = 0.5, mask = false, middle, unit = context.canvas.width / pack.w }: {
+    readonly across?: number
+    readonly mask?: boolean
+    readonly middle: number
+    readonly unit?: number
+  }
 ): void => {
   const { height, width } = context.canvas
   const { artwork, layers, pictures } = look
-  const unit = width / 252
   for (const layer of layers) {
     const draw = drawOf(layer, pictures)
     if (draw === null) continue
     // On a sheet of its own, so its strength is that of the whole layer, also where shapes overlap.
     const sheet = makeCanvas(width, height)
-    const [x, y] = [width / 2, height * middle]
+    const [x, y] = [width * across, height * middle]
     const { context: ink } = sheet
     ink.translate(x, y)
     ink.scale(unit * layer.scale, unit * layer.scale)
@@ -110,7 +116,7 @@ export const paintPatterns = (
     draw(
       {
         context: ink,
-        reach: Math.hypot(x, Math.max(y, height - y)) / (unit * layer.scale),
+        reach: Math.hypot(Math.max(x, width - x), Math.max(y, height - y)) / (unit * layer.scale),
         density: layer.density,
         colors,
         color: (index) => colors[Math.abs(index) % colors.length] ?? "#ffffff",

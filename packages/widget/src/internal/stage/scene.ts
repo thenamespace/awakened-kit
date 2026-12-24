@@ -158,7 +158,7 @@ export class Scene {
 
   layout(size: Size): void {
     const { h, w } = size
-    if (w === 0 || h === 0 || (w === this.size.w && h === this.size.h)) return
+    if (w === 0 || h === 0 || (w === this.size.w && h === this.size.h && size.foot === this.size.foot)) return
     this.size = size
     // Sharp enough at 2x, and no more than about five million pixels a frame.
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2, Math.sqrt(5_200_000 / (w * h))))

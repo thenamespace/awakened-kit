@@ -8,13 +8,14 @@ import { speak, voiceOf } from "../audio/speech.ts"
 import { idOf, type Look, titleOf, voiceSeedOf } from "../look/look.ts"
 import type { Resolved } from "../look/resolve.ts"
 import type { Face } from "../print/card.ts"
+import type { Values } from "../share/template.ts"
 import type { Act, Places } from "../stage/layout.ts"
 import { placesIn } from "../stage/layout.ts"
 import type { Spot, Stage } from "../stage/stage.ts"
 import { wait } from "../stage/timeline.ts"
 import { beats } from "../stage/wakeScore.ts"
 import { Backstage } from "./backstage.ts"
-import { factsOf } from "./facts.ts"
+import { factsOf, valuesOf } from "./facts.ts"
 import { labelOf } from "./label.ts"
 import type { Looks } from "./looks.ts"
 
@@ -43,6 +44,8 @@ export interface Host {
   readonly settings: () => Resolved
   /** The live part of the page, once it is there. */
   readonly root: () => HTMLElement | null
+  /** How much the site's own elements take at the bottom, in pixels. */
+  readonly foot: () => number
   readonly mark: () => HTMLElement | null
   /** Where the button is, in the root's pixels, so things can come out of it and go back in. */
   readonly home: () => Spot
@@ -502,7 +505,7 @@ export class Awakening {
   measure(): void {
     const root = this.host.root()
     if (root === null) return
-    const size = { w: root.clientWidth, h: root.clientHeight }
+    const size = { w: root.clientWidth, h: root.clientHeight, foot: this.host.foot() }
     this.places = placesIn(size)
     this.stage?.layout(size)
     void this.host.update()
@@ -541,6 +544,14 @@ export class Awakening {
         : `${settings.words.factAgent} #${agentId}`),
       facts: factsOf(nft, { name: address, agentId, wallet }, settings, canName)
     }
+  }
+
+  /** What the texts to share can say about it. */
+  get values(): Values {
+    const { address, known: woken, nft } = this
+    const { agentId = null, wallet = null } = woken ?? {}
+
+    return nft === null ? {} : valuesOf(nft, { name: address, agentId, wallet }, this.name.trim())
   }
 
   get settings(): Resolved {

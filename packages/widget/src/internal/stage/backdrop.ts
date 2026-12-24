@@ -34,6 +34,8 @@ export const createBackdrop = () => {
     uFlow: number(),
     uDim: number(),
     uHalo: number(1),
+    /** 1 keeps its light off the words under the card. */
+    uHorizon: number(1),
     uField: number(),
     uScreen: number(),
     uStrength: number(1),

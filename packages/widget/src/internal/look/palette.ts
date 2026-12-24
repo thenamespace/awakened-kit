@@ -1,5 +1,5 @@
 import type * as Colors from "../../Colors.ts"
-import { clamp, cssToHex, fromLch, hexOf, isLight, type Lch, lchOf, type Rgb, toHex, toLch } from "./colour.ts"
+import { clamp, cssToHex, fromLch, hexOf, type Lch, lchOf, type Rgb, toHex, toLch } from "./colour.ts"
 
 /** The colours of a pack, as `#rrggbb`. @internal */
 export interface Palette {
@@ -74,7 +74,8 @@ const tune = (colour: Lch, mood: Colors.Mood): Lch => {
   }
 }
 
-const inkOn = ({ h, l }: Lch): string => hexOf(l > 0.64 ? { l: 0.2, c: 0.05, h } : { l: 0.99, c: 0.005, h })
+const inkOn = ({ h, l }: Lch, isBright: boolean): string =>
+  hexOf(l > (isBright ? 0.55 : 0.64) ? { l: 0.2, c: 0.05, h } : { l: 0.99, c: 0.005, h })
 
 /**
  * @param found The colours of the picture, the strongest first.
@@ -88,7 +89,9 @@ export const makePalette = (
   found: ReadonlyArray<Lch>,
   behind: Lch,
   traits: ReadonlyArray<{ readonly name: string | null; readonly value: string | number | boolean }>,
-  random: () => number
+  random: () => number,
+  /** The material adds light of its own, so the text goes dark sooner. */
+  isBright = false
 ): Palette => {
   const mood = colors.mood ?? "natural"
   const from = colors.from ?? "nft"
@@ -121,20 +124,20 @@ export const makePalette = (
   // The text sits on both ends of a gradient, so it goes by what is between them.
   const middle = foilEnd === null ? base : { ...base, l: (base.l + lchOf(foilEnd).l) / 2 }
 
-  const beside = [other, { ...second, h: base.h + 2.1 }, { ...second, h: base.h - 2.1 }]
-    .filter((colour) => colour !== undefined)
-    .slice(0, 3)
+  // Seen on the pack: apart from it in lightness, and no stronger than its mood.
+  const strongest = { natural: 0.17, vivid: 0.23, pastel: 0.1, dark: 0.13, neon: 0.26, mono: 0 }[mood]
+  const isPale = middle.l > 0.6
+  const against = (colour: Lch, far: number): Lch => ({
+    ...colour,
+    l: isPale ? Math.max(0.3, middle.l - far) : Math.min(0.92, middle.l + far),
+    c: Math.min(colour.c, strongest)
+  })
+  const beside = apart(second.h, base.h) > 0.5 ? second : { ...second, h: base.h + 2.1 }
+  // One colour that stands against the pack, a deeper shade of the pack itself, and a light. More would fight.
   const accents = colors.accents?.map(cssToHex) ?? [
-    ...beside.map((colour) =>
-      // Far enough from the pack in lightness to be seen on it.
-      hexOf(
-        tune(
-          { l: middle.l > 0.6 ? 0.46 : 0.82, c: clamp(colour.c * 1.2, 0.1, 0.2), h: colour.h },
-          mood === "dark" ? "natural" : mood
-        )
-      )
-    ).slice(0, 2),
-    isLight(foil) ? "#ffffff" : hexOf({ l: 0.93, c: 0.03, h: base.h })
+    hexOf(against({ ...beside, c: clamp(beside.c * 1.2, 0.1, 0.23) }, 0.26)),
+    hexOf(against({ ...base, c: base.c * 1.1 }, 0.2)),
+    isPale ? "#ffffff" : hexOf({ l: 0.93, c: Math.min(0.03, base.c), h: base.h })
   ]
   const shine = other ?? main
 
@@ -142,7 +145,11 @@ export const makePalette = (
     foil,
     foilEnd,
     angle: colors.angle ?? 20,
-    ink: colors.ink ? cssToHex(colors.ink) : main === undefined && chosen === undefined ? "#17181c" : inkOn(middle),
+    ink: colors.ink
+      ? cssToHex(colors.ink)
+      : main === undefined && chosen === undefined
+      ? "#17181c"
+      : inkOn(middle, isBright),
     accents,
     light: colors.light
       ? cssToHex(colors.light)

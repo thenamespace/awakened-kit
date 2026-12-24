@@ -82,7 +82,7 @@ export const print: Record<"halftone" | "burst" | "speed" | "riso" | "newsprint"
   },
   guilloche: ({ color, context, density, random, reach }) => {
     const petals = 8 + Math.floor(random() * 9)
-    context.lineWidth = 0.6
+    context.lineWidth = 0.8
     // Two sets of the same wavy rings, turned against each other, as on a banknote.
     const rings = Math.round(34 * density)
     for (let ring = 2; ring <= rings * 2; ring++) {

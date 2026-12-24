@@ -1,8 +1,9 @@
-import { bytesOf, isLight } from "../look/colour.ts"
+import { bytesOf, cssToHex, isLight } from "../look/colour.ts"
 import type { Look } from "../look/look.ts"
 import { randomFrom } from "../look/random.ts"
 import { paintPatterns } from "../pattern/paint.ts"
-import { printEyes } from "./eyes.ts"
+import { eyeColour, printEyes } from "./eyes.ts"
+import { type Box, canRead } from "./legible.ts"
 import { eyesAt, pack } from "./measures.ts"
 import { printStickers } from "./stickers.ts"
 import { fill, fit, type Type, typeOf } from "./type.ts"
@@ -98,21 +99,33 @@ const printText = (context: Context, look: Look, type: Type) => {
   context.fontStretch = "semi-condensed"
   context.textBaseline = "alphabetic"
 
-  let ink = palette.ink
-  if (print.label !== "none" && (title !== "" || subtitle !== "")) {
-    const isBand = print.label === "band"
-    const [top, bottom] = [height * (title === "" ? 0.85 : 0.775), height * (subtitle === "" ? 0.862 : 0.904)]
-    context.fillStyle = isBand ? palette.ink : palette.foil
+  const needsLabel = (box: Box) =>
+    print.label === null ? !canRead(context.canvas, palette.ink, box) : print.label !== "none"
+  const plate = (box: Box) => {
+    context.fillStyle = palette.foil
     context.beginPath()
-    if (isBand) context.rect(0, top, width, bottom - top)
-    else context.roundRect(width * 0.045, top, width * 0.91, bottom - top, width * 0.025)
+    context.roundRect(box.x, box.y, box.w, box.h, width * 0.025)
     context.fill()
-    if (isBand) ink = palette.foil
+  }
+
+  let ink = palette.ink
+  context.letterSpacing = `${-width * 0.0035}px`
+  fit(context, title, (size) => font(weight, size), width * 0.135, width * 0.84)
+  if (title !== "" || subtitle !== "") {
+    // As much room over the capitals as under the last line.
+    const room = height * 0.023
+    const top = (title === "" ? height * 0.863 : height * 0.845 - context.measureText("H").actualBoundingBoxAscent) -
+      room
+    const bottom = height * (subtitle === "" ? 0.845 : 0.888) + room
+    const box = { x: width * 0.045, y: top, w: width * 0.91, h: bottom - top }
+    if (print.label === "band") {
+      context.fillStyle = palette.ink
+      context.fillRect(0, box.y, width, box.h)
+      ink = palette.foil
+    } else if (needsLabel(box)) plate(box)
   }
   context.textAlign = isCentred ? "center" : "left"
   context.fillStyle = ink
-  context.letterSpacing = `${-width * 0.0035}px`
-  fit(context, title, (size) => font(weight, size), width * 0.135, width * 0.84)
   context.fillText(title, isCentred ? x : width * 0.08, height * 0.845)
   context.letterSpacing = "0px"
   fit(context, subtitle, (size) => font(500, size), width * 0.05, width * 0.84)
@@ -120,7 +133,17 @@ const printText = (context: Context, look: Look, type: Type) => {
   context.fillText(subtitle, x, height * 0.885)
   context.globalAlpha = 1
 
-  context.fillStyle = palette.ink
+  /** A line at the top, on a label of its own where it needs one. */
+  const line = (text: string, at: number, base: number, size: number) => {
+    const wide = context.measureText(text).width
+    const left = context.textAlign === "center" ? at - wide / 2 : context.textAlign === "right" ? at - wide : at
+    const pad = size * 0.4
+    const box = { x: left - pad, y: base - size * 1.12, w: wide + pad * 2, h: size * 1.54 }
+    if (needsLabel(box)) plate(box)
+    context.fillStyle = palette.ink
+    context.fillText(text, at, base)
+  }
+
   const logo = print.logo === null ? undefined : pictures.get(print.logo)
   if (logo !== undefined) {
     const [w, h] = [logo.naturalWidth || 1, logo.naturalHeight || 1]
@@ -128,17 +151,36 @@ const printText = (context: Context, look: Look, type: Type) => {
     context.drawImage(logo, isCentred ? (width - w * k) / 2 : edge, height * 0.236 - h * k, w * k, h * k)
   } else if (print.brand !== null) {
     context.font = font(600, width * 0.056)
-    context.fillText(write(print.brand), x, height * 0.232)
+    line(write(print.brand), x, height * 0.232, width * 0.056)
   }
 
   context.textAlign = "right"
   // A centred brand takes the middle, so what is beside it gets smaller.
   if (print.barcode) printBarcode(context, look, width - edge, height * 0.198, height * (isCentred ? 0.024 : 0.036))
   if (print.edition === null) return
-  context.globalAlpha = 0.8
   context.font = font(500, width * 0.036)
-  context.fillText(write(fill(print.edition, look)), width - edge, height * (print.barcode ? 0.262 : 0.23))
-  context.globalAlpha = 1
+  line(write(fill(print.edition, look)), width - edge, height * (print.barcode ? 0.262 : 0.23), width * 0.036)
+}
+
+/** Eyes without a band need quiet around them. On a loud pattern the pack's own colour comes up behind them. @internal */
+export const clearEyes = (
+  context: Context,
+  look: Look,
+  at: { readonly x: number; readonly y: number; readonly width: number }
+) => {
+  const { foil } = look.palette
+  const box = { x: at.x - at.width * 0.36, y: at.y - at.width * 0.1, w: at.width * 0.72, h: at.width * 0.24 }
+  if (look.appearance.eyes.style !== "bare" || canRead(context.canvas, cssToHex(eyeColour(look)), box)) return
+  context.save()
+  context.translate(at.x, at.y + at.width * 0.02)
+  context.scale(1, 0.52)
+  const wash = context.createRadialGradient(0, 0, 0, 0, 0, at.width * 0.62)
+  wash.addColorStop(0, foil)
+  wash.addColorStop(0.6, `${foil}f0`)
+  wash.addColorStop(1, `${foil}00`)
+  context.fillStyle = wash
+  context.fillRect(-at.width, -at.width, at.width * 2, at.width * 2)
+  context.restore()
 }
 
 /** The whole front of the pack. @internal */
@@ -150,7 +192,12 @@ export const printPack = (context: Context, look: Look): void => {
   printGround(context, look)
   if (wrap === undefined) paintPatterns(context, look, { middle: eyesAt })
   else cover(context, wrap)
-  printEyes(context, look, { x: width / 2, y: height * eyesAt, width: width * 0.76 * eyes.size }, eyes)
+  const at = { x: width / 2, y: height * eyesAt, width: width * 0.76 * eyes.size }
+  clearEyes(context, look, at)
+  printEyes(context, look, at, {
+    band: eyes.band,
+    eye: eyeColour(look)
+  })
   printText(context, look, type)
   printStickers(context, look)
   printStrip(context, look, type)
@@ -172,7 +219,10 @@ export const printSmallPack = (context: Context, look: Look): void => {
   printGround(context, look)
   if (wrap === undefined) paintPatterns(context, look, { middle: 0.47 })
   else cover(context, wrap)
-  printEyes(context, look, { x: width / 2, y: height * 0.466, width: width * 0.73 }, look.appearance.eyes)
+  printEyes(context, look, { x: width / 2, y: height * 0.466, width: width * 0.73 }, {
+    band: look.appearance.eyes.band,
+    eye: eyeColour(look)
+  })
 }
 
 /** White where the material is, black where the pack is matte. `null` when it is everywhere. @internal */

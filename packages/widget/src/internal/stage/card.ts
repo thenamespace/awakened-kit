@@ -116,7 +116,10 @@ export const createCard = () => {
     eyes.mesh.position.y = next ? 0.17 : 0
     const size = w * (next ? 0.92 : 1.12) * (look?.appearance.eyes.size ?? 1)
     eyes.mesh.scale.setScalar(size)
-    shine.uniforms.uDrop.value = eyes.mesh.position.y / (size * eyeUnit)
+    const unit = size * eyeUnit
+    shine.uniforms.uDrop.value = eyes.mesh.position.y / unit
+    shine.uniforms.uCard.value.set(w / 2 / unit, 0.5 / unit)
+    shine.uniforms.uCorner.value = (corners * 100) / card.h / unit
     shine.mesh.visible = !next
   }
 

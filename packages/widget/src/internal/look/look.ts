@@ -121,7 +121,8 @@ export const loadLook = async (nft: OwnedNft, appearance: Appearance): Promise<L
     artwork.colours,
     artwork.behind,
     nft.traits,
-    randomFrom(`${idOf(nft)}/colours`)
+    randomFrom(`${idOf(nft)}/colours`),
+    resolved.material.type === "holographic"
   )
 
   return {

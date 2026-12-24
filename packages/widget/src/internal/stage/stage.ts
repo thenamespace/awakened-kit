@@ -146,8 +146,8 @@ export class Stage extends Scene {
     s.seam.target = 0
     this.stripFlight = { vx: 105 * this.side, vy: 400, spin: -3.8 * this.side, age: 0 }
     if (!this.isCalm) {
-      void animate(1, 0, { seconds: 0.11, ease: easeOut, onUpdate: (v) => (uFlash.value = v) })
-      void animate(1, 0, { seconds: 0.34, ease: bezier(0.3, 0, 0.7, 1), onUpdate: (v) => (uLine.value = v) })
+      this.fade(1, 0, { seconds: 0.11, ease: easeOut, onUpdate: (v) => (uFlash.value = v) })
+      this.fade(1, 0, { seconds: 0.34, ease: bezier(0.3, 0, 0.7, 1), onUpdate: (v) => (uLine.value = v) })
       this.jolt(3.5, 0.2)
       const at = this.tearPoint(0.5)
       for (let i = 0; i < 26; i++) {
@@ -210,8 +210,8 @@ export class Stage extends Scene {
     this.s.size.velocity -= 1500 * this.unit
     this.jolt(3, 0.2)
     this.wall.pulse()
-    void animate(0, 1, { seconds: 0.5, onUpdate: (v) => (uStamp.value = v) })
-    void animate(0, 1, { seconds: 1, onUpdate: (v) => (uSheen.value = v) })
+    this.fade(0, 1, { seconds: 0.5, onUpdate: (v) => (uStamp.value = v) })
+    this.fade(0, 1, { seconds: 1, onUpdate: (v) => (uSheen.value = v) })
     this.confetti(54, 760)
     await wait(0.25)
   }
@@ -254,7 +254,7 @@ export class Stage extends Scene {
       }],
       [beats.gaze, () => {
         on.gaze()
-        void animate(0, 1, { seconds: 1, onUpdate: (v) => (uSheen.value = v) })
+        this.fade(0, 1, { seconds: 1, onUpdate: (v) => (uSheen.value = v) })
       }]
     ]
     this.wakeUp = new Timeline(cues, beats.end, this.speed, (t) => {
@@ -321,15 +321,26 @@ export class Stage extends Scene {
     this.sparks(s.x.value, s.y.value, 64, 1700)
     wall.pulse()
     // All it had drawn in goes back out, and thins as it goes.
-    void animate(this.charge, 0, { seconds: 0.6, ease: easeOut, onUpdate: (v) => (this.charge = v) })
-    void animate(this.gather, -1, { seconds: 0.12, ease: easeOut, onUpdate: (v) => (this.gather = v) })
-    void animate(1, 0, { seconds: 0.6, ease: bezier(0.1, 0.6, 0.3, 1), onUpdate: (v) => (uHeat.value = v) })
-    void animate(0.9 * strength, 0, {
+    this.fade(this.charge, 0, { seconds: 0.6, ease: easeOut, onUpdate: (v) => (this.charge = v) })
+    this.fade(this.gather, -1, { seconds: 0.12, ease: easeOut, onUpdate: (v) => (this.gather = v) })
+    this.fade(1, 0, { seconds: 0.6, ease: bezier(0.1, 0.6, 0.3, 1), onUpdate: (v) => (uHeat.value = v) })
+    this.fade(0.9 * strength, 0, {
       seconds: 0.5,
       ease: bezier(0.1, 0.7, 0.3, 1),
       onUpdate: (v) => (uFlash.value = v)
     })
-    void animate(0, 1, { seconds: 0.7, ease: bezier(0.16, 0.8, 0.3, 1), onUpdate: (v) => (uDay.value = v) })
+    this.fade(0, 1, { seconds: 0.7, ease: bezier(0.16, 0.8, 0.3, 1), onUpdate: (v) => (uDay.value = v) })
+  }
+
+  /** Moves a light by itself, unless another act has begun. */
+  private fade(from: number, to: number, options: Parameters<typeof animate>[2]): void {
+    const { showing } = this
+    void animate(from, to, {
+      ...options,
+      onUpdate: (value) => {
+        if (showing === this.showing) options.onUpdate(value)
+      }
+    })
   }
 
   private fleck(i: number, bit: Parameters<Stage["bits"]["emit"]>[1]): void {

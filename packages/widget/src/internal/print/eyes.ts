@@ -1,3 +1,4 @@
+import { isLight } from "../look/colour.ts"
 import type { Look } from "../look/look.ts"
 
 /** The band is this large, in the units of the drawing. @internal */
@@ -33,6 +34,10 @@ const pixels = (context: CanvasRenderingContext2D, band: string, eye: string, is
     }
   }
 }
+
+/** White on a band. Without one they are on the pack itself, so on a light pack they are ink. @internal */
+export const eyeColour = ({ appearance: { eyes }, palette: { foil, ink } }: Look): string =>
+  eyes.eye ?? (eyes.style === "bare" && isLight(foil) ? ink : "#ffffff")
 
 /** The outline of the band, around the middle. @internal */
 export const bandPath = (style: "visor" | "goggles"): Path2D => {

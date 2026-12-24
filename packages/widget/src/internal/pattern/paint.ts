@@ -29,6 +29,33 @@ const tones = {
   onLight: ["rgb(255 255 255 / 0.24)", "rgb(0 0 0 / 0.09)", "rgb(255 255 255 / 0.5)"]
 } as const
 
+// Thin lines and small things need more to be seen at all.
+const fineTones = {
+  onDark: ["rgb(255 255 255 / 0.32)", "rgb(0 0 0 / 0.3)", "rgb(255 255 255 / 0.55)"],
+  onLight: ["rgb(0 0 0 / 0.2)", "rgb(255 255 255 / 0.62)", "rgb(0 0 0 / 0.34)"]
+} as const
+
+const fine: ReadonlySet<Name> = new Set([
+  "grid",
+  "speed",
+  "newsprint",
+  "guilloche",
+  "marble",
+  "contours",
+  "memphis",
+  "circuit",
+  "scanlines",
+  "ascii",
+  "matrix",
+  "stars",
+  "nebula",
+  "aurora",
+  "orbits",
+  "constellation",
+  "art-halftone",
+  "art-outline"
+])
+
 const drawImage = (image: HTMLImageElement): Draw => (brush) => {
   const [w, h] = [image.naturalWidth || 1, image.naturalHeight || 1]
   const wide = 84 / brush.density
@@ -47,7 +74,8 @@ const drawOf = ({ name, pattern }: Layer, pictures: Look["pictures"]): Draw | nu
 
 const colorsOf = ({ colors, name }: Layer, { palette }: Look): ReadonlyArray<string> => {
   if (colors !== "tone") return colors
-  const [first, ...others] = isLight(palette.foil) ? tones.onLight : tones.onDark
+  const shades = name !== null && fine.has(name) ? fineTones : tones
+  const [first, ...others] = isLight(palette.foil) ? shades.onLight : shades.onDark
 
   // Rays are the default look, and quiet: only one shade.
   return name === "rays" ? [first] : [first, ...others]

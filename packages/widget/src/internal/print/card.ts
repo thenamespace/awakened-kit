@@ -4,7 +4,7 @@ import type { Look } from "../look/look.ts"
 import { paintPatterns } from "../pattern/paint.ts"
 import { printEyes } from "./eyes.ts"
 import { card } from "./measures.ts"
-import { cover, printGround } from "./pack.ts"
+import { clearEyes, cover, printGround } from "./pack.ts"
 import { fit, type Type, typeOf } from "./type.ts"
 
 type Context = CanvasRenderingContext2D
@@ -93,6 +93,7 @@ export const printBack = (context: Context, look: Look): void => {
   printGround(context, look)
   if (picture !== undefined) cover(context, picture)
   else if (pattern) paintPatterns(context, look, { middle: 0.5 })
+  clearEyes(context, look, { x: width / 2, y: height / 2, width: width * 0.84 * look.appearance.eyes.size })
   context.strokeStyle = border === null ? look.palette.ink : border
   context.globalAlpha = 0.85
   context.lineWidth = width * 0.008
@@ -114,7 +115,9 @@ export const printFacts = (context: Context, look: Look, { address, agent, walle
   const { font } = typeOf(look)
   begin(context, card.h)
   // Small print cannot be read on a loud pattern, so it gets a quiet ground.
-  if (facts.length > 0 && (back !== null || look.layers.some(({ name }) => name !== "rays"))) {
+  if (
+    facts.length > 0 && (back !== null || look.layers.some(({ colors, name }) => name !== "rays" || colors !== "tone"))
+  ) {
     context.globalAlpha = 0.88
     context.fillStyle = palette.foil
     context.beginPath()

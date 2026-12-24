@@ -3,7 +3,7 @@ import * as THREE from "three"
 
 import { cssToHex, toRgb } from "../look/colour.ts"
 import type { Look } from "../look/look.ts"
-import { eyePicture } from "../print/eyes.ts"
+import { eyeColour, eyePicture } from "../print/eyes.ts"
 import { premultiplied } from "./blending.ts"
 import { eyeShape, eyeStyle, eyeUnit } from "./eyesShader.ts"
 import { common, flat } from "./glsl.ts"
@@ -45,7 +45,9 @@ void main(){
   float hot=min(1.,uGlow);
   vec3 lit=mix(mix(uLight,vec3(1.),.35),mix(uEye,vec3(1.),hot),mix(1.,smoothstep(0.,-.5,eye),hot));
   float cover=max(inBand,uStyle>2.5?inEye:0.);
-  gl_FragColor=vec4(mix(uBand*mix(.3,1.,uLit),lit*uLit,inEye)*cover,cover);
+  // A light band darkens like glass as the eyes light up, or they would be white on white.
+  vec3 band=uBand*mix(1.,mix(1.,.2,smoothstep(.12,.55,luma(uBand))),smoothstep(0.,.3,uGlow));
+  gl_FragColor=vec4(mix(band*mix(.3,1.,uLit),lit*uLit,inEye)*cover,cover);
 }`
 
 /** @internal */
@@ -80,11 +82,12 @@ export const createEyes = () => {
   return {
     mesh,
     uniforms,
-    setLook: ({ appearance: { eyes }, palette, pictures }: Look): void => {
+    setLook: (look: Look): void => {
+      const { appearance: { eyes }, palette, pictures } = look
       uniforms.uStyle.value = eyeStyle[eyes.style]
       uniforms.uLight.value.set(...toRgb(palette.light))
       uniforms.uBand.value.set(...toRgb(cssToHex(eyes.band)))
-      uniforms.uEye.value.set(...toRgb(cssToHex(eyes.eye)))
+      uniforms.uEye.value.set(...toRgb(cssToHex(eyeColour(look))))
       const asleep = eyes.image === null ? undefined : pictures.get(eyes.image)
       const awake = eyes.awakeImage === null ? undefined : pictures.get(eyes.awakeImage)
       show(uniforms.uAsleep, uniforms.uAsleepHalf.value, asleep)

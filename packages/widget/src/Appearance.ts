@@ -150,11 +150,9 @@ export interface Print {
    */
   readonly letters?: "none" | "upper" | "lower" | undefined
   /**
-   * What is behind the title, for a loud pattern.
-   *
-   * @default "none"
+   * What is behind the texts. By default a plate, only where the pattern would make a text hard to read.
    */
-  readonly label?: "none" | "plate" | "band" | undefined
+  readonly label?: "none" | "plate" | "band" | null | undefined
   /**
    * Prints a barcode of the token number.
    *
@@ -189,8 +187,8 @@ export interface Eyes {
   readonly style?: "visor" | "goggles" | "pixel" | "bare" | "image" | "none" | undefined
   /** The colour of the band. */
   readonly band?: string | undefined
-  /** The colour of the shut eyes. */
-  readonly eye?: string | undefined
+  /** The colour of the shut eyes. By default white, or the ink where there is no band and the pack is light. */
+  readonly eye?: string | null | undefined
   /**
    * How large they are.
    *

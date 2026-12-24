@@ -38,14 +38,14 @@ const defaults: Omit<Resolved, "colors" | "words"> = {
     font: null,
     weight: 700,
     letters: "none",
-    label: "none",
+    label: null,
     barcode: false,
     stickers: [],
     strip: { text: "Pull to open", color: null, ink: null },
     edge: "zigzag",
     wrap: null
   },
-  eyes: { style: "visor", band: "#0d0d0f", eye: "#ffffff", size: 1, image: null, awakeImage: null },
+  eyes: { style: "visor", band: "#0d0d0f", eye: null, size: 1, image: null, awakeImage: null },
   card: {
     layout: "plate",
     holo: "rainbow",

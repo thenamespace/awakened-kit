@@ -67,6 +67,8 @@ export class Scene {
     seam: new Spring(0, 0.16, 1),
     push: new Spring(0, 0.5, 0.86)
   }
+  /** Counts what was put on the stage, so a light left over from the last act does not reach into this one. */
+  protected showing = 0
   /** The move is shown only while nobody is making it. */
   protected isOffering = false
   private hintTime = 0
@@ -175,6 +177,7 @@ export class Scene {
 
   /** Puts an act on the stage, with nothing left over from the last. */
   show(act: Act, face: Face): void {
+    this.showing++
     this.wakeUp?.stop()
     this.wakeUp = null
     this.stripFlight = null

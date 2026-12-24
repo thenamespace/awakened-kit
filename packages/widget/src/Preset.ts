@@ -53,7 +53,7 @@ export const presets: Readonly<Record<Name, Omit<Appearance, "preset">>> = {
   classic: {},
   /** A rainbow that moves with the pack. */
   holo: {
-    colors: { from: "nft-gradient", mood: "vivid" },
+    colors: { from: "nft-gradient", mood: "vivid", ink: "#0d0d0f" },
     pattern: { type: "triangles", strength: 0.8, vary: 1 },
     material: { type: "holographic" },
     card: { holo: "cracked", holoStrength: 1.4 },
@@ -130,7 +130,7 @@ export const presets: Readonly<Record<Name, Omit<Appearance, "preset">>> = {
   /** A night sky. */
   space: {
     colors: { mood: "dark", from: "nft-gradient" },
-    pattern: [{ type: "nebula", colors: "accents" }, { type: "stars", colors: ["#ffffff"] }],
+    pattern: [{ type: "nebula", colors: "accents", strength: 0.6 }, { type: "stars", colors: ["#ffffff"] }],
     material: { type: "pearl" },
     card: { holo: "cosmos", holoStrength: 1.5, layout: "full" },
     light: { field: "stars", particles: "stars", amount: 1.4 }
@@ -247,6 +247,7 @@ export const presets: Readonly<Record<Name, Omit<Appearance, "preset">>> = {
       font: "ui-monospace, SFMono-Regular, Menlo, monospace",
       weight: 500,
       edition: "FIG. {id}",
+      label: "plate",
       edge: "straight"
     },
     eyes: { style: "none" },

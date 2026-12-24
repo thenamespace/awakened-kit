@@ -4,20 +4,24 @@
  */
 import * as THREE from "three"
 
-import { toRgb } from "../look/colour.ts"
+import { fromLch, lchOf, toRgb } from "../look/colour.ts"
 import type { Look } from "../look/look.ts"
 import { additive } from "./blending.ts"
 import { eyeShape, eyeStyle, eyeUnit } from "./eyesShader.ts"
 import { common, flat } from "./glsl.ts"
 
-/** How far it reaches, in the units of the eyes. The card is about 33 by 47. */
+/** How far it reaches, in the units of the eyes. */
 const span = 120
+
+/** The lightest that foil lights up. */
+const pale = 0.66
 
 const fragment = /* glsl */ `
 precision highp float;
-varying vec2 vUv; uniform float uOpen,uGlow,uFlare,uTime,uDrop,uStyle; uniform vec3 uLight,uFoil;
+varying vec2 vUv; uniform float uOpen,uGlow,uFlare,uTime,uDrop,uStyle,uCorner; uniform vec2 uCard; uniform vec3 uLight,uFoil;
 ${common}
 ${eyeShape}
+float glowing(float light){ return 1.-exp(-light); }
 void main(){
   vec2 p=(vUv-.5)*${span.toFixed(1)}; p.y=-p.y;
   float near=0.,far=0.,shafts=0.;
@@ -35,18 +39,17 @@ void main(){
     shafts+=smoothstep(.12,.62,ray)*exp(-r/11.)*smoothstep(1.5,7.,r);
   }
   near/=9.; far/=9.;
-  float onCard=1.-smoothstep(-.4,.4,roundBox(p-vec2(0.,uDrop),vec2(16.75,23.4),2.1));
+  float onCard=1.-smoothstep(-.4,.4,roundBox(p-vec2(0.,uDrop),uCard,uCorner));
   float onBand=1.-smoothstep(-.25,.25,eyeBand(eyeGrid(p,uStyle),uStyle));
-  float fall=far*far*.62;
-  vec3 hot=mix(uLight,vec3(1.),.55);
-  // Black glass keeps the halo and little else. Foil takes the light in its own colour.
-  vec3 c=hot*near*near*mix(1.6,3.4,onBand);
-  c+=mix(uFoil,hot,.12)*fall*onCard*(1.-onBand)*1.25;
-  c+=hot*fall*(.16*(1.-onCard)+.05*onBand);
-  c+=mix(hot,uFoil*1.4,onCard*.7)*shafts*uOpen*mix(.75,.12,onBand)*mix(.4,1.,onCard);
-  float streak=exp(-abs(p.y-.6)/.42)*exp(-abs(p.x)/13.)*.42+exp(-abs(p.y-.6)/2.6)*exp(-abs(p.x)/12.)*.16;
-  c+=hot*streak*uFlare;
-  c*=uGlow*smoothstep(${(span / 2).toFixed(1)},${(span * 0.24).toFixed(1)},length(p));
+  float halo=near*near,fall=far*far;
+  float streak=exp(-abs(p.y-.6)/.5)*exp(-abs(p.x)/13.)*smoothstep(4.,11.,abs(p.x))*uFlare;
+  // More light reaches further, and never burns out: the eyes stay the brightest thing, and keep their shape.
+  float foil=glowing((halo*1.5+fall*.95+shafts*uOpen*.85+streak*.5)*uGlow)*.72;
+  float glass=glowing((halo*2.2+fall*.05+streak*.2)*uGlow)*.4;
+  float air=glowing((fall*.2+shafts*uOpen*.35+streak*.4)*uGlow)*.42;
+  // Foil takes the light in its own colour. Black glass keeps the halo and little else.
+  vec3 c=mix(uLight*mix(air,glass,onBand),mix(uFoil,uLight,.2+.25*foil)*foil,onCard*(1.-onBand));
+  c*=smoothstep(${(span / 2).toFixed(1)},${(span * 0.24).toFixed(1)},length(p));
   // A little noise, so a slow fade in the dark shows no steps.
   c+=(hash(gl_FragCoord.xy)-.5)/200.*smoothstep(0.,.02,c.g);
   gl_FragColor=vec4(max(c,0.),0.);
@@ -62,6 +65,9 @@ export const createEyeshine = () => {
     uTime: { value: 0 },
     /** From the eyes down to the middle of the card, in the units of the eyes. */
     uDrop: { value: 0 },
+    /** Half the card and its corners, in the same units: light on the card ends where the card does. */
+    uCard: { value: new THREE.Vector2(16.75, 23.4) },
+    uCorner: { value: 2.1 },
     uStyle: { value: 0 },
     uLight: { value: new THREE.Vector3(1, 1, 1) },
     uFoil: { value: new THREE.Vector3() }
@@ -76,7 +82,9 @@ export const createEyeshine = () => {
     uniforms,
     setLook: ({ appearance: { eyes }, palette }: Look): void => {
       uniforms.uStyle.value = eyeStyle[eyes.style]
-      uniforms.uFoil.value.set(...toRgb(palette.foil))
+      // Pale foil lights up in a deeper shade of itself: white eyes cannot be seen on white.
+      const { c, h, l } = lchOf(palette.foil)
+      uniforms.uFoil.value.set(...fromLch(l > pale ? { l: pale, c: c * 1.6, h } : { l, c, h }))
       uniforms.uLight.value.set(...toRgb(palette.light))
     }
   }

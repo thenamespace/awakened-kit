@@ -93,8 +93,10 @@ vec4 lamps(vec2 p){
   float size=cell*.52*pow(lit,.45);
   float cover=isSmooth?lit*.85+(hash(gl_FragCoord.xy)-.5)/90.*step(.01,lit)
     :(1.-smoothstep(size-.6,size+.6,mark(p-at)))*step(.012,lit);
-  vec3 hue=mix(mix(uFoil,uLight,.5+.4*around(a,2.5,4.)),vec3(1.),pow(lit,3.)*.5);
-  return vec4(hue*(.35+.8*lit),1.)*cover;
+  // Each part of the page is mostly one of the two colours: half of each is a grey. They keep their colour at full strength, so the eyes
+  // stay the whitest thing there is.
+  vec3 hue=mix(mix(uFoil,uLight,.15+.85*smoothstep(.25,.68,noise((at-uFocus)/uUnit*.0055+vec2(3.7,uTime*.12)))),vec3(1.),pow(lit,3.)*.2);
+  return vec4(hue*(.35+.6*lit),1.)*cover;
 }
 // A printer's screen, thinning out into the page.
 vec4 halo(vec2 p){

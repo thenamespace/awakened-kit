@@ -121,4 +121,17 @@ DevnetTest.layer(Local, { isolate: true })("Agent.getMany", (it) => {
         [[57013n, undefined], [undefined, "TOKEN_NOT_SUPPORTED"]]
       )
     }))
+
+  it.effect("reads an NFT next to contracts that burn all the gas they get", () =>
+    Effect.gen(function*() {
+      const { layer } = yield* withWallet()
+      const punks = [1n, 2n, 3n, 4n].map((tokenId) => ({ chainId: 1, address: punk.address, tokenId }))
+
+      const answers = yield* Agent.getMany({ nfts: [...punks, nft] }).pipe(Effect.provide(layer))
+
+      assert.deepStrictEqual(
+        answers.map(Result.match({ onFailure: (error) => error.code, onSuccess: ({ standard }) => standard })),
+        ["TOKEN_NOT_SUPPORTED", "TOKEN_NOT_SUPPORTED", "TOKEN_NOT_SUPPORTED", "TOKEN_NOT_SUPPORTED", "erc721"]
+      )
+    }))
 })

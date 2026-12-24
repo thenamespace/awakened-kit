@@ -1,10 +1,11 @@
 import * as Arr from "effect/Array"
+import * as Cause from "effect/Cause"
 import * as Data from "effect/Data"
 import * as Effect from "effect/Effect"
 import * as Exit from "effect/Exit"
 import * as Request from "effect/Request"
 import * as RequestResolver from "effect/RequestResolver"
-import type { Abi, Address, BlockTag, Hex } from "viem"
+import { type Abi, type Address, BaseError, type BlockTag, type Hex, RawContractError } from "viem"
 import { multicall } from "viem/actions"
 
 import type * as Awakened from "../../Awakened.ts"
@@ -61,9 +62,57 @@ const chunk = <E extends { readonly request: ContractRead }>(
   return chunks
 }
 
+type Answer = Exit.Exit<unknown, ReadFailure>
+
+// Whether a call may only have failed because another one of its multicall left it no gas: contracts older than ERC-165, such
+// as CryptoPunks, burn all they get for a function they do not have. A contract that refuses on purpose mostly says why.
+const isStarved = (cause: unknown): boolean => {
+  if (!(cause instanceof BaseError)) return false
+  const revert = cause.walk((error) => error instanceof RawContractError)
+  if (revert instanceof RawContractError) return revert.data === undefined || revert.data === "0x"
+
+  // Some nodes fail the whole request instead.
+  return /out ?of ?gas|gas required/iu.test(cause.message)
+}
+
+const ask = (
+  client: Awakened.ViemClient,
+  requests: ReadonlyArray<ContractRead>
+): Effect.Effect<ReadonlyArray<Answer>> => {
+  const [first] = requests
+  const block = first?.blockNumber === undefined
+    ? { blockTag: first?.blockTag ?? "latest" }
+    : { blockNumber: first.blockNumber }
+
+  return Effect.tryPromise({
+    try: () =>
+      multicall(client, {
+        contracts: Arr.map(requests, ({ abi, address, args, functionName }) => ({ address, abi, functionName, args })),
+        allowFailure: true,
+        batchSize: 0,
+        ...block
+      }),
+    catch: (cause) => new ReadFailure({ cause })
+  }).pipe(
+    Effect.match({
+      onFailure: (failure) => Arr.map(requests, () => Exit.fail(failure)),
+      onSuccess: Arr.map((result) =>
+        result.status === "success"
+          ? Exit.succeed(result.result)
+          : Exit.fail(new ReadFailure({ cause: result.error }))
+      )
+    })
+  )
+}
+
 /**
  * The multicall batcher of one chain's client. Effect collects requests per resolver value, including the requests
  * of separate Promise calls made in the same tick, so each client keeps one per chain.
+ *
+ * **Details**
+ *
+ * A read that may have failed because of another one in its multicall is asked again alone, so what is batched together never
+ * changes an answer.
  *
  * @internal
  */
@@ -75,45 +124,20 @@ export const makeResolver = (
     key: ({ request }) =>
       request.blockNumber === undefined ? `tag:${request.blockTag}` : `number:${request.blockNumber}`,
     resolver: Effect.fnUntraced(function*(entries) {
-      const { request: first } = entries[0]
-      const block = first.blockNumber === undefined
-        ? { blockTag: first.blockTag }
-        : { blockNumber: first.blockNumber }
-
       yield* Effect.forEach(
         chunk(entries, options.batchSize),
-        (group) =>
-          Effect.tryPromise({
-            try: () =>
-              multicall(client, {
-                contracts: Arr.map(group, ({ request }) => ({
-                  address: request.address,
-                  abi: request.abi,
-                  functionName: request.functionName,
-                  args: request.args
-                })),
-                allowFailure: true,
-                batchSize: 0,
-                ...block
-              }),
-            catch: (cause) => new ReadFailure({ cause })
-          }).pipe(
-            Effect.match({
-              onFailure: (failure) => {
-                for (const entry of group) entry.completeUnsafe(Exit.fail(failure))
-              },
-              onSuccess: (results) => {
-                for (const [index, entry] of group.entries()) {
-                  const result = results[index]
-                  entry.completeUnsafe(
-                    result?.status === "success"
-                      ? Exit.succeed(result.result)
-                      : Exit.fail(new ReadFailure({ cause: result?.error }))
-                  )
-                }
-              }
-            })
-          ),
+        Effect.fnUntraced(function*(group) {
+          const answers = yield* ask(client, Arr.map(group, ({ request }) => request))
+          yield* Effect.forEach(group, (entry, index) => {
+            const answer = answers[index] ?? Exit.fail(new ReadFailure({ cause: undefined }))
+            const failure = Exit.isFailure(answer) ? Cause.squash(answer.cause) : undefined
+            if (group.length === 1 || !(failure instanceof ReadFailure) || !isStarved(failure.cause)) {
+              return Effect.sync(() => entry.completeUnsafe(answer))
+            }
+
+            return Effect.map(ask(client, [entry.request]), ([alone = answer]) => entry.completeUnsafe(alone))
+          }, { concurrency: 10, discard: true })
+        }),
         { concurrency: "unbounded", discard: true }
       )
     })

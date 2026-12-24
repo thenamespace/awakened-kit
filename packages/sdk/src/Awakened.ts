@@ -153,10 +153,10 @@ export declare namespace Awakened {
      */
     readonly indexer?: Indexer.Indexer | undefined
     /**
-     * Where agent files on IPFS and Arweave are loaded from. The default gateways limit how often you may ask: set your
-     * own in production.
+     * Where agent files on IPFS and Arweave are loaded from. The defaults are free services of others, which limit how often
+     * you may ask and can end: set your own in production.
      *
-     * @default https://ipfs.io and https://arweave.net
+     * @default https://ipfs.filebase.io and https://arweave.net
      */
     readonly gateways?: Gateways | undefined
     /**
@@ -168,7 +168,7 @@ export declare namespace Awakened {
   }
 
   /**
-   * HTTP gateways for agent files in decentralized storage. Each is an origin, such as `https://ipfs.io`.
+   * HTTP gateways for agent files in decentralized storage. Each is an origin, such as `https://ipfs.filebase.io`.
    *
    * @stability unstable
    * @category models

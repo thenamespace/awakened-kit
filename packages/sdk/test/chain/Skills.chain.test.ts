@@ -29,7 +29,7 @@ import { server, useServer } from "./x402.test-utils.ts"
 const nft = { chainId: 1, ...ape } as const
 const packages = standard.packages as Record<keyof typeof standard.packages, Hex>
 const documentHash = "0x3ffb913330b04a8ec121fa218cc9dcc8916bc10aaf88a5b58aefb331c1c3015f"
-const documentUrl = "https://ipfs.io/ipfs/bafkreib77oitgmfqjkhmcip2eggmtxgisfv4ccvprcs3lcxpwmy4dqybl4"
+const documentUrl = "https://ipfs.filebase.io/ipfs/bafkreib77oitgmfqjkhmcip2eggmtxgisfv4ccvprcs3lcxpwmy4dqybl4"
 const packageUrl = "https://skills.example.com/package"
 const skillAbi = parseAbi([
   "function mintSkill(address to, address updateAuthority, bytes32 mdHash, bytes32 packageHash, string packageURI) returns (uint256)",
@@ -101,7 +101,7 @@ DevnetTest.layer(Local, { isolate: true })("Skills", (it) => {
       const { address, change, layer, publish } = yield* withSkills
       const skill = { chainId: 1, address, tokenId: 1n }
       const url = "ipfs://bafyreihmzbnelcqquyfcwln3hs6e2wb2urqvucyqdad2so3daxwjwiojgy"
-      serve("https://ipfs.io/ipfs/bafyreihmzbnelcqquyfcwln3hs6e2wb2urqvucyqdad2so3daxwjwiojgy", packages.first)
+      serve("https://ipfs.filebase.io/ipfs/bafyreihmzbnelcqquyfcwln3hs6e2wb2urqvucyqdad2so3daxwjwiojgy", packages.first)
       serve(documentUrl, stringToHex(standard.document))
       yield* publish(packages.first, { url })
       const update = (root: Hex) =>
@@ -115,10 +115,10 @@ DevnetTest.layer(Local, { isolate: true })("Skills", (it) => {
         const first = yield* Skills.get({ skill })
         yield* update(packages.second)
         const stale = yield* failure(Skills.get({ skill }))
-        serve(url.replace("ipfs://", "https://ipfs.io/ipfs/"), packages.second)
+        serve(url.replace("ipfs://", "https://ipfs.filebase.io/ipfs/"), packages.second)
         const second = yield* Skills.get({ skill })
         yield* update(packages.customPath)
-        serve(url.replace("ipfs://", "https://ipfs.io/ipfs/"), packages.customPath)
+        serve(url.replace("ipfs://", "https://ipfs.filebase.io/ipfs/"), packages.customPath)
         const unlinked = yield* failure(Skills.get({ skill }))
 
         assert.deepStrictEqual(first, {
@@ -170,7 +170,10 @@ DevnetTest.layer(Local, { isolate: true })("Skills", (it) => {
   it.effect("finds the package by its hash when the skill's URL is none it can load", () =>
     Effect.gen(function*() {
       const { address, layer, publish } = yield* withSkills
-      serve("https://ipfs.io/ipfs/bafyreifvvvcpzke6deuz5yht6dabizatfdmw64gzfgtyk45ppivzs32xma", packages.customPath)
+      serve(
+        "https://ipfs.filebase.io/ipfs/bafyreifvvvcpzke6deuz5yht6dabizatfdmw64gzfgtyk45ppivzs32xma",
+        packages.customPath
+      )
       serve(documentUrl, stringToHex(standard.document))
       yield* publish(packages.customPath, { url: "http://skills.example.com/package" })
       const { document } = yield* Skills.get({ skill: { chainId: 1, address, tokenId: 1n } }).pipe(

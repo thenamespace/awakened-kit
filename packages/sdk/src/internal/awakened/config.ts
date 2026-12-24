@@ -26,7 +26,7 @@ export const resolve = (options: Awakened.Awakened.Options): Awakened.Awakened.C
     indexer: options.indexer,
     gateways: Object.freeze({
       // Both are public and limited by policy: production apps set their own.
-      ipfs: origin(options.gateways?.ipfs ?? "https://ipfs.io"),
+      ipfs: origin(options.gateways?.ipfs ?? "https://ipfs.filebase.io"),
       arweave: origin(options.gateways?.arweave ?? "https://arweave.net")
     }),
     // Looked up at each call, so a `fetch` the app installs later counts.

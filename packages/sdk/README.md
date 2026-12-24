@@ -65,6 +65,10 @@ for another chain or a devnet. A chain without a transport uses its public RPC, 
 The `indexer` finds the agents an NFT already has. Without one, the SDK reads the adapter's whole event history, which
 many public RPCs refuse.
 
+Files on IPFS and Arweave load through free public gateways, `ipfs.filebase.io` and `arweave.net`. They limit how often you may
+ask, and such services end: `ipfs.io` stopped answering apps in September 2026. Pass `gateways: { ipfs, arweave }` with your own in
+production.
+
 ## Awaken an NFT
 
 Start by asking what the NFT has:

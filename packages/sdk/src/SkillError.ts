@@ -125,10 +125,10 @@ export type Reason = SkillEncrypted | SkillNotFound | SkillNotVerified | SkillUn
  * ```ts import.meta.vitest
  * import { SkillError, SkillUnavailable } from "@awakened-fun/sdk/SkillError"
  *
- * const reason = new SkillUnavailable({ url: "https://ipfs.io/ipfs/bafy", status: 504 })
+ * const reason = new SkillUnavailable({ url: "https://ipfs.filebase.io/ipfs/bafy", status: 504 })
  * const error = new SkillError({ reason })
  *
- * error.shortMessage // => "The skill at https://ipfs.io/ipfs/bafy did not load: HTTP 504"
+ * error.shortMessage // => "The skill at https://ipfs.filebase.io/ipfs/bafy did not load: HTTP 504"
  * error.isRetryable // => true
  * ```
  *

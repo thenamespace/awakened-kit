@@ -120,11 +120,12 @@ function keepLargeParts(mask: Uint8Array, W: number, H: number, least: number): 
 function shave(mask: Uint8Array, W: number, H: number): Uint8Array {
   const next = mask.slice()
   for (let y = 0; y < H; y++) {
-    for (let x = 1; x < W - 1; x++) {
+    for (let x = 0; x < W; x++) {
       const i = y * W + x
-      if (mask[i] === 1 && !(mask[i - 1] && mask[i + 1] && (y === 0 || mask[i - W]) && (y === H - 1 || mask[i + W]))) {
-        next[i] = 0
-      }
+      // Only a figure that goes on past the picture stays at its edge. A line along it is the picture's own border.
+      const isInside = (x === 0 || mask[i - 1]) && (x === W - 1 || mask[i + 1]) && (y === 0 || mask[i - W]) &&
+        (y === H - 1 || mask[i + W])
+      if (!isInside) next[i] = 0
     }
   }
   return next

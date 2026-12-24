@@ -17,12 +17,12 @@ describe("Awakened", () => {
     assert.strictEqual(Awakened.version, manifest.version)
   })
 
-  it("knows the contracts of three chains and fills every default", () => {
+  it("knows the contracts of four chains and fills every default", () => {
     const awakened = Awakened.make({ chain: mainnet })
 
     assert.isTrue(Awakened.isAwakened(awakened))
     assert.deepStrictEqual(awakened.chain, { id: 1, name: "Ethereum" })
-    assert.deepStrictEqual(Object.keys(awakened.deployments), ["1", "4663", "8453"])
+    assert.deepStrictEqual(Object.keys(awakened.deployments), ["1", "4663", "8453", "11155111"])
     assert.isUndefined(awakened.account)
     assert.deepInclude(awakened.config, {
       batch: { multicall: { batchSize: 16_384, wait: 0 } },

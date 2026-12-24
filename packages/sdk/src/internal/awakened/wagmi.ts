@@ -86,7 +86,8 @@ export const fromConfig = (
       new ConfigError.ConfigError({
         reason: new ConfigError.UnknownChain({
           chainId: chainId ?? configured[0] ?? 0,
-          detail: "add Ethereum, Base or Robinhood Chain and its transport to the wagmi config, or pass `deployments`"
+          detail:
+            "add Ethereum, Base, Robinhood Chain or Sepolia and its transport to the wagmi config, or pass `deployments`"
         }),
         operation: "Wagmi.fromConfig"
       })

@@ -68,7 +68,7 @@ export const make = (options: AgentFile.make.Options): AgentFile.AgentFile => {
       agentId: agent.agentId <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(agent.agentId) : `${agent.agentId}`,
       agentRegistry: agentRegistryOf(
         agent.chainId,
-        agent.identityRegistry ?? Deployments.ethereum.contracts.identityRegistry
+        agent.identityRegistry ?? (Deployments.get(agent) ?? Deployments.ethereum).contracts.identityRegistry
       )
     }],
     ...(supportedTrust === undefined ? {} : { supportedTrust })

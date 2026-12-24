@@ -1,5 +1,6 @@
 /**
- * Adapterscan (`adapterscan.com`), the public indexer of the ERC-8217 adapter on Ethereum, Base and Robinhood Chain.
+ * Adapterscan (`adapterscan.com`), the public indexer of the ERC-8217 adapter on Ethereum, Base, Robinhood Chain
+ * and Sepolia.
  *
  * @stability unstable
  * @since 0.1.0
@@ -18,7 +19,7 @@ export interface Options {
   /**
    * The base URL of a server with the same API: self-hosted, or a proxy.
    *
-   * @default "https://adapterscan.com/api"
+   * @default "https://adapterscan.com/api", and "https://testnet.adapterscan.com/api" for Sepolia
    */
   readonly url?: string | undefined
   /** Headers sent with every request, such as a proxy's key. */
@@ -51,6 +52,8 @@ export interface Options {
  *
  * - A lookup takes two requests. The public server allows 300 requests per minute and address, in bursts of 60.
  * - It runs a few minutes behind the chain. The SDK reads the agents registered since then itself.
+ * - Sepolia has a server of its own. One search asks one server, so a search of Sepolia and another chain fails with
+ *   `IndexerError` (`IndexerUnsupported`).
  * - An NFT on a chain it does not index, or a client whose `deployments` name another adapter, fails with
  *   `IndexerError` (`IndexerUnsupported`), or reads the chain where that has the answer. Pass `url` for a server that
  *   indexes your adapter.

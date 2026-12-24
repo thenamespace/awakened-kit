@@ -1,6 +1,6 @@
 /**
  * The contracts agents use on each chain: ERC-8004 identities and reviews, the ERC-8217 adapter that binds them to an
- * NFT, and the ERC-6551 wallets NFTs own. The SDK ships them for Ethereum, Base and Robinhood Chain.
+ * NFT, and the ERC-6551 wallets NFTs own. The SDK ships them for Ethereum, Base, Robinhood Chain and the testnet Sepolia.
  *
  * **Example** (Reading an address)
  *
@@ -35,6 +35,12 @@ export interface Deployment {
    * @default 0
    */
   readonly startBlock?: bigint | undefined
+  /**
+   * Whether its agents are only for testing. `Agent.find` keeps them apart from real ones.
+   *
+   * @default false
+   */
+  readonly isTestnet?: boolean | undefined
 }
 
 /**
@@ -66,7 +72,7 @@ export interface Contracts {
   readonly toolHolderPredicate?: Address | undefined
   /** The ERC-4337 EntryPoint the NFT's wallet accepts, version 0.6. */
   readonly entryPoint?: Address | undefined
-  /** ENS's Universal Resolver, on Ethereum only. */
+  /** ENS's Universal Resolver, on Ethereum and Sepolia only. */
   readonly universalResolver?: Address | undefined
   /** ENSv1's registry, which knows where the records of a name that has not moved to ENSv2 are written. */
   readonly ensRegistry?: Address | undefined
@@ -143,7 +149,40 @@ export const robinhood = {
   }
 } as const satisfies Deployment
 
-const builtIn: ReadonlyArray<Deployment> = [ethereum, base, robinhood]
+/**
+ * The contracts on the testnet Sepolia.
+ *
+ * **Details**
+ *
+ * - Names are those of ENS on Sepolia, not Ethereum's.
+ * - `Tools` has no registry there, and `OpenSea` serves no testnet.
+ *
+ * @stability unstable
+ * @category constants
+ * @since 0.1.0
+ */
+export const sepolia = {
+  name: "sepolia",
+  chainId: 11_155_111,
+  startBlock: BigInt(10_597_910),
+  isTestnet: true,
+  contracts: {
+    // ERC-8004 has other registries on testnets.
+    identityRegistry: "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+    reputationRegistry: "0x8004B663056A597Dffe9eCcC1965A193B7388713",
+    adapter: "0x7621630cB63a73a194f45A3E6801B8C6A7eC2f92",
+    accountRegistry: shared.accountRegistry,
+    accountImplementation: "0x41C8f39463A868d3A88af00cd0fe7102F30E44eC",
+    delegateRegistry: shared.delegateRegistry,
+    seaport: shared.seaport,
+    entryPoint: shared.entryPoint,
+    universalResolver: ethereum.contracts.universalResolver,
+    ensRegistry: ethereum.contracts.ensRegistry,
+    ensV1Resolver: "0x551480F1492C616526BaDad2C84AE3E13524C9f6"
+  }
+} as const satisfies Deployment
+
+const builtIn: ReadonlyArray<Deployment> = [ethereum, base, robinhood, sepolia]
 
 /**
  * The built-in deployment of a chain, or `undefined` when the SDK ships none.
@@ -172,7 +211,7 @@ export const get = (options: { readonly chainId: number }): Deployment | undefin
  * ```ts import.meta.vitest
  * import { Deployments } from "@awakened-fun/sdk"
  *
- * Deployments.list().map((deployment) => deployment.chainId) // => [1, 8453, 4663]
+ * Deployments.list().map((deployment) => deployment.chainId) // => [1, 8453, 4663, 11155111]
  * ```
  *
  * @stability stable

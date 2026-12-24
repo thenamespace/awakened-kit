@@ -32,7 +32,8 @@ Initial release.
   buys it without the seller's settings. With `expect`, a purchase is undone when the NFT's wallet holds less than was shown.
 - `@awakened-fun/sdk/OpenSea` sells and finds NFTs on OpenSea. An order book of your own works as well (`Sale.Orders`).
 - `Agent.find` and `Agent.findAll` search agents by holder, collection, words or ID. Every client asks `AdapterScan`
-  on Ethereum, Base and Robinhood Chain; `Indexer` makes an indexer of your own.
+  on Ethereum, Base, Robinhood Chain and Sepolia; `Indexer` makes an indexer of your own.
+- `chain: sepolia` works like a mainnet, to try all of it with test ETH. A search never mixes test agents with real ones.
 - `Event.get` and `Event.watch` report what happens to agents: a registration, a new file, payment address, value or
   holder.
 - `@awakened-fun/sdk/effect` has the same functions as effects, each with its exact errors and a span.

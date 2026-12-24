@@ -24,12 +24,15 @@ const invalid = (argument: string, input: unknown, detail?: string) =>
 const checkAddress = (argument: string, address: string): Result.Result<Address, InputError.InputError> =>
   isAddress(address, { strict: false }) ? Result.succeed(getAddress(address)) : Result.fail(invalid(argument, address))
 
-// Every chain the client knows the agent contracts of and can read.
-const defaultChains = (awakened: Awakened.Awakened): ReadonlyArray<number> =>
-  Arr.filter(
+// Every chain the client knows the agent contracts of and can read. Agents made for testing never mix with real ones.
+const defaultChains = (awakened: Awakened.Awakened): ReadonlyArray<number> => {
+  const isTestnet = (chainId: number) => awakened.deployments[chainId]?.isTestnet === true
+
+  return Arr.filter(
     Arr.map(Object.keys(awakened.deployments), Number),
-    (chainId) => Result.isSuccess(clientOf(awakened, chainId))
+    (chainId) => isTestnet(chainId) === isTestnet(awakened.chain.id) && Result.isSuccess(clientOf(awakened, chainId))
   )
+}
 
 /** @internal */
 export const find = Effect.fn("Agent.find")(function*(

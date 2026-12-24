@@ -52,6 +52,7 @@ const setups: Readonly<Record<string, Setup>> = {
   "01_getting-started/01_making-a-client.ts": { args: ({ provider }) => [provider] },
   "01_getting-started/02_reading-an-agent.ts": { agent: true },
   "01_getting-started/11_from-viem.ts": { args: () => [generatePrivateKey()] },
+  "01_getting-started/14_testnet.ts": { args: ({ provider }) => [provider] },
   "02_finding-and-checking/02_finding.ts": { requires: "an indexer that searches" },
   "02_finding-and-checking/03_verifying.ts": { agent: true },
   "02_finding-and-checking/10_file-and-servers.ts": { agent: true },

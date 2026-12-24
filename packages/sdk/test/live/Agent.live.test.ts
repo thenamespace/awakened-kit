@@ -7,6 +7,12 @@ import { mainnet } from "viem/chains"
 const pinky = { chainId: 1, address: "0x06012c8cf97BEaD5deAe237070F9587f8E7A266d", tokenId: 92044n } as const
 const onBase = { chainId: 8453, address: "0x28aBE9CDB6E7ef0274166d411941b3A6fE6Ac7Ee", tokenId: 375n } as const
 const onRobinhood = { chainId: 4663, address: "0xd3C8CcD8e46B4856d2135ABF4d2F5e1eCAa40935", tokenId: 1n } as const
+// The SDK's own test sale made this one.
+const onSepolia = {
+  chainId: 11155111,
+  address: "0xA7759aB7F358A845e8f07dBd6B1BB75fFfd7F443",
+  tokenId: 2n
+} as const
 
 const client = Awakened.layer({ chain: mainnet })
 
@@ -30,7 +36,8 @@ layer(client, { excludeTestServices: true })("Agents on the real chains", (it) =
   it.effect.each([
     { chain: "Ethereum", nft: pinky, agentId: 57013n },
     { chain: "Base", nft: onBase, agentId: 1241291n },
-    { chain: "Robinhood", nft: onRobinhood, agentId: 28673n }
+    { chain: "Robinhood", nft: onRobinhood, agentId: 28673n },
+    { chain: "Sepolia", nft: onSepolia, agentId: 13179n }
   ])("verifies an agent on $chain", ({ agentId, nft }) =>
     Effect.gen(function*() {
       const verification = yield* Agent.verify({ nft, agentId })

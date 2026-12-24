@@ -35,8 +35,8 @@ Install the SDK with its peer dependencies. Node.js 22.19 or later:
 pnpm add @awakened-fun/sdk viem effect
 ```
 
-Every call takes a client. It knows the agent contracts on Ethereum, Base and Robinhood Chain. For another chain or a
-local one, pass its contracts as `deployments`.
+Every call takes a client. It knows the agent contracts on Ethereum, Base, Robinhood Chain and the testnet Sepolia. For
+another chain or a local one, pass its contracts as `deployments`.
 
 Most modules come from the main entry. These have an entry of their own, so an application without them stays small:
 `Budget`, `Claim`, `Jobs`, `NftWalletAccess`, `OpenSea`, `Risk`, `Sale`, `Skills` and `Wagmi`. Import them whole:
@@ -157,6 +157,9 @@ export const program = async (awakened: Awakened.Awakened, nft: Nft.Nft) => {
 - **[Setting a client up for production](./ai-docs/src/01_getting-started/13_client-options.ts)**:
   Every option has a default. These are the ones worth setting before real users
   arrive.
+- **[Trying it on a testnet](./ai-docs/src/01_getting-started/14_testnet.ts)**:
+  Sepolia has every contract an agent needs, so try things there with test ETH before
+  you send anything permanent.
 - **[Finding and checking agents](./ai-docs/src/02_finding-and-checking/LLMS.md)**: Lists of NFTs, search by holder, collection or words, whether an agent is what it says, its file and servers, and events.
 - **[Setting an agent up](./ai-docs/src/03_setting-up/LLMS.md)**: Its file on a server or onchain, an ENS name, MCP and A2A servers, values onchain, and a server that manages it.
 - **[Using the NFT's wallet](./ai-docs/src/04_wallet/LLMS.md)**: Sending, signing, sponsored gas, locks, a key for the agent, and spending limits.

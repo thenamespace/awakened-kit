@@ -268,7 +268,8 @@ export declare namespace find {
     /**
      * The chains to search. With `collection` it is the collection's.
      *
-     * @default every chain the client can read and knows the agent contracts of
+     * @default every chain the client can read and knows the agent contracts of. Testnets only when the client's own `chain`
+     * is one, and then nothing else
      */
     readonly chains?: ReadonlyArray<number> | undefined
     /**

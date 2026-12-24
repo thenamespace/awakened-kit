@@ -1,5 +1,5 @@
 import { AdapterScan, Awakened as PromiseAwakened, Deployments, type Nft } from "@awakened-fun/sdk"
-import { Awakened, Indexer } from "@awakened-fun/sdk/effect"
+import { Agent, Awakened, Indexer } from "@awakened-fun/sdk/effect"
 import * as Claim from "@awakened-fun/sdk/effect/Claim"
 import { callIndexer } from "@awakened-fun/sdk/internal/indexer/call"
 import { afterAll, afterEach, assert, beforeAll, describe, it } from "@effect/vitest"
@@ -8,7 +8,7 @@ import { TestClock } from "effect/testing"
 import { delay, http, HttpResponse, type JsonBodyType } from "msw"
 import { setupServer } from "msw/node"
 import { http as rpc } from "viem"
-import { mainnet } from "viem/chains"
+import { mainnet, sepolia } from "viem/chains"
 
 const kitty = { chainId: 1, address: "0x06012c8cf97BEaD5deAe237070F9587f8E7A266d", tokenId: 92044n } as const
 
@@ -84,6 +84,37 @@ describe("AdapterScan", () => {
       yield* lookUp({ nft: { ...kitty, chainId: 4663 } })
 
       assert.include(requests[0], "chain=robinhood")
+    }))
+
+  // A testnet's agents in a search of real ones would look like real ones.
+  it.effect("asks Sepolia's own server about Sepolia, and never about another chain with it", () =>
+    Effect.gen(function*() {
+      const requests: Array<string> = []
+      const answer = ({ request }: { readonly request: Request }) => {
+        const { hostname, searchParams } = new URL(request.url)
+        requests.push(`${hostname} ${searchParams.get("chain")}`)
+
+        return HttpResponse.json(page())
+      }
+      server.use(
+        http.get("https://adapterscan.com/api/identities", answer),
+        http.get("https://testnet.adapterscan.com/api/identities", answer)
+      )
+      const find = (chain: typeof mainnet | typeof sepolia, chains?: ReadonlyArray<number>) =>
+        Agent.find({ text: "chess", chains }).pipe(Effect.provide(Awakened.layer({ chain })))
+
+      yield* lookUp({ nft: { ...kitty, chainId: 11155111 } })
+      yield* find(mainnet)
+      yield* find(sepolia)
+      const mixed = yield* Effect.flip(find(mainnet, [1, 11155111]))
+
+      assert.deepStrictEqual(requests, [
+        "testnet.adapterscan.com sepolia",
+        "testnet.adapterscan.com sepolia",
+        "adapterscan.com mainnet,robinhood,base",
+        "testnet.adapterscan.com sepolia"
+      ])
+      assert.strictEqual(mixed.code, "INDEXER_UNSUPPORTED")
     }))
 
   // An answer that reads as "no agent" by mistake would register the NFT a second time.

@@ -16,9 +16,16 @@ import { get, type HttpConfig } from "./http.ts"
 
 const id = "adapterscan"
 const publicUrl = "https://adapterscan.com/api"
+// A server of its own, which knows no other chain.
+const sepoliaUrl = "https://testnet.adapterscan.com/api"
 
 // Adapterscan names chains instead of numbering them.
-const chains: Readonly<Record<number, string>> = { 1: "mainnet", 8453: "base", 4663: "robinhood" }
+const chains: Readonly<Record<number, string>> = {
+  1: "mainnet",
+  8453: "base",
+  4663: "robinhood",
+  11_155_111: "sepolia"
+}
 const chainIds = new Map(Arr.map(Object.entries(chains), ([chainId, chain]) => [chain, Number(chainId)]))
 
 // Token IDs are as long as agent IDs can be.
@@ -96,15 +103,16 @@ const nextCursor = (offset: number, count: number, total: number): string | null
 
 /** @internal */
 export const make = (options: AdapterScan.Options): Indexer.Indexer => {
-  const config: HttpConfig = {
+  const request = {
     id,
-    baseUrl: Str.replace(/\/+$/u, "")(options.url ?? publicUrl),
     headers: options.headers ?? {},
     // Called late, so a `fetch` patched after this still counts.
     fetch: options.fetch ?? ((input, init) => globalThis.fetch(input, init)),
     timeout: options.timeout ?? 15_000,
     retryCount: options.retryCount ?? 2
   }
+  const urlOf = ({ chainId }: Indexer.Indexer.Context) =>
+    options.url ?? (chainId === Deployments.sepolia.chainId ? sepoliaUrl : publicUrl)
 
   // The chain's name there, once it is sure that the server reads the client's adapter.
   const chainOf = Effect.fnUntraced(function*({ chainId, deployment }: Indexer.Indexer.Context) {
@@ -120,11 +128,21 @@ export const make = (options: AdapterScan.Options): Indexer.Indexer => {
     return chain
   })
 
+  // The server that reads these chains, and their names there.
+  const serverOf = Effect.fnUntraced(function*(contexts: ReadonlyArray<Indexer.Indexer.Context>) {
+    const chain = Arr.join(yield* Effect.forEach(contexts, chainOf), ",")
+    const [url = publicUrl, ...others] = Arr.dedupe(Arr.map(contexts, urlOf))
+    if (others.length > 0) return yield* unsupported("its server for Sepolia has no other chain, so search them apart")
+    const config: HttpConfig = { ...request, baseUrl: Str.replace(/\/+$/u, "")(url) }
+
+    return { chain, config }
+  })
+
   return makeAdapter({
     id,
     key: `${id}:${options.url ?? "default"}`,
     getAgents: Effect.fnUntraced(function*({ nft }, context) {
-      const chain = yield* chainOf(context)
+      const { chain, config } = yield* serverOf([context])
       // The newest agent first: an agent indexed between the two requests is then in the second one's answer.
       const newest = yield* get(
         config,
@@ -143,11 +161,12 @@ export const make = (options: AdapterScan.Options): Indexer.Indexer => {
       }
     }),
     getClaim: Effect.fnUntraced(function*({ nft }, context) {
+      const { chain, config } = yield* serverOf([context])
       const { items } = yield* get(
         config,
         {
           route: "/identities",
-          query: { chain: yield* chainOf(context), bound: nft.address, tokenId: `${nft.tokenId}` }
+          query: { chain, bound: nft.address, tokenId: `${nft.tokenId}` }
         },
         decodeClaims
       )
@@ -156,7 +175,7 @@ export const make = (options: AdapterScan.Options): Indexer.Indexer => {
       return row === undefined ? null : { ubid: row.ubid, fileUrl: row.agentURI ?? "" }
     }),
     getReviews: Effect.fnUntraced(function*({ cursor, limit, ubid }, context) {
-      const chain = yield* chainOf(context)
+      const { chain, config } = yield* serverOf([context])
       const offset = yield* offsetOf(cursor)
       const { items, total } = yield* get(
         config,
@@ -183,7 +202,7 @@ export const make = (options: AdapterScan.Options): Indexer.Indexer => {
       }
     }),
     search: Effect.fnUntraced(function*({ collection, cursor, holder, limit, text, ...query }) {
-      const chain = Arr.join(yield* Effect.forEach(query.chains, chainOf), ",")
+      const { chain, config } = yield* serverOf(query.chains)
       const offset = yield* offsetOf(cursor)
       const { items, total } = yield* get(
         config,

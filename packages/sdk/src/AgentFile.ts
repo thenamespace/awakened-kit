@@ -113,7 +113,7 @@ export declare namespace make {
       /**
        * The ERC-8004 registry.
        *
-       * @default the registry on Ethereum, Base and Robinhood Chain, which have it at one address
+       * @default the chain's registry, or Ethereum's on a chain the SDK ships no contracts for
        */
       readonly identityRegistry?: Address | undefined
     } | undefined

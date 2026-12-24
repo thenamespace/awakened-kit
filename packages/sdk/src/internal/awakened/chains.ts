@@ -18,7 +18,8 @@ const known: ReadonlyMap<number, Chain> = new Map(
   [
     define(1, "Ethereum", "https://ethereum.reth.rs/rpc"),
     define(8453, "Base", "https://mainnet.base.org"),
-    define(4663, "Robinhood Chain", "https://rpc.mainnet.chain.robinhood.com")
+    define(4663, "Robinhood Chain", "https://rpc.mainnet.chain.robinhood.com"),
+    define(11_155_111, "Sepolia", "https://ethereum-sepolia-rpc.publicnode.com")
   ].map((chain) => [chain.id, chain] as const)
 )
 

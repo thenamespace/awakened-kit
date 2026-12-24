@@ -36,6 +36,16 @@ describe("AgentFile", () => {
     assert.strictEqual(file.registrations?.[0]?.agentId, "9007199254740993")
   })
 
+  it("names the testnet's own registry for an agent on Sepolia", () => {
+    const agent = { chainId: 11155111, agentId: 13179n }
+    const file = AgentFile.make({ name: "Momo", description: "", image: "", agent })
+
+    assert.strictEqual(
+      file.registrations?.[0]?.agentRegistry,
+      "eip155:11155111:0x8004A818BFB912233c491871b3d84c89A494BD9e"
+    )
+  })
+
   // Files in use have fields of their own, leave standard ones out, and name no agent until it is registered.
   it("reads a file with unknown fields and missing ones, and changes nothing", () => {
     const json = {

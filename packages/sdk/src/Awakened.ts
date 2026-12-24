@@ -63,7 +63,7 @@ export declare namespace Awakened {
     /**
      * Contracts by chain ID, for chains the SDK ships none for, such as a devnet, or instead of the built-in ones.
      *
-     * @default the built-in deployments of Ethereum, Base and Robinhood Chain
+     * @default the built-in deployments of Ethereum, Base, Robinhood Chain and Sepolia
      */
     readonly deployments?: Readonly<Record<number, Deployments.Deployment>> | undefined
     /**
@@ -75,7 +75,7 @@ export declare namespace Awakened {
     readonly transports?: Readonly<Record<number, Transport>> | undefined
     /**
      * Use a chain's public RPC when `transports` has none for it: `chain`'s own for the main chain, and a built-in one
-     * for Ethereum, Base and Robinhood Chain. Public RPCs are rate limited: pass `transports` in production.
+     * for Ethereum, Base, Robinhood Chain and Sepolia. Public RPCs are rate limited: pass `transports` in production.
      *
      * @default true
      */
@@ -147,7 +147,7 @@ export declare namespace Awakened {
     readonly storage?: Plan.Storage | undefined
     /**
      * Where the SDK looks up an NFT's agent, because no contract answers "which agent does this NFT have". The default asks
-     * adapterscan.com, a public service of others, on Ethereum, Base and Robinhood Chain. With `null`, or on a chain the
+     * adapterscan.com, a public service of others, on Ethereum, Base, Robinhood Chain and Sepolia. With `null`, or on a chain the
      * indexer does not serve, the SDK reads the adapter's whole event history, which many public RPCs refuse.
      *
      * @default AdapterScan.make()
@@ -268,7 +268,7 @@ export const isAwakened: (u: unknown) => u is Awakened = internal.isAwakened
  *
  * - An NFT names its chain, and functions run there, whatever `chain` is. One client serves all of them.
  * - Each chain is read through `transports`, or its public RPC when `transports` has none for it (`publicRpc`).
- * - The contracts on Ethereum, Base and Robinhood Chain are built in; other chains need `deployments`.
+ * - The contracts on Ethereum, Base, Robinhood Chain and Sepolia are built in; other chains need `deployments`.
  * - `wallet` signs on every chain, switching chains before a write. A local `account` signs on any chain itself.
  *
  * **Gotchas**

@@ -18,7 +18,7 @@ Other tokens on Base are called USDC too, such as USDbC. `X402` needs a token wi
 
 ## The agent contracts
 
-`Deployments.ethereum`, `Deployments.base` and `Deployments.robinhood` have the addresses of the ERC-8217 adapter, the ERC-8004
+`Deployments.ethereum`, `Deployments.base`, `Deployments.robinhood` and `Deployments.sepolia` have the addresses of the ERC-8217 adapter, the ERC-8004
 registries and the other contracts the SDK calls. `Deployments.list()` returns all chains, and `Deployments.get({ chainId })` one:
 
 ```ts

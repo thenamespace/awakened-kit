@@ -4,7 +4,7 @@
  *
  * **Details**
  *
- * - Names live on Ethereum, whatever chain the NFT is on.
+ * - Names live on Ethereum, whatever chain the NFT is on. An NFT on Sepolia has one of ENS on Sepolia.
  * - A name counts only when it confirms the agent with a record of its own (ENSIP-25). Anybody can write any name into an
  *   agent's file.
  *

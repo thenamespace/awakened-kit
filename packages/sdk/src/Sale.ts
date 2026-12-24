@@ -22,6 +22,7 @@ import type * as Endpoints from "./Endpoints.ts"
 import type * as IndexerError from "./IndexerError.ts"
 import type * as InputError from "./InputError.ts"
 import { run } from "./internal/run.ts"
+import * as buying from "./internal/sale/buy.ts"
 import * as making from "./internal/sale/list.ts"
 import * as listing from "./internal/sale/listing.ts"
 import { fromPromise } from "./internal/sale/market.ts"
@@ -715,3 +716,97 @@ export declare namespace cancel {
  * @since 0.1.0
  */
 export const cancel: (options: cancel.Options) => Write.Write<void, cancel.ErrorType> = listing.cancel
+
+/**
+ * Types of `Sale.buy`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace buy {
+  /**
+   * Options for `Sale.buy`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Options {
+    /** What the buyer saw, from `getListing`. */
+    readonly listing: Listing
+    /** Where the listing is. It gives the seller's signature. */
+    readonly orders: Orders
+    /**
+     * Whether to remove what the seller left on the agent, as `Sale.reset` does.
+     *
+     * @default true
+     */
+    readonly reset?: boolean | undefined
+    /**
+     * A file of your own for the NFT's newest agent.
+     *
+     * @default the seller's stays
+     */
+    readonly fileUrl?: string | undefined
+    /**
+     * The block to look for allowances from, when you know that the NFT's wallet is not older. It saves requests.
+     *
+     * @default 0
+     */
+    readonly fromBlock?: bigint | undefined
+  }
+
+  /**
+   * What planning `Sale.buy` fails with. Sending it adds `Write.Write.SendError`.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = getReport.ErrorType | list.ErrorType
+}
+
+/**
+ * Buys an NFT, and with it its agent and all that is in its wallet.
+ *
+ * **Details**
+ *
+ * - It calls `fulfillAdvancedOrder` on Seaport 1.6 with the order the buyer saw. The market gives only the signature, so it cannot
+ *   change the price or the NFT in between. An ERC-20 price needs `approve` for exactly the price first.
+ * - Then it removes the seller's settings: `unsetAgentWallet` on the ERC-8217 adapter for each of the NFT's agents, and what
+ *   others may take from the NFT's wallet, through `execute` on the ERC-6551 account. `fileUrl` is set with `setAgentURI`.
+ * - A wallet with atomic batches does all of it in one transaction. Any other wallet buys first and resets after that.
+ * - The price and the listing are checked before the wallet opens: `WalletError` (`InsufficientEth`, `InsufficientTokenBalance`)
+ *   and `SaleError` (`OrderNotActive`, `OrderMismatch`).
+ *
+ * **Gotchas**
+ *
+ * - After the purchase the agent is paid nowhere. Send `Payments.set` to be paid.
+ * - While the NFT's wallet is locked, its allowances stay. The plan has the warning `ALLOWANCES_STAY` then, and also when the RPC
+ *   does not show the whole history. Send `Sale.reset` later.
+ * - **The seller can empty the NFT's wallet before you buy it.**
+ *
+ * **Example** (Buying an agent)
+ *
+ * ```ts
+ * import { Payments, Write } from "@awakened-fun/sdk"
+ * import { buy, getListing } from "@awakened-fun/sdk/Sale"
+ *
+ * const listing = await getListing(awakened, { nft, orders })
+ * if (listing !== null) {
+ *   await Write.send(awakened, buy({ listing, orders }))
+ *   await Write.send(awakened, Payments.set({ nft }))
+ * }
+ * ```
+ *
+ * @see getReport
+ * @see reset
+ * @stability unstable
+ * @category writing
+ * @since 0.1.0
+ */
+export const buy = (options: buy.Options): Write.Write<void, buy.ErrorType> =>
+  buying.buy({
+    ...options,
+    orders: fromPromise(options.orders, { operation: "Sale.buy", chainId: options.listing.nft.chainId })
+  })

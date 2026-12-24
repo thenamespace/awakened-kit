@@ -7,6 +7,7 @@
  */
 import * as Effect from "effect/Effect"
 
+import * as buying from "../internal/sale/buy.ts"
 import * as making from "../internal/sale/list.ts"
 import * as listing from "../internal/sale/listing.ts"
 import * as reporting from "../internal/sale/report.ts"
@@ -287,3 +288,31 @@ export declare namespace cancel {
  * @since 0.1.0
  */
 export const cancel: (options: Root.cancel.Options) => Write.Write<void, cancel.ErrorType> = Root.cancel
+
+/**
+ * Types of `Sale.buy`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace buy {
+  /**
+   * What `Sale.buy` fails with, besides the market's own errors; see `Sale.buy.ErrorType` in the Promise API.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = Root.buy.ErrorType
+}
+
+/**
+ * Buys an NFT, and with it its agent and all that is in its wallet; see `Sale.buy` in the Promise API.
+ *
+ * @stability unstable
+ * @category writing
+ * @since 0.1.0
+ */
+export const buy: <E = never>(
+  options: Omit<Root.buy.Options, "orders"> & { readonly orders: Orders<E> }
+) => Write.Write<void, E | buy.ErrorType> = buying.buy

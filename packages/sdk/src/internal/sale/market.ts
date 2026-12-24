@@ -84,3 +84,22 @@ export const askTerms = <E>(
       && shareOf(terms.fees) < 10_000,
     context
   )
+
+/**
+ * What a purchase of `listing` by `buyer` needs from the market.
+ *
+ * @internal
+ */
+export const askSignature = <E>(
+  orders: EffectSale.Orders<E>,
+  request: Sale.SignatureRequest,
+  context: AwakenedError.Context
+): Effect.Effect<Sale.Signature, E | SaleError.SaleError> =>
+  checked(
+    "getSignature",
+    orders.getSignature(request),
+    (answer) =>
+      Predicate.isObject(answer) && isHex(answer.signature)
+      && (answer.extraData === undefined || isHex(answer.extraData)),
+    context
+  )

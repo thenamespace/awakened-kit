@@ -10,5 +10,5 @@
 
 - [ ] Tests cover the change
 - [ ] Changeset added for a published package (`pnpm changeset`), or not needed
-- [ ] TSDoc and READMEs updated for public API changes
+- [ ] TSDoc and `ai-docs/` updated for public API changes
 - [ ] No credentials, tokens or private keys in the diff or logs

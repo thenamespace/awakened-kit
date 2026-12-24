@@ -46,7 +46,10 @@
     "dist/**/*.js.map",
     "dist/**/*.d.ts",
     "dist/**/*.d.ts.map",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "ai-docs/**/*"
   ],
   "publishConfig": {
     "access": "public",
@@ -62,7 +65,7 @@
     }
   },
   "scripts": {
-    "build": "tsc -b tsconfig.json && babel dist --plugins annotate-pure-calls --out-dir dist --source-maps"
+    "build": "tsc -b tsconfig.json && babel dist --plugins annotate-pure-calls --out-dir dist --source-maps && cd ../.. && node scripts/bin.ts copy-ai-docs --dir packages/sdk"
   },
   "peerDependencies": {
     "effect": "^4.2.1",
@@ -78,7 +81,7 @@
     "devnet": "catalog:",
     "effect": "catalog:",
     "msw": "3.0.13",
-    "viem": "2.58.14",
-    "wagmi": "3.7.12"
+    "viem": "catalog:",
+    "wagmi": "catalog:"
   }
 }

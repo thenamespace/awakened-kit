@@ -7,11 +7,12 @@
   "type": "module",
   "packageManager": "pnpm@12.28.0",
   "scripts": {
+    "ai-docs": "node scripts/bin.ts ai-docs",
     "api-parity": "node scripts/bin.ts api-parity",
     "build": "tsc -b tsconfig.packages.json && pnpm --recursive --parallel --filter \"./packages/*\" run build",
     "bundle-size": "node scripts/bin.ts bundle-size",
     "changeset": "changeset",
-    "check": "pnpm format:check && pnpm lint && pnpm docs:check && pnpm typecheck && pnpm api-parity && pnpm circular && pnpm codegen --check && pnpm test && pnpm test:types && pnpm test:docs && pnpm build && pnpm check:dist && pnpm bundle-size && pnpm pack:check",
+    "check": "pnpm format:check && pnpm lint && pnpm docs:check && pnpm typecheck && pnpm api-parity && pnpm circular && pnpm codegen --check && pnpm ai-docs --check && pnpm test && pnpm test:types && pnpm test:docs && pnpm build && pnpm check:dist && pnpm bundle-size && pnpm pack:check",
     "check:dist": "node scripts/bin.ts dist-types",
     "circular": "node scripts/bin.ts circular",
     "clean": "node scripts/bin.ts clean",

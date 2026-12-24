@@ -307,3 +307,8 @@ $RECYCLE.BIN/
 .directory
 .Trash-*
 .nfs*
+
+# AI docs the package's build copies from ai-docs/ (`node scripts/bin.ts copy-ai-docs`).
+packages/*/AGENTS.md
+packages/*/CLAUDE.md
+packages/*/ai-docs/

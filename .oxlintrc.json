@@ -13,6 +13,7 @@
     "**/build",
     "**/coverage",
     "**/.data",
+    "packages/*/ai-docs/**",
     "tmp/**",
     "research/**",
     "scripts/test/oxlint/fixtures/**",
@@ -40,6 +41,7 @@
     {
       "files": [
         "**/{test,typetest,scripts,scratchpad}/**",
+        "ai-docs/**",
         "**/vitest.*.ts"
       ],
       "rules": {

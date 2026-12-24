@@ -1,5 +1,6 @@
 import { Command } from "effect/cli"
 
+import { aiDocs, copyAiDocsCommand } from "./commands/aiDocs.ts"
 import { apiParity } from "./commands/apiParity.ts"
 import { bundleSize } from "./commands/bundleSize.ts"
 import { circular } from "./commands/circular.ts"
@@ -15,6 +16,8 @@ import { release } from "./commands/release.ts"
 export const cli = Command.make("scripts").pipe(
   Command.withDescription("Repository tooling for awakened-kit, run from the repository root"),
   Command.withSubcommands([
+    aiDocs,
+    copyAiDocsCommand,
     apiParity,
     bundleSize,
     circular,

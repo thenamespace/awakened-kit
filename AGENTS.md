@@ -16,6 +16,11 @@ that match the task.
 
 - `packages/sdk`: `@awakened-fun/sdk`, Turn an NFT you already own into an onchain agent
 - `packages/*`: publishable packages, each with its own public boundary.
+- `ai-docs`: the guides and examples the SDK ships to coding agents, as in Effect. `src/` holds them, and `pnpm ai-docs`
+  generates the committed `LLMS.md` files. A build copies them into the package as `AGENTS.md`, `CLAUDE.md` and `ai-docs/`
+  (git-ignored). See `ai-docs/README.md`.
+- `skills/awakened-kit/SKILL.md`: the skill users install (`npx skills add thenamespace/awakened-kit`). It points at the
+  `AGENTS.md` in the package, so keep it short.
 - `apps/*`: runnable applications (private).
 - `scripts/`: the repository's tooling, one Effect CLI (`node scripts/bin.ts <command>`).
 - `scratchpad/`: ad hoc probes: `scratchpad/<name>.ts`, run with `node`, deleted afterwards (git
@@ -41,6 +46,7 @@ Dependencies point inward: apps depend on packages, packages never depend on app
 | `pnpm test:docs`      | Run the `ts import.meta.vitest` examples in TSDoc                       |
 | `pnpm docs:check`     | Check TSDoc against the documentation rules                             |
 | `pnpm codegen`        | Regenerate the barrels, `exports` maps and version modules              |
+| `pnpm ai-docs`        | Regenerate the `LLMS.md` files of `ai-docs/` (`pnpm check` checks them) |
 | `pnpm api-parity`     | Check that each module's Promise and Effect files export the same names |
 | `pnpm bundle-size`    | Check the built bundles against `packages/sdk/bundle/budgets.json`      |
 | `pnpm devnet:capture` | Capture the contracts the chain tests use from Ethereum again           |
@@ -54,15 +60,16 @@ Dependencies point inward: apps depend on packages, packages never depend on app
 
 Use the narrowest validation that covers the change, then `pnpm check` before pushing:
 
-| Change                         | Validation                                                                                      |
-| ------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Source or tests                | `pnpm lint:fix`, `pnpm format`, `pnpm test <file>`, `pnpm typecheck`                            |
-| Reads and writes               | Also `pnpm test:chain`                                                                          |
-| Public API                     | Also `pnpm api-parity`, `pnpm docs:check`, and `pnpm codegen` when a module is added or removed |
-| Type-level behaviour           | `pnpm test:types <file>`, `pnpm typecheck`                                                      |
-| TSDoc examples                 | `pnpm test:docs <file>`, `pnpm docs:check`                                                      |
-| Exports, `package.json`, build | `pnpm build`, `pnpm check:dist`, `pnpm bundle-size`, `pnpm pack:check`                          |
-| Docs only                      | `pnpm format`                                                                                   |
+| Change                         | Validation                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Source or tests                | `pnpm lint:fix`, `pnpm format`, `pnpm test <file>`, `pnpm typecheck`                             |
+| Reads and writes               | Also `pnpm test:chain`                                                                           |
+| Public API                     | Also `pnpm api-parity`, `pnpm docs:check`, and `pnpm codegen` when a module is added or removed  |
+| Type-level behaviour           | `pnpm test:types <file>`, `pnpm typecheck`                                                       |
+| TSDoc examples                 | `pnpm test:docs <file>`, `pnpm docs:check`                                                       |
+| Exports, `package.json`, build | `pnpm build`, `pnpm check:dist`, `pnpm bundle-size`, `pnpm pack:check`                           |
+| `ai-docs/`                     | `pnpm ai-docs`, `pnpm typecheck`, `pnpm test:chain packages/sdk/test/chain/AiDocs.chain.test.ts` |
+| Docs only                      | `pnpm format`                                                                                    |
 
 Report every command you could not run.
 
@@ -100,11 +107,11 @@ fix there ports here.
   `...Unsafe` names.
 - `@stability`: `stable` when the contracts are live and we would not design it differently, `unstable` when it depends on a
   service, a third-party type or a design that can still change, `experimental` when its standard is a draft without an
-  official contract. The README's "Stability" table lists the modules, so change both.
+  official contract. `ai-docs/src/13_reference/01_stability` lists the modules, so change both.
   A `stable` export cannot expose a less stable type: `apiStabilityLeak` fails the type check.
 - Names: a module or function says the job in normal words (`Identity.setFileUrl`), a value keeps the standard's word when
   it is clear (`agentId`, `ubid`), and a name developers say already stays (`X402`). The docs of a function name its ERC
-  and contract function, and the README lists them, so a search for `setAgentURI` finds it.
+  and contract function, and `ai-docs/src/13_reference/02_calls` lists them, so a search for `setAgentURI` finds it.
 - Values: a string value is in kebab case (`past-holder`), a field in camel case (`pastHolder`), and a code in upper snake case
   (`NOT_HOLDER`). A word of another standard stays as it is, such as x402's `insufficient_funds`.
 - Lists: a function that always gives everything returns an array. One that can miss some returns `items` with `isComplete`,

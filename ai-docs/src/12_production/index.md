@@ -1,0 +1,15 @@
+## Running in production
+
+- **RPC**: pass `transports` for each chain you use. A chain without one uses its public RPC, which is rate limited.
+  `publicRpc: false` makes the call fail instead.
+- **Requests**: reads at the same time share one multicall, so make one client and share it.
+- **Indexer**: `AdapterScan.make()` is the default. It is a free service of others, without a promise to stay up. The chain
+  confirms every agent it names. `Indexer.make` takes an index of your own. `indexer: null` reads the adapter's events instead,
+  which many public RPCs refuse, and `Agent.find` then fails.
+- **Files**: IPFS and Arweave load through free public gateways, `ipfs.filebase.io` and `arweave.net`. They limit how often you
+  may ask, and such services end. Pass `gateways: { ipfs, arweave }` with your own.
+- **Servers**: whoever holds an NFT chooses its file's URL, and it can lead into your network. Pass the client a `fetch` that
+  refuses private addresses, after each redirect too.
+- **Keys**: keep the API keys of RPCs and OpenSea on a server. Errors leave out the RPC's URL.
+- **Caching**: the SDK keeps no cache. Cache answers under `Awakened.cacheKey(awakened)`, and drop an NFT's after a write.
+- **Cancelling**: Promise functions that make requests take a `signal`.

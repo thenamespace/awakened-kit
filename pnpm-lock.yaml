@@ -195,6 +195,12 @@ catalogs:
     typescript:
       specifier: 7.0.2
       version: 7.0.2
+    viem:
+      specifier: 2.58.14
+      version: 2.58.14
+    wagmi:
+      specifier: 3.7.12
+      version: 3.7.12
 
 patchedDependencies:
   '@effect-kit/jsdocs@0.1.0': 8e5085855ca5e187f6bb5ddb99462576c0e018f01e0a82e1141471ad740dd26f
@@ -282,6 +288,24 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.11)(msw@3.0.13(@types/node@26.6.11)(supports-color@7.2.0)(typescript@7.0.2)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)))(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
 
+  ai-docs:
+    dependencies:
+      '@awakened-fun/sdk':
+        specifier: workspace:*
+        version: link:../packages/sdk
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+      viem:
+        specifier: 'catalog:'
+        version: 2.58.14(typescript@7.0.2)(zod@4.6.6)
+      wagmi:
+        specifier: 'catalog:'
+        version: 3.7.12(@tanstack/query-core@5.108.9)(@tanstack/react-query@5.108.9(react@19.3.1))(react@19.3.1)(typescript@7.0.2)(viem@2.58.14(typescript@7.0.2)(zod@4.6.6))
+
   packages/sdk:
     devDependencies:
       devnet:
@@ -294,10 +318,10 @@ importers:
         specifier: 3.0.13
         version: 3.0.13(@types/node@26.6.11)(supports-color@7.2.0)(typescript@7.0.2)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
       viem:
-        specifier: 2.58.14
+        specifier: 'catalog:'
         version: 2.58.14(typescript@7.0.2)(zod@4.6.6)
       wagmi:
-        specifier: 3.7.12
+        specifier: 'catalog:'
         version: 3.7.12(@tanstack/query-core@5.108.9)(@tanstack/react-query@5.108.9(react@19.3.1))(react@19.3.1)(typescript@7.0.2)(viem@2.58.14(typescript@7.0.2)(zod@4.6.6))
 
   scratchpad:

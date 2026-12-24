@@ -47,7 +47,7 @@ jobs:
       - run: pnpm docs:check
       # The barrels, the exports maps and the version modules.
       - name: Require generated files to be committed
-        run: pnpm codegen --check
+        run: pnpm codegen --check && pnpm ai-docs --check
 
   types:
     name: Types

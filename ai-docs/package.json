@@ -1,0 +1,15 @@
+{
+  "name": "@awakened-fun/ai-docs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The guides and examples @awakened-fun/sdk ships to coding agents, as AGENTS.md and ai-docs/.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "@awakened-fun/sdk": "workspace:*",
+    "@types/node": "catalog:",
+    "effect": "catalog:",
+    "viem": "catalog:",
+    "wagmi": "catalog:"
+  }
+}

@@ -91,8 +91,8 @@ fix there ports here.
 - `src/<Module>.ts` is the Promise API and `src/effect/<Module>.ts` its Effect twin. Both call one implementation in
   `src/internal/`. Only `src/internal/run.ts` runs effects.
 - `Wagmi.ts` stays out of the barrels, so an app without wagmi never loads it, and so do the modules few
-  apps need: `Budget.ts`, `Claim.ts`, `Jobs.ts` and `JobError.ts`, `NftWalletAccess.ts`, `Risk.ts`, `Sale.ts`, and `Skills.ts`
-  and `SkillError.ts`. A barrel leaves modules out with `// @barrel(*.ts, !Claim.ts, !Wagmi.ts)`.
+  apps need: `Budget.ts`, `Claim.ts`, `Jobs.ts` and `JobError.ts`, `NftWalletAccess.ts`, `Risk.ts`, `Sale.ts`
+  and `SaleError.ts`, and `Skills.ts` and `SkillError.ts`. A barrel leaves modules out with `// @barrel(*.ts, !Claim.ts, !Wagmi.ts)`.
 - A function's `ErrorType`, in its namespace, lists what it can fail with, and its implementation uses it. The Effect twin
   has the same `ErrorType` in a namespace of its own. Never return the whole `AwakenedError` union. Translate a failed
   read with `fromRead` and a failed call with `fromViem` (`src/internal/errors/fromViem.ts`).
@@ -100,7 +100,7 @@ fix there ports here.
   it is clear (`agentId`, `ubid`), and a name developers say already stays (`X402`). The docs of a function name its ERC
   and contract function, and the README lists them, so a search for `setAgentURI` finds it.
 - A public function is `Effect.fn("Module.name")`. `Write.send` gives each write a span named by its `operation`.
-- An app's own Effects (`Write.via`, `Name.Issuer`) are generic in their errors, which pass through as they are.
+- An app's own Effects (`Write.via`, `Name.Issuer`, `Sale.Orders`) are generic in their errors, which pass through as they are.
 - A module imports the `internal/` folder of its own feature or the root one, never another feature's.
 
 ## Repository scripts

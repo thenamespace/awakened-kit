@@ -5,12 +5,14 @@
  *
  * - Whoever gets the NFT gets the agent, and control of the NFT's wallet with all that is in it. That happens at once, on any
  *   market.
+ * - `list` signs an order for Seaport 1.6, the contract OpenSea uses, and gives it to a market. The market is `OpenSea.make` from
+ *   `@awakened-fun/sdk/OpenSea`, or an order book of your own: `Orders`.
  * - Some of the seller's settings stay. `getReport` lists them for a buyer, and `reset` removes them.
  *
  * @stability unstable
  * @since 0.1.0
  */
-import type { Address } from "viem"
+import type { Address, Hex } from "viem"
 
 import type * as AgentError from "./AgentError.ts"
 import type * as Awakened from "./Awakened.ts"
@@ -20,10 +22,16 @@ import type * as Endpoints from "./Endpoints.ts"
 import type * as IndexerError from "./IndexerError.ts"
 import type * as InputError from "./InputError.ts"
 import { run } from "./internal/run.ts"
+import * as making from "./internal/sale/list.ts"
+import * as listing from "./internal/sale/listing.ts"
+import { fromPromise } from "./internal/sale/market.ts"
 import * as reporting from "./internal/sale/report.ts"
 import * as resetting from "./internal/sale/reset.ts"
 import type * as Nft from "./Nft.ts"
 import type * as NftWallet from "./NftWallet.ts"
+import type * as NftWalletError from "./NftWalletError.ts"
+import type * as SaleError from "./SaleError.ts"
+import type * as WalletError from "./WalletError.ts"
 import type * as Write from "./Write.ts"
 
 /**
@@ -299,3 +307,411 @@ export declare namespace reset {
  * @since 0.1.0
  */
 export const reset: (options: reset.Options) => Write.Write<void, reset.ErrorType> = resetting.reset
+
+/**
+ * One thing that changes hands in an `Order`, as Seaport has it (`OfferItem`).
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface OrderItem {
+  /** `0` for the chain's own money, `1` for ERC-20 and `2` for ERC-721. */
+  readonly itemType: number
+  readonly token: Address
+  /** The token ID, or `0` for money. */
+  readonly identifierOrCriteria: bigint
+  readonly startAmount: bigint
+  readonly endAmount: bigint
+}
+
+/**
+ * What a seller signs, as Seaport 1.6 has it (`OrderComponents`).
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface Order {
+  readonly offerer: Address
+  readonly zone: Address
+  readonly offer: ReadonlyArray<OrderItem>
+  readonly consideration: ReadonlyArray<OrderItem & { readonly recipient: Address }>
+  readonly orderType: number
+  readonly startTime: bigint
+  readonly endTime: bigint
+  readonly zoneHash: Hex
+  readonly salt: bigint
+  readonly conduitKey: Hex
+  readonly counter: bigint
+}
+
+/**
+ * An NFT for sale at a fixed price.
+ *
+ * **Details**
+ *
+ * Everything in it comes from `order`, which the seller signed, and not from the words of a market.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface Listing {
+  readonly nft: Nft.Nft
+  /** Seaport's hash of `order`, which markets name the listing by. */
+  readonly hash: Hex
+  readonly seller: Address
+  /** What the buyer pays, with all fees, in the currency's smallest unit. */
+  readonly price: bigint
+  /** An ERC-20 token, or `null` for the chain's own money. */
+  readonly currency: Address | null
+  /** What others than the seller get of the price. */
+  readonly fees: ReadonlyArray<{ readonly recipient: Address; readonly amount: bigint }>
+  readonly expires: Date
+  readonly order: Order
+}
+
+/**
+ * Why nobody can buy a listing: the seller cancelled it, does not hold the NFT any more (`"moved"`), or took the market's
+ * approval back (`"unapproved"`), it was bought, its time is over, or it has not started (`"early"`).
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type InactiveStatus = "cancelled" | "early" | "expired" | "moved" | "sold" | "unapproved"
+
+/**
+ * What `Orders.getTerms` is asked about.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface TermsRequest {
+  readonly nft: Nft.Nft
+  /** An ERC-20 token, or `null` for the chain's own money. */
+  readonly currency: Address | null
+}
+
+/**
+ * What a market wants in the orders it takes.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface Terms {
+  /** Who gets a share of the price. `100` basis points are 1%. */
+  readonly fees: ReadonlyArray<{ readonly recipient: Address; readonly basisPoints: number }>
+  /** The Seaport conduit that moves the NFT. 32 zero bytes stand for Seaport itself. */
+  readonly conduitKey: Hex
+  /** A contract that checks each purchase, for a market that has one. */
+  readonly zone?: Address | undefined
+}
+
+/**
+ * A listing with its seller's signature.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface SignedListing {
+  readonly listing: Listing
+  readonly signature: Hex
+}
+
+/**
+ * What `Orders.getSignature` is asked about.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface SignatureRequest {
+  readonly listing: Listing
+  readonly buyer: Address
+}
+
+/**
+ * What a purchase needs from the market.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface Signature {
+  /** The seller's. */
+  readonly signature: Hex
+  /** What the order's zone wants to see. */
+  readonly extraData?: Hex | undefined
+}
+
+/**
+ * Where orders are kept: `OpenSea.make`, or an order book of your own.
+ *
+ * **Details**
+ *
+ * - An order book keeps the order and the signature of each listing. It holds no NFT and no money.
+ * - It is trusted with little. The SDK builds the order, reads what a buyer sees from the order itself, and asks the chain
+ *   whether it can still be bought. An order book can hide a listing, and it cannot change one.
+ * - A `SaleError` that a method rejects with stays as it is. Anything else becomes one (`MarketFailed`), with it as the `cause`.
+ *
+ * **Example** (An order book on your own server)
+ *
+ * ```ts
+ * import type { Orders } from "@awakened-fun/sdk/Sale"
+ * import { zeroHash } from "viem"
+ *
+ * const orders: Orders = {
+ *   getTerms: async () => ({ fees: [], conduitKey: zeroHash }),
+ *   publish: async ({ listing, signature }) => api.save(listing, signature),
+ *   find: async (nft) => api.cheapestOrder(nft),
+ *   getSignature: async ({ listing }) => ({ signature: await api.signatureOf(listing.hash) })
+ * }
+ * ```
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface Orders {
+  /** What an order for this NFT must have. */
+  readonly getTerms: (request: TermsRequest, options: { readonly signal: AbortSignal }) => Promise<Terms>
+  /** Keeps a new listing. */
+  readonly publish: (listing: SignedListing, options: { readonly signal: AbortSignal }) => Promise<void>
+  /** The order of the NFT's best listing, or `null` when it is not for sale. */
+  readonly find: (nft: Nft.Nft, options: { readonly signal: AbortSignal }) => Promise<Order | null>
+  /** The signature of a listing, when somebody buys it. */
+  readonly getSignature: (request: SignatureRequest, options: { readonly signal: AbortSignal }) => Promise<Signature>
+}
+
+/**
+ * Types of `Sale.list`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace list {
+  /**
+   * Options for `Sale.list`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Options {
+    readonly nft: Nft.Nft
+    /** Where to list it. */
+    readonly orders: Orders
+    /** What the buyer pays, in the currency's smallest unit. The market's fees go off it. */
+    readonly price: bigint
+    /**
+     * The ERC-20 token to be paid in.
+     *
+     * @default the chain's own money
+     */
+    readonly currency?: Address | undefined
+    /** For how long: more than 0 and at most 365. Markets take less: OpenSea about 180. */
+    readonly days: number
+    /**
+     * Locks the NFT's wallet until the listing ends, so a buyer sees that you cannot empty it. Nobody can undo that, and the
+     * buyer has to wait for the end of it too.
+     *
+     * @default false
+     */
+    readonly lock?: boolean | undefined
+  }
+
+  /**
+   * What planning `Sale.list` fails with. Sending it adds `Write.Write.SendError`.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | AgentError.AgentError
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | InputError.InputError
+    | NftWalletError.NftWalletError
+    | SaleError.SaleError
+    | WalletError.WalletError
+}
+
+/**
+ * Lists the NFT for sale at a fixed price, with its agent and its wallet. It returns the listing.
+ *
+ * **Details**
+ *
+ * - The holder signs a Seaport order (EIP-712), which costs nothing. The order goes to the market once everything else landed.
+ * - The first time, the market also needs an approval: `setApprovalForAll` for the collection, or `approve` for a collection older
+ *   than ERC-721. After that, a listing is a signature and no transaction.
+ * - `lock` calls `lock` on the ERC-6551 account, for exactly as long as the listing.
+ * - The plan has the warning `CHEAPER_LISTING_ACTIVE` when somebody can still buy the NFT for less.
+ *
+ * **Gotchas**
+ *
+ * - **What is in the NFT's wallet is sold too.** Take out what you want to keep first.
+ * - A listing stays good until it ends, also after a new one, and also when the NFT leaves and comes back. End it with `cancel`.
+ * - When the market refuses the listing, `SaleError` (`MarketFailed`) says why. The approval and the lock stay, so sending again
+ *   takes a signature.
+ * - Send the write itself. A plan of it that was prepared or saved does not reach the market.
+ *
+ * **Example** (Listing an ape for 7 days)
+ *
+ * ```ts
+ * import { Write } from "@awakened-fun/sdk"
+ * import * as OpenSea from "@awakened-fun/sdk/OpenSea"
+ * import { list } from "@awakened-fun/sdk/Sale"
+ * import { parseEther } from "viem"
+ *
+ * const orders = OpenSea.make({ apiKey })
+ *
+ * const { value } = await Write.send(awakened, list({ nft, orders, price: parseEther("6"), days: 7 }))
+ * console.log(value.hash, value.fees)
+ * ```
+ *
+ * @see cancel
+ * @stability unstable
+ * @category writing
+ * @since 0.1.0
+ */
+export const list = (options: list.Options): Write.Write<Listing, list.ErrorType> =>
+  making.list({
+    ...options,
+    orders: fromPromise(options.orders, { operation: "Sale.list", chainId: options.nft.chainId })
+  })
+
+/**
+ * Types of `Sale.getListing`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace getListing {
+  /**
+   * What `Sale.getListing` reads.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Parameters {
+    readonly nft: Nft.Nft
+    /** Where to look. */
+    readonly orders: Orders
+  }
+
+  /**
+   * Options for `Sale.getListing`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Options extends Parameters {
+    /** Aborts the read: it rejects with `signal.reason` and stops its requests. */
+    readonly signal?: AbortSignal | undefined
+  }
+
+  /**
+   * What `Sale.getListing` fails with.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType =
+    | ChainError.ChainError
+    | ConfigError.ConfigError
+    | InputError.InputError
+    | SaleError.SaleError
+}
+
+/**
+ * Finds what the NFT can be bought for now, or `null` when it is not for sale.
+ *
+ * **Details**
+ *
+ * - The market says which order is the best. Price, currency, fees and seller are read from that order.
+ * - Seaport is asked whether it is still good: `getOrderStatus` and `getCounter`. So are the NFT's holder and approval. A listing
+ *   nobody can buy gives `null`.
+ * - An order that is no plain sale of this NFT, such as an auction, fails with `SaleError` (`OrderMismatch`).
+ *
+ * **Example** (Showing the price)
+ *
+ * ```ts
+ * import { getListing } from "@awakened-fun/sdk/Sale"
+ *
+ * const listing = await getListing(awakened, { nft, orders })
+ * console.log(listing === null ? "not for sale" : listing.price)
+ * ```
+ *
+ * @stability unstable
+ * @category reading
+ * @since 0.1.0
+ */
+export const getListing = (awakened: Awakened.Awakened, options: getListing.Options): Promise<Listing | null> =>
+  run(
+    listing.getListing(awakened, {
+      nft: options.nft,
+      orders: fromPromise(options.orders, { operation: "Sale.getListing", chainId: options.nft.chainId })
+    }),
+    options
+  )
+
+/**
+ * Types of `Sale.cancel`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace cancel {
+  /**
+   * Options for `Sale.cancel`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Options {
+    readonly listing: Listing
+  }
+
+  /**
+   * What planning `Sale.cancel` fails with. Sending it adds `Write.Write.SendError`.
+   *
+   * @stability unstable
+   * @category errors
+   * @since 0.1.0
+   */
+  export type ErrorType = getListing.ErrorType
+}
+
+/**
+ * Cancels a listing, as its seller. From then on nobody can buy it, on any market.
+ *
+ * **Details**
+ *
+ * - It calls `cancel` on Seaport 1.6, and costs gas.
+ * - Taking a listing off a website is not enough: whoever kept the signed order can still buy with it.
+ *
+ * **Example** (Ending a listing)
+ *
+ * ```ts
+ * import { Write } from "@awakened-fun/sdk"
+ * import { cancel } from "@awakened-fun/sdk/Sale"
+ *
+ * await Write.send(awakened, cancel({ listing }))
+ * ```
+ *
+ * @see list
+ * @stability unstable
+ * @category writing
+ * @since 0.1.0
+ */
+export const cancel: (options: cancel.Options) => Write.Write<void, cancel.ErrorType> = listing.cancel

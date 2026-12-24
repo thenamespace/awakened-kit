@@ -1,11 +1,11 @@
 import { AgentFile, type AwakenedError, Deployments } from "@awakened-fun/sdk"
-import { Identity, NftWallet, Payments, Write } from "@awakened-fun/sdk/effect"
+import { Awakened, Identity, NftWallet, Payments, Write } from "@awakened-fun/sdk/effect"
 import * as Sale from "@awakened-fun/sdk/effect/Sale"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"
 import { http, HttpResponse } from "msw"
-import { type Address, encodeFunctionData, erc20Abi } from "viem"
+import { type Address, custom, encodeFunctionData, erc20Abi, http as rpc } from "viem"
 import { namehash } from "viem/ens"
 
 import {
@@ -19,7 +19,7 @@ import {
   wrappedName
 } from "../devnet/agentContracts.ts"
 import { Local } from "../devnet/index.ts"
-import { giveUsdc, holdNft, mistyped, spender, withWallet } from "./clients.test-utils.ts"
+import { giveUsdc, holdNft, mistyped, nodeBehind, spender, withWallet } from "./clients.test-utils.ts"
 import { server, useServer } from "./x402.test-utils.ts"
 
 const nft = { chainId: 1, ...ape } as const
@@ -144,7 +144,7 @@ DevnetTest.layer(Local, { isolate: true })("Sale.getReport", (it) => {
 
   it.effect("warns about nothing when nothing stays, and about a wallet the seller can still empty", () =>
     Effect.gen(function*() {
-      const { address, ethereum, layer } = yield* withApe
+      const { address, layer } = yield* withApe
 
       yield* Effect.gen(function*() {
         const plain = yield* Sale.getReport({ nft })
@@ -155,8 +155,8 @@ DevnetTest.layer(Local, { isolate: true })("Sale.getReport", (it) => {
           Payments.set({ nft })
         ])
         const clean = yield* Sale.getReport({ nft, tokens: [usdc] })
-        yield* ethereum.setBalance({ address, value: 1n })
-        const filled = yield* Sale.getReport({ nft })
+        yield* giveUsdc(address, 1n)
+        const filled = yield* Sale.getReport({ nft, tokens: [usdc] })
 
         assert.deepStrictEqual([plain.agentIds, plain.warnings, clean.warnings], [[], [], []])
         assert.deepStrictEqual(clean.staysWithSeller, {
@@ -169,17 +169,61 @@ DevnetTest.layer(Local, { isolate: true })("Sale.getReport", (it) => {
       }).pipe(Effect.provide(layer))
     }))
 
-  it.effect("keeps the rest when the seller's server is down, and says so", () =>
+  it.effect("reads everything at one block, whatever the seller does meanwhile", () =>
     Effect.gen(function*() {
-      const { layer } = yield* withApe
+      const { address, ethereum, layer, options } = yield* withApe
+      yield* ethereum.setBalance({ address, value: ether })
+      const empty = Write.send(NftWallet.send({ nft, to: spender, value: ether })).pipe(Effect.provide(layer))
+      const node = rpc(ethereum.rpcUrl)({ chain: ethereum.chain })
+      const run = Effect.runPromiseWith(yield* Effect.context())
+      let isFirst = true
+      const transport = custom({
+        request: async (request) => {
+          const answer = await node.request(request)
+          if (isFirst && request.method === "eth_getBlockByNumber") {
+            isFirst = false
+            await run(empty)
+          }
+
+          return answer
+        }
+      })
+
+      const report = Sale.getReport({ nft }).pipe(
+        Effect.provide(Awakened.layer({ ...options, transports: { ...options.transports, 1: transport } }))
+      )
+      const [during, after] = [yield* report, yield* report]
+
+      assert.deepStrictEqual([during.comesWith.native, after.comesWith.native], [ether, 0n])
+    }))
+
+  it.effect("keeps the rest when the seller's server is down or the RPC hides old events, and says so", () =>
+    Effect.gen(function*() {
+      const { ethereum, layer, options } = yield* withApe
       serveFile(() => new HttpResponse(null, { status: 500 }))
 
-      const report = yield* Effect.andThen(
-        Write.send(Identity.register({ nft, fileUrl })),
-        Sale.getReport({ nft })
-      ).pipe(Effect.provide(layer))
+      const { report, second } = yield* Effect.gen(function*() {
+        yield* Write.send(Identity.register({ nft, fileUrl }))
+        const report = yield* Sale.getReport({ nft })
+        const second = { ...nft, tokenId: moreTokenIds[1] }
+        yield* Write.send(NftWallet.create({ nft: second }))
+
+        return { report, second }
+      }).pipe(Effect.provide(layer))
+      const newest = yield* ethereum.use((client) => client.getBlockNumber())
+      const pruned = yield* Sale.getReport({ nft: second }).pipe(
+        Effect.provide(Awakened.layer({
+          ...options,
+          transports: nodeBehind(ethereum, ({ method, params }) => {
+            if (method === "eth_getLogs" && BigInt(params[0].fromBlock) < newest) {
+              throw Object.assign(new Error("block range is not allowed"), { code: -32600 })
+            }
+          })
+        }))
+      )
 
       assert.deepStrictEqual(codesOf(report), ["FILE_HOSTED_BY_SELLER", "NOT_COMPLETE"])
+      assert.deepStrictEqual(codesOf(pruned), ["NOT_COMPLETE"])
       assert.deepStrictEqual([report.agentIds, report.staysWithSeller.fileUrl], [[newestAgentId + 1n], fileUrl])
     }))
 

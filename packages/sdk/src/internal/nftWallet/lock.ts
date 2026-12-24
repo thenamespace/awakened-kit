@@ -1,5 +1,5 @@
 import * as Effect from "effect/Effect"
-import { encodeFunctionData } from "viem"
+import { type Address, encodeFunctionData } from "viem"
 
 import type * as Awakened from "../../Awakened.ts"
 import type * as AwakenedError from "../../AwakenedError.ts"
@@ -8,7 +8,7 @@ import type * as NftWallet from "../../NftWallet.ts"
 import type * as Plan from "../../Plan.ts"
 import type * as Write from "../../Write.ts"
 import { accountAbi } from "../abis.ts"
-import { nftContext } from "../nft/reader.ts"
+import { type NftContext, nftContext } from "../nft/reader.ts"
 import { make as makePlan } from "../plan/plan.ts"
 import { blockTimestamp } from "../rpc/readContract.ts"
 import { make as makeWrite } from "../write/write.ts"
@@ -40,6 +40,37 @@ const endOf = Effect.fnUntraced(function*(
   })
 })
 
+/**
+ * The step that locks the NFT's wallet, once its sender may.
+ *
+ * @internal
+ */
+export const lockStep = Effect.fnUntraced(function*(
+  context: NftContext,
+  options: NftWallet.lock.Options,
+  plan: { readonly earlier: ReadonlyArray<Plan.Plan>; readonly sender: Address | undefined }
+): Effect.fn.Return<{ readonly date: Date; readonly step: Plan.Step }, NftWallet.send.ErrorType> {
+  const { nft, reader } = context
+  const until = yield* endOf(options, yield* blockTimestamp(reader), reader.context)
+  yield* requireFeature(context, options, { feature: operation, probe: "lockedUntil" })
+  const { address, holder, setup } = yield* requireWallet(context, options, plan)
+  yield* requireRoot(context, holder, plan.sender)
+  const date = new Date(Number(until) * 1000)
+
+  return {
+    date,
+    step: {
+      id: "lockWallet",
+      description: `Lock the wallet of ${nft.address} #${nft.tokenId} until ${date.toISOString()}`,
+      calls: [...setup, {
+        to: address,
+        data: encodeFunctionData({ abi: accountAbi, functionName: "lock", args: [until] }),
+        value: BigInt(0)
+      }]
+    }
+  }
+})
+
 /** @internal */
 export const lock = (options: NftWallet.lock.Options): Write.Write<NftWallet.Locked, NftWallet.send.ErrorType> =>
   makeWrite<NftWallet.Locked, NftWallet.send.ErrorType>({
@@ -47,28 +78,9 @@ export const lock = (options: NftWallet.lock.Options): Write.Write<NftWallet.Loc
     options,
     plan: Effect.fnUntraced(function*({ account, awakened, earlier, sender }) {
       const context = yield* nftContext(awakened, options.nft, { operation, account })
-      const { nft, reader } = context
-      const until = yield* endOf(options, yield* blockTimestamp(reader), reader.context)
-      yield* requireFeature(context, options, { feature: operation, probe: "lockedUntil" })
-      const from = yield* sender(nft.chainId)
-      const { address, holder, setup } = yield* requireWallet(context, options, { earlier, sender: from })
-      yield* requireRoot(context, holder, from)
-
-      const date = new Date(Number(until) * 1000)
-      const plan = makePlan({
-        operation,
-        chainId: nft.chainId,
-        account,
-        steps: [{
-          id: "lockWallet",
-          description: `Lock the wallet of ${nft.address} #${nft.tokenId} until ${date.toISOString()}`,
-          calls: [...setup, {
-            to: address,
-            data: encodeFunctionData({ abi: accountAbi, functionName: "lock", args: [until] }),
-            value: BigInt(0)
-          }]
-        }]
-      })
+      const { chainId } = context.nft
+      const { date, step } = yield* lockStep(context, options, { earlier, sender: yield* sender(chainId) })
+      const plan = makePlan({ operation, chainId, account, steps: [step] })
       dates.set(plan, date)
 
       return plan

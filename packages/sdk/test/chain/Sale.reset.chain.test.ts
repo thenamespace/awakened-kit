@@ -94,7 +94,7 @@ DevnetTest.layer(Local, { isolate: true })("Sale.reset", (it) => {
 
   it.effect("sends nothing when nothing is left to remove", () =>
     Effect.gen(function*() {
-      const { account, layer, wallet } = yield* withPeople
+      const { account, layer, otherLayer, wallet } = yield* withPeople
       yield* holdNft(account.address)
 
       yield* Effect.gen(function*() {
@@ -106,7 +106,9 @@ DevnetTest.layer(Local, { isolate: true })("Sale.reset", (it) => {
         const before = sent(wallet.requests).length
         const { hashes } = yield* Write.send(Sale.reset({ nft }))
         const paidAt = yield* Payments.get({ nft })
+        const stranger = yield* code(Write.send(Sale.reset({ nft }))).pipe(Effect.provide(otherLayer))
 
+        assert.strictEqual(stranger, "NOT_HOLDER")
         assert.deepStrictEqual([hashes, sent(wallet.requests).length - before], [[], 0])
         // The NFT's own wallet goes with the NFT, so the agent may still be paid there.
         assert.strictEqual(paidAt, yield* NftWallet.getAddress({ nft }))

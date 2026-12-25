@@ -6,7 +6,7 @@ import { keyed } from "lit/directives/keyed.js"
 import { repeat } from "lit/directives/repeat.js"
 import { styleMap } from "lit/directives/style-map.js"
 
-import type { OwnedNft } from "../../OwnedNft.ts"
+import { isUnrevealed, type OwnedNft } from "../../OwnedNft.ts"
 import type { Words } from "../../Words.ts"
 import { idOf, numberOf, titleOf } from "../look/look.ts"
 import type { Awakening } from "./awakening.ts"
@@ -161,7 +161,11 @@ export const renderPicker = (
       : repeat(shown, idOf, (nft, i) => {
         const woken = awakening.woken.get(idOf(nft))
         const image = faceOf(nft)
-        const sub = woken === undefined ? nft.collection.name : words.awakeMark
+        const sub = woken !== undefined
+          ? words.awakeMark
+          : isUnrevealed(nft)
+          ? words.unrevealedMark
+          : nft.collection.name
 
         return html`
             <li style="--i: ${Math.min(i, 12)}">

@@ -3,6 +3,7 @@ import { html, nothing, type TemplateResult } from "lit"
 import { keyed } from "lit/directives/keyed.js"
 import { styleMap } from "lit/directives/style-map.js"
 
+import { isUnrevealed } from "../../OwnedNft.ts"
 import { titleOf } from "../look/look.ts"
 import { factLine } from "../print/facts.ts"
 import { card as printed } from "../print/measures.ts"
@@ -87,6 +88,7 @@ const renderAsleep = (awakening: Awakening) => {
     ${keyed(request, renderWords(title))}
     <div class="rise" style="--delay: 120ms">
       <button type="button" class="key" data-main @click=${() => awakening.awaken()}>${words.awaken}</button>
+      ${isUnrevealed(nft) ? html`<p class="text">${words.unrevealed}</p>` : nothing}
     </div>
   `
 }

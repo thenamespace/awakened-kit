@@ -81,14 +81,16 @@ const readCollection = (client: Awakened.ViemClient, address: Address) =>
     isErc1155: Effect.orElseSucceed(supports(client, address, erc1155), () => false)
   }, { concurrency: "unbounded" })
 
-const readMetadata = Effect.fnUntraced(function*(
-  awakened: Awakened.Awakened,
+type Collection = Effect.Success<ReturnType<typeof readCollection>>
+
+const standardOf = ({ standard }: OwnedNft.OwnedNft, { isErc1155, isErc721 }: Collection) =>
+  standard ?? (isErc721 ? "erc721" : isErc1155 ? "erc1155" : null)
+
+const readTokenUri = Effect.fnUntraced(function*(
   client: Awakened.ViemClient,
-  nft: OwnedNft.OwnedNft,
-  contract: Effect.Success<ReturnType<typeof readCollection>>
+  { address, tokenId }: OwnedNft.OwnedNft,
+  standard: OwnedNft.OwnedNft["standard"]
 ) {
-  const { address, collection, image, tokenId } = nft
-  const standard = nft.standard ?? (contract.isErc721 ? "erc721" : contract.isErc1155 ? "erc1155" : null)
   const template = yield* readOr(() =>
     readContract(client, {
       address,
@@ -97,8 +99,20 @@ const readMetadata = Effect.fnUntraced(function*(
       args: [tokenId]
     })
   )
+
   // ERC-1155 gives one link for all tokens, with a place for the ID.
-  const tokenUri = template?.replaceAll("{id}", tokenId.toString(16).padStart(64, "0")) ?? null
+  return template?.replaceAll("{id}", tokenId.toString(16).padStart(64, "0")) ?? null
+})
+
+const readMetadata = Effect.fnUntraced(function*(
+  awakened: Awakened.Awakened,
+  client: Awakened.ViemClient,
+  nft: OwnedNft.OwnedNft,
+  contract: Collection
+) {
+  const { collection, image } = nft
+  const standard = standardOf(nft, contract)
+  const tokenUri = yield* readTokenUri(client, nft, standard)
   const metadata = Option.getOrUndefined(
     Option.flatMap(tokenUri === null ? Option.none() : yield* load(awakened, tokenUri), (text) => decode(text))
   )
@@ -128,8 +142,35 @@ const readMetadata = Effect.fnUntraced(function*(
 const isBare = ({ image, tokenUri }: OwnedNft.OwnedNft) =>
   tokenUri === null && image.url === null && image.originalUrl === null
 
+const ipfsPathOf = (link: string): string | undefined =>
+  /^(?:ipfs:\/\/(?:ipfs\/)?|https:\/\/[^/]+\/ipfs\/)(.+)$/iu.exec(link)?.[1]
+
+// What is on IPFS never changes. Any other link can lead to something new.
+const isUnchanged = (before: string | null, now: string | null) =>
+  now === null || (before !== null && ipfsPathOf(now) !== undefined && ipfsPathOf(before) === ipfsPathOf(now))
+
+/** Reads an NFT again that a source shows as not revealed. Sources can be days behind, and the agent's file would keep the old picture. */
+const readAgain = Effect.fnUntraced(function*(
+  awakened: Awakened.Awakened,
+  client: Awakened.ViemClient,
+  nft: OwnedNft.OwnedNft,
+  contract: Collection
+) {
+  if (isUnchanged(nft.tokenUri, yield* readTokenUri(client, nft, standardOf(nft, contract)))) return nft
+  const image = { url: null, thumbnailUrl: null, originalUrl: null, contentType: null }
+  const now = yield* readMetadata(
+    awakened,
+    client,
+    { ...nft, name: null, description: null, image, traits: [] },
+    contract
+  )
+
+  return now.name === null && now.image.url === null ? nft : now
+})
+
 /**
- * Reads the names and pictures of the NFTs a source knows only the ID of. One whose metadata cannot be read stays as it is.
+ * Reads the names and pictures of the NFTs a source knows only the ID of, and of those that may have been revealed since it looked. One
+ * whose metadata cannot be read stays as it is.
  *
  * @internal
  */
@@ -138,11 +179,11 @@ export const complete = Effect.fnUntraced(function*(
   chainId: number,
   nfts: ReadonlyArray<OwnedNft.OwnedNft>
 ): Effect.fn.Return<ReadonlyArray<OwnedNft.OwnedNft>> {
-  const bare = Arr.filter(nfts, isBare)
+  const unsure = Arr.filter(nfts, (nft) => isBare(nft) || OwnedNft.isUnrevealed(nft))
   const client = clientOf(awakened, chainId)
-  if (bare.length === 0 || client === undefined) return nfts
+  if (unsure.length === 0 || client === undefined) return nfts
 
-  const addresses = Arr.dedupe(Arr.map(bare, ({ address }) => address))
+  const addresses = Arr.dedupe(Arr.map(unsure, ({ address }) => address))
   const contracts = new Map(
     yield* Effect.forEach(
       addresses,
@@ -154,8 +195,9 @@ export const complete = Effect.fnUntraced(function*(
   return yield* Effect.forEach(nfts, (nft) => {
     const contract = contracts.get(nft.address)
 
-    return contract === undefined || !isBare(nft)
-      ? Effect.succeed(nft)
-      : readMetadata(awakened, client, nft, contract)
+    if (contract === undefined) return Effect.succeed(nft)
+    if (isBare(nft)) return readMetadata(awakened, client, nft, contract)
+
+    return OwnedNft.isUnrevealed(nft) ? readAgain(awakened, client, nft, contract) : Effect.succeed(nft)
   }, { concurrency: 20 })
 })

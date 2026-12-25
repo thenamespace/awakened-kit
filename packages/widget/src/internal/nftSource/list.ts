@@ -8,7 +8,8 @@ import { type Address, getAddress } from "viem"
 
 import type * as NftSource from "../../NftSource.ts"
 import * as NftSourceError from "../../NftSourceError.ts"
-import type * as OwnedNft from "../../OwnedNft.ts"
+import * as OwnedNft from "../../OwnedNft.ts"
+import { idOf } from "../look/look.ts"
 import { contracts } from "./contracts.ts"
 import { complete, toLoadable } from "./metadata.ts"
 import { clientOf } from "./reader.ts"
@@ -19,6 +20,7 @@ const maxPages = 10
 
 // Where each chain goes on: its ID and the source's cursor there.
 const Cursor = Schema.fromJsonString(Schema.Array(Schema.Tuple([Schema.Int, Schema.NullOr(Schema.String)])))
+const decodeNft = Schema.decodeUnknownSync(OwnedNft.OwnedNft)
 const decodeCursor = Schema.decodeUnknownOption(Cursor)
 type Position = readonly [chainId: number, cursor: string | null]
 
@@ -45,6 +47,25 @@ const withLoadableImage = (
 
   return { ...nft, image: { ...nft.image, url: loadable(url ?? originalUrl), thumbnailUrl: loadable(thumbnailUrl) } }
 }
+
+/** @internal */
+export const read = Effect.fn("NftSource.read")(function*(
+  awakened: Awakened.Awakened,
+  { nfts }: NftSource.read.Parameters
+): Effect.fn.Return<ReadonlyArray<OwnedNft.OwnedNft>> {
+  const bare = Arr.map(
+    nfts,
+    ({ address, chainId, standard, tokenId }) => decodeNft({ chainId, address, tokenId, standard })
+  )
+  const answers = yield* Effect.forEach(
+    Arr.dedupe(Arr.map(bare, ({ chainId }) => chainId)),
+    (chainId) => complete(awakened, chainId, Arr.filter(bare, (nft) => nft.chainId === chainId)),
+    { concurrency: "unbounded" }
+  )
+  const known = new Map(Arr.map(Arr.flatten(answers), (nft) => [idOf(nft), nft]))
+
+  return Arr.map(bare, (nft) => withLoadableImage(known.get(idOf(nft)) ?? nft, awakened.config.gateways))
+})
 
 const isSame = (a: OwnedNft.OwnedNft, b: OwnedNft.OwnedNft): boolean =>
   a.address === b.address && a.tokenId === b.tokenId

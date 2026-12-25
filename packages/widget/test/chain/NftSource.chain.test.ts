@@ -1,5 +1,5 @@
 import { Awakened } from "@awakened-fun/sdk"
-import { NftSource, type NftSourceError } from "@awakened-fun/widget"
+import { NftSource, type NftSourceError, OwnedNft } from "@awakened-fun/widget"
 import { assert } from "@effect/vitest"
 import { DevnetTest } from "devnet/vitest/effect"
 import { Effect } from "effect"
@@ -107,5 +107,39 @@ DevnetTest.layer(Local, { isolate: true })("NftSource on a chain", (it) => {
       assert.deepStrictEqual(urls, [
         "https://metadata.ens.domains/mainnet/0xD4416b13d2b3a9aBae7AcD5D6C2BbDBE25686401/0xa085219726523586d551ab09875b9784b47a72934245eba84f71d962b0c8d7f6"
       ])
+    }))
+
+  it.effect("shows an NFT as it is after the reveal, when the source is behind", () =>
+    Effect.gen(function*() {
+      const { account, options } = yield* local
+      const awakened = Awakened.make({ ...options, gateways: { ipfs: "https://ipfs.example.com" } })
+      const [other] = moreTokenIds
+      server.use(
+        http.get(`${metadata}/2222`, () => HttpResponse.json({ name: "Momo", image: "ipfs://QmApe2222" })),
+        http.get(`${metadata}/${other}`, () => new HttpResponse("gone", { status: 404 }))
+      )
+      const placeholder = {
+        ...apes,
+        name: "Unrevealed Ape",
+        image: { url: "https://example.com/egg.png" },
+        tokenUri: "https://gateway.example.com/ipfs/QmOld/hidden.json"
+      }
+      const source = NftSource.fromPromise({
+        id: "test",
+        list: () => Promise.resolve({ items: [ape.tokenId, other].map((tokenId) => ({ ...placeholder, tokenId })) })
+      })
+
+      const { items } = yield* Effect.promise(() =>
+        NftSource.list(awakened, { owner: account.address, source, chains: [1] })
+      )
+
+      assert.deepStrictEqual(
+        items.map((nft) => [nft.name, nft.image.url, OwnedNft.isUnrevealed(nft)]),
+        [
+          ["Momo", "https://ipfs.example.com/ipfs/QmApe2222", false],
+          // Its new file cannot be loaded, so what the source knew stays.
+          ["Unrevealed Ape", "https://example.com/egg.png", true]
+        ]
+      )
     }))
 })

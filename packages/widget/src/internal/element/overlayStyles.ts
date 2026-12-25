@@ -145,6 +145,9 @@ export const overlayStyles = css`
     color: rgb(255 255 255 / 0.78);
     text-wrap: balance;
   }
+  .key + .text {
+    margin: 4px 8px 0;
+  }
   .say {
     animation: words 300ms 120ms var(--out) both;
     transition: opacity 200ms;

@@ -63,6 +63,18 @@ Once it is awake, the card turns over. Its back has the name, the agent, the wal
 the ENS app, 8004scan, the chain's explorer and OpenSea. Without `name` nobody is asked for one: the card keeps the NFT's own
 name, and the back has no name line.
 
+### An NFT that is not revealed yet
+
+The agent's file gets the NFT's name and picture of that moment. So an NFT that is woken before its reveal keeps the placeholder
+until its holder pays for a change with `Identity.setFileUrl`. The widget says so before waking one. To leave them out:
+
+```ts
+const config = { client, filter: (nft: OwnedNft.OwnedNft) => !OwnedNft.isUnrevealed(nft) }
+```
+
+It goes by the name and the links, such as `…/unrevealed.json`, because no standard says it. When a provider is behind, the widget
+reads the NFT from its contract again. `NftSource.read(client, { nfts })` does that for a page of your own.
+
 ### What the page hears
 
 | Event    | `detail`                                |

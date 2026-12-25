@@ -22,7 +22,7 @@ import type { Address } from "viem"
 
 import { alchemy as makeAlchemy } from "./internal/nftSource/alchemy.ts"
 import { contracts as makeContracts } from "./internal/nftSource/contracts.ts"
-import { list as listFrom } from "./internal/nftSource/list.ts"
+import { list as listFrom, read as readFrom } from "./internal/nftSource/list.ts"
 import { openSea as makeOpenSea } from "./internal/nftSource/openSea.ts"
 import * as internal from "./internal/nftSource/source.ts"
 import { run } from "./internal/run.ts"
@@ -431,3 +431,76 @@ export declare namespace list {
  */
 export const list = (awakened: Awakened.Awakened, options: list.Options): Promise<list.Page> =>
   run(listFrom(awakened, options), options)
+
+/**
+ * Types of `NftSource.read`.
+ *
+ * @stability unstable
+ * @since 0.1.0
+ */
+export declare namespace read {
+  /**
+   * What `NftSource.read` reads.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Parameters {
+    readonly nfts: ReadonlyArray<
+      Pick<OwnedNft.OwnedNft, "address" | "chainId" | "tokenId"> & {
+        /**
+         * The token standard.
+         *
+         * @default what the contract says it is (ERC-165)
+         */
+        readonly standard?: OwnedNft.OwnedNft["standard"] | undefined
+      }
+    >
+  }
+
+  /**
+   * Options for `NftSource.read`.
+   *
+   * @stability unstable
+   * @category models
+   * @since 0.1.0
+   */
+  export interface Options extends Parameters {
+    /** Aborts the read: it rejects with `signal.reason` and stops its requests. */
+    readonly signal?: AbortSignal | undefined
+  }
+}
+
+/**
+ * Reads what NFTs say of themselves now: the name, the picture and the traits behind the link their contract gives.
+ *
+ * **When to use**
+ *
+ * Use when the page knows only the ID of an NFT, and right after a reveal, while Alchemy and OpenSea still show the placeholder.
+ *
+ * **Details**
+ *
+ * - It needs no key. Each NFT takes a few reads of the chain and one file, over the client's gateways when it is on IPFS or Arweave.
+ * - The answers are in the order of `nfts`. One that could not be read has no name and no picture.
+ *
+ * **Gotchas**
+ *
+ * It does not look at who holds them: `amount` is always 1.
+ *
+ * **Example** (The NFT of a page)
+ *
+ * ```ts
+ * import { NftSource } from "@awakened-fun/widget"
+ *
+ * const [nft] = await NftSource.read(awakened, {
+ *   nfts: [{ chainId: 1, address: "0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D", tokenId: 2222n }]
+ * })
+ * ```
+ *
+ * @stability unstable
+ * @category reading
+ * @since 0.1.0
+ */
+export const read = (awakened: Awakened.Awakened, options: read.Options): Promise<ReadonlyArray<OwnedNft.OwnedNft>> =>
+  run(readFrom(awakened, options), options)

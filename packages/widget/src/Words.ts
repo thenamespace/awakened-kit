@@ -49,11 +49,14 @@ export const english = {
   noneText: "This wallet holds none of the NFTs this site can wake.",
   switchWallet: "Use another wallet",
   awakeMark: "Awake",
+  unrevealedMark: "Not revealed yet",
   back: "Choose another",
   // The pack
   sealedTitle: "Pull the tab to open",
   sealedText: "{nft} is asleep inside.",
   asleepTitle: "{nft} is asleep",
+  /** Before it is woken. Its agent's file is made from what it shows now. */
+  unrevealed: "It isn't revealed yet. Its agent keeps this picture until you change it.",
   awaken: "Awaken",
   confirm: "Confirm in your wallet",
   confirmNext: "One more to confirm",

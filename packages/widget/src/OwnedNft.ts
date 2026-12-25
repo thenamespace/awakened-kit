@@ -169,3 +169,46 @@ export type OwnedNft = typeof OwnedNft["Type"]
  * @since 0.1.0
  */
 export type Encoded = typeof OwnedNft["Encoded"]
+
+// "Unrevealed agent", "Not revealed yet", "Pre-reveal". A description is left out: a revealed one often tells of the reveal too.
+const unrevealedWords = /(?<![a-z])(?:un|pre[\s_-]?|not[\s_-](?:yet[\s_-])?)reveal(?:ed)?(?![a-z])/iu
+// What the common templates call the file that every token shares until then.
+const hiddenFile = /\/(?:hidden|unrevealed|pre[_-]?reveal)(?:\.[a-z]+)?(?:[?#]|$)/iu
+
+/**
+ * Whether an NFT looks like its collection has not revealed it yet: its name says so, or its links do, such as `…/hidden.json`.
+ *
+ * **When to use**
+ *
+ * Use as a `filter`, on a site where nobody should wake one. Without it the widget says what waking one means: the agent's file gets the
+ * picture of that moment, and keeps it after the reveal until its holder changes it.
+ *
+ * **Gotchas**
+ *
+ * No standard says that an NFT is not revealed. One whose placeholder has a name of its own, such as "Mystery Box", is not recognized.
+ *
+ * **Example** (Leaving them out)
+ *
+ * ```ts import.meta.vitest
+ * import { OwnedNft } from "@awakened-fun/widget"
+ *
+ * const filter = (nft: OwnedNft.OwnedNft) => !OwnedNft.isUnrevealed(nft)
+ * const image = { url: null, originalUrl: null }
+ *
+ * OwnedNft.isUnrevealed({ name: "Agent #221", tokenUri: "ipfs://bafy/unrevealed.json", image }) // => true
+ * OwnedNft.isUnrevealed({ name: "Agent #221", tokenUri: "ipfs://bafy/221.json", image }) // => false
+ * ```
+ *
+ * @stability unstable
+ * @category predicates
+ * @since 0.1.0
+ */
+export const isUnrevealed = (
+  { image, name, tokenUri }: Pick<OwnedNft, "name" | "tokenUri"> & {
+    readonly image: Pick<OwnedNft["image"], "originalUrl" | "url">
+  }
+): boolean =>
+  unrevealedWords.test(name ?? "")
+  || [tokenUri, image.url, image.originalUrl].some((link) =>
+    link !== null && !link.startsWith("data:") && hiddenFile.test(link)
+  )

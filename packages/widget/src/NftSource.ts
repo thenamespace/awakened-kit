@@ -5,6 +5,8 @@
  *
  * - `contracts` for chosen collections whose contract can list what an account holds. It needs no key.
  * - `alchemy` or `openSea` for any NFT, and for collections that cannot list themselves. Each needs an API key.
+ * - `awakened` for any NFT without a key on your side, and with pictures the pack can always be drawn from. It needs a server that runs
+ *   the kit's Worker.
  * - `fromPromise` for an API of your own.
  *
  * **Gotchas**
@@ -21,6 +23,7 @@ import type * as Pipeable from "effect/Pipeable"
 import type { Address } from "viem"
 
 import { alchemy as makeAlchemy } from "./internal/nftSource/alchemy.ts"
+import { awakened as makeAwakened } from "./internal/nftSource/awakened.ts"
 import { contracts as makeContracts } from "./internal/nftSource/contracts.ts"
 import { list as listFrom, read as readFrom } from "./internal/nftSource/list.ts"
 import { openSea as makeOpenSea } from "./internal/nftSource/openSea.ts"
@@ -32,7 +35,7 @@ import type * as OwnedNft from "./OwnedNft.ts"
 const TypeId = "~@awakened-fun/widget/NftSource" as const
 
 /**
- * A source of NFTs. Make one with `contracts`, `alchemy`, `openSea`, `fromPromise` or `make`.
+ * A source of NFTs. Make one with `contracts`, `alchemy`, `openSea`, `awakened`, `fromPromise` or `make`.
  *
  * @stability unstable
  * @category models
@@ -296,6 +299,37 @@ export const alchemy: (options: NftSource.Provider) => NftSource = makeAlchemy
  * @since 0.1.0
  */
 export const openSea: (options: NftSource.Provider) => NftSource = makeOpenSea
+
+/**
+ * Lists any NFT with the kit's own Worker (`apps/worker`), on Ethereum, Base and Robinhood Chain.
+ *
+ * **Details**
+ *
+ * - It asks Alchemy and OpenSea with the keys on that server, so the page has none.
+ * - A picture whose server lets no other website read it comes through the Worker, so the pack is drawn from it all the same.
+ * - An NFT that was just revealed shows its new picture before Alchemy and OpenSea do.
+ *
+ * **Gotchas**
+ *
+ * - The widget works without it. Nothing asks this server unless you choose this source.
+ * - What Alchemy takes for spam never arrives, so `includeSpam` cannot bring it back.
+ *
+ * **Example** (Your Worker)
+ *
+ * ```ts import.meta.vitest
+ * import { NftSource } from "@awakened-fun/widget"
+ *
+ * NftSource.awakened({ url: "https://nfts.example.com" }).chains // => [1, 8453, 4663]
+ * ```
+ *
+ * @stability unstable
+ * @category constructors
+ * @since 0.1.0
+ */
+export const awakened: (options: {
+  /** Where the Worker is, such as `https://nfts.example.com`. */
+  readonly url: string
+}) => NftSource = makeAwakened
 
 /**
  * Types of `NftSource.list`.

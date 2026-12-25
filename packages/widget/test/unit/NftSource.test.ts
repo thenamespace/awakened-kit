@@ -269,6 +269,72 @@ describe("NftSource.alchemy", () => {
     }))
 })
 
+describe("NftSource.awakened", () => {
+  const url = `https://nfts.example/v1/nfts/${owner}`
+  // What the Worker answers.
+  const nft = {
+    nft: { chainId: 1, address: breakers, tokenId: "28" },
+    standard: "erc721",
+    amount: "1",
+    collection: "DuskBreakers",
+    openSeaUrl: "https://opensea.io/item/ethereum/breakers/28",
+    display: {
+      name: "DuskBreaker #28",
+      description: "Breakers serve humanity.",
+      image: "https://nfts.example/v1/images/1/breakers/28?v=a-b&size=720",
+      thumbnail: "https://nfts.example/v1/images/1/breakers/28?v=a-b&size=256",
+      originalImage: "ipfs://breakers/28.png",
+      tokenUri: "ipfs://breakers/28",
+      traits: [{ name: "Eyebrows", value: "Thin" }],
+      isUnrevealed: false
+    }
+  }
+
+  it.effect("lists the allowed NFTs of a chain, with pictures to draw and the link the NFT itself names", () =>
+    Effect.gen(function*() {
+      const requests = requestsTo(
+        url,
+        { items: [nft], cursor: "[[1,\"more\"]]", failedChains: [] },
+        { items: [{ ...nft, nft: { ...nft.nft, tokenId: "29" } }], cursor: null, failedChains: [] }
+      )
+      const options = {
+        owner,
+        source: NftSource.awakened({ url: "https://nfts.example/" }),
+        collections: [{ chainId: 1, address: breakers }]
+      } as const
+
+      const first = yield* Effect.promise(() => NftSource.list(awakened, options))
+      const second = yield* Effect.promise(() =>
+        NftSource.list(awakened, { ...options, cursor: first.cursor ?? undefined })
+      )
+
+      assert.deepStrictEqual(requests.map(({ searchParams }) => Object.fromEntries(searchParams)), [
+        { chainId: "1", collections: `1:${breakers}` },
+        { chainId: "1", collections: `1:${breakers}`, cursor: "[[1,\"more\"]]" }
+      ])
+      assert.deepStrictEqual([idsOf(second), second.cursor], [[29n], null])
+      assert.deepStrictEqual(first.items, [{
+        chainId: 1,
+        address: breakers,
+        tokenId: 28n,
+        standard: "erc721",
+        amount: 1n,
+        name: "DuskBreaker #28",
+        description: "Breakers serve humanity.",
+        image: {
+          url: nft.display.image,
+          thumbnailUrl: nft.display.thumbnail,
+          originalUrl: "ipfs://breakers/28.png",
+          contentType: null
+        },
+        traits: [{ name: "Eyebrows", value: "Thin" }],
+        collection: { name: "DuskBreakers", symbol: null, imageUrl: null },
+        tokenUri: "ipfs://breakers/28",
+        isSpam: null
+      }])
+    }))
+})
+
 describe("NftSource.openSea", () => {
   const api = "https://api.opensea.io/api/v2/chain/ethereum"
   // What OpenSea answered for a Bored Ape, whose own metadata has no name.

@@ -166,10 +166,14 @@ const { items, cursor, failures } = await NftSource.list(awakened, {
 | `contracts()`, the default  | Chosen collections whose contract can list its holders' NFTs       | No key         |
 | `alchemy({ apiKey })`       | Any NFT on Ethereum, Base, Robinhood Chain and Sepolia             | An Alchemy key |
 | `openSea({ apiKey })`       | Any NFT on Ethereum, Base and Robinhood Chain                      | An OpenSea key |
+| `awakened({ url })`         | Any NFT on Ethereum, Base and Robinhood Chain                      | [Our Worker]   |
 | `fromPromise({ id, list })` | What your own API answers. `make` is the same for an Effect `list` | Your API       |
 
 The pack is drawn from the NFT's picture, so the picture's server has to let other sites read it. OpenSea's does. Alchemy's
 often does not, and then the widget tries the original link, which can be slow, and draws the token's number when that fails too.
+`awakened` has neither problem: its server sends the picture itself when nobody else lets the page read it.
+
+[Our Worker]: https://github.com/thenamespace/awakened-kit/tree/main/apps/worker
 
 ### Without a key
 

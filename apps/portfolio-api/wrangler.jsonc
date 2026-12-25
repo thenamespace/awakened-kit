@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "awakened-portfolio-api",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-22",
+  "send_metrics": false,
+  // An answer is kept as long as its `Cache-Control` says, and a visit that finds one never runs the Worker.
+  "cache": { "enabled": true },
+  // The first deploy makes the namespace and writes its ID here.
+  "kv_namespaces": [{ "binding": "DISPLAYS" }],
+  // Per visitor and Cloudflare location. What the cache answers does not count.
+  "ratelimits": [{ "name": "VISITORS", "namespace_id": "8217", "simple": { "limit": 60, "period": 60 } }],
+  "observability": { "enabled": true }
+}

@@ -37,6 +37,8 @@ allowBuilds:
   dprint: false
   esbuild: false
   lefthook: true
+  # The binary comes with an optional dependency, so its script only checks it.
+  workerd: false
 
 # effect-kit-jsdocs asks for named imports from a module outside the barrel. Ours are imported whole, as `import * as Sale`.
 patchedDependencies:

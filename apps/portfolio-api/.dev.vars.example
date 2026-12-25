@@ -1,0 +1,6 @@
+# Copy to `.dev.vars` for `pnpm dev`. A deployed Worker gets them from `wrangler secret put <NAME>`.
+ALCHEMY_API_KEY=
+# Without it, the pictures and traits come from Alchemy.
+OPENSEA_API_KEY=
+# An IPFS gateway of your own, such as https://ipfs.example.com. The free one is slow when it is busy.
+IPFS_GATEWAY=

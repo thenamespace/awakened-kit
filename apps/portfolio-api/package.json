@@ -1,0 +1,27 @@
+{
+  "name": "@awakened-fun/portfolio-api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "A Cloudflare Worker that says which awakened NFTs a wallet holds, and how they look now",
+  "scripts": {
+    "dev": "wrangler dev",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@awakened-fun/sdk": "workspace:^",
+    "@awakened-fun/widget": "workspace:^",
+    "effect": "catalog:",
+    "viem": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261217.1",
+    "@effect/vitest": "4.2.1",
+    "msw": "catalog:",
+    "typescript": "catalog:",
+    "wrangler": "4.177.0"
+  }
+}

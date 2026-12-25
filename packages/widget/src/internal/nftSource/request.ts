@@ -41,8 +41,8 @@ const attempt = Effect.fnUntraced(function*(
     try: (signal) =>
       fetch(url, {
         headers: { accept: "application/json", ...headers },
-        // Another server must not get the key.
-        redirect: apiKey === undefined ? "follow" : "error",
+        // Another server must not get the key. `error` would say so more plainly, and Cloudflare Workers refuse it.
+        redirect: apiKey === undefined ? "follow" : "manual",
         signal
         // The signal cancels the body too, so it is read here.
       }).then(async (response) => ({ ok: response.ok, status: response.status, text: await response.text() })),

@@ -335,4 +335,22 @@ describe("NftSource.openSea", () => {
         isSpam: null
       }])
     }))
+
+  it.effect("never follows a redirect with the key", () =>
+    Effect.gen(function*() {
+      const reached: Array<string> = []
+      server.use(
+        http.get("https://api.opensea.io/*", () => HttpResponse.redirect("https://elsewhere.example.com/nfts", 302)),
+        http.get("https://elsewhere.example.com/nfts", ({ request }) => {
+          reached.push(request.url)
+
+          return HttpResponse.json({ nfts: [] })
+        })
+      )
+
+      const source = NftSource.openSea({ apiKey: "secret" })
+      const error = yield* failureOf(NftSource.list(awakened, { owner, source, chains: [1] }))
+
+      assert.deepStrictEqual([error.code, reached], ["REQUEST_REJECTED", []])
+    }))
 })

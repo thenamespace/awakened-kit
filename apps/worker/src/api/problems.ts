@@ -27,3 +27,9 @@ export class NotFound extends HttpApiError.Problem<NotFound>()("NotFound", {
   status: 404,
   title: "The contract has no such NFT, or none that can have an agent."
 }) {}
+
+export class NoPicture extends HttpApiError.Problem<NoPicture>()("NoPicture", {
+  type: "about:blank",
+  status: 404,
+  title: "This NFT has no picture that can be shown."
+}) {}

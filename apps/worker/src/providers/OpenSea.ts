@@ -7,7 +7,7 @@ import type { Address } from "viem"
 
 import type { Chain } from "../chains.ts"
 import { chainOf } from "../chains.ts"
-import { displayOf, type Shown } from "../display/fromMetadata.ts"
+import { lookOf, type Shown } from "../look/Look.ts"
 import { idOf, type Token } from "../token.ts"
 import { ask } from "./ask.ts"
 
@@ -66,11 +66,12 @@ export const readNfts = Effect.fn("OpenSea.readNfts")(function*(
       return {
         id: idOf({ chainId, address: nft.contract, tokenId: nft.identifier }),
         tokenUri,
-        display: displayOf({
+        look: lookOf({
           tokenUri,
           name: nft.name,
           description: nft.description,
-          images: [nft.image_url, nft.original_image_url],
+          images: [nft.image_url],
+          originalImage: nft.original_image_url,
           thumbnail: nft.display_image_url,
           attributes: nft.traits
         })

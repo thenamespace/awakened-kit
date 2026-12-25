@@ -3,8 +3,9 @@ declare module "cloudflare:workers" {
   import type { KVNamespace, RateLimit } from "@cloudflare/workers-types"
 
   export const env: {
-    readonly DISPLAYS: KVNamespace
+    readonly LOOKS: KVNamespace
     readonly VISITORS: RateLimit
+    readonly PICTURES: RateLimit
     readonly ALCHEMY_API_KEY?: string
     readonly OPENSEA_API_KEY?: string
     readonly IPFS_GATEWAY?: string

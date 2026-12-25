@@ -35,3 +35,26 @@ export const ChainsCursor = Schema.fromJsonString(
     )
   )
 )
+
+// The most contracts Alchemy takes in one request.
+const maxCollections = 45
+
+/** Contracts with their chains, as in `1:0x…,8453:0x…`. */
+export const Collections = Schema.String.pipe(
+  Schema.decodeTo(
+    Schema.Array(Schema.Array(Schema.String)),
+    Transformation.transform({
+      decode: (text): ReadonlyArray<ReadonlyArray<string>> => text.split(",").map((part) => part.split(":")),
+      encode: (parts: ReadonlyArray<ReadonlyArray<string>>) => parts.map((part) => part.join(":")).join(",")
+    })
+  ),
+  Schema.decodeTo(
+    Schema.Array(Schema.Tuple([Schema.FiniteFromString.pipe(Schema.decodeTo(ChainId)), Address])).check(
+      Schema.isMaxLength(maxCollections)
+    )
+  )
+)
+
+/** Which picture, as the answers' links say it. */
+export const Version = Schema.String.check(Schema.isPattern(/^[a-z0-9]{1,8}-[a-z0-9]{1,8}$/u))
+export const Size = Schema.Literals(["256", "720"])

@@ -14,6 +14,8 @@ export class KeepFresh extends HttpApiMiddleware.Service<KeepFresh>()("worker/Ke
 
 export const layer = Layer.succeed(KeepFresh, (httpEffect, { endpoint }) =>
   Effect.map(httpEffect, (response) => {
+    // One that knows better, such as a picture that is about to change.
+    if (response.headers["cache-control"] !== undefined) return response
     const { fresh, stale } = Context.get(endpoint.annotations as Context.Context<Freshness>, Freshness)
 
     return HttpServerResponse.setHeader(

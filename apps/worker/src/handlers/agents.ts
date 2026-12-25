@@ -8,12 +8,13 @@ import { Api } from "../api/Api.ts"
 import { NotFound } from "../api/problems.ts"
 import { chainOf } from "../chains.ts"
 import { makeClient } from "../client.ts"
-import { readDisplays } from "../display/Displays.ts"
 import { holdingsOf } from "../holdings.ts"
+import { readLooks } from "../look/Looks.ts"
+import { displays } from "../look/toDisplay.ts"
 import * as Alchemy from "../providers/Alchemy.ts"
 import * as OpenSea from "../providers/OpenSea.ts"
 import { Settings } from "../Settings.ts"
-import { encodeToken, idOf } from "../token.ts"
+import { encodeToken } from "../token.ts"
 import { problemOf, readErrors } from "./failures.ts"
 
 export const layer = HttpApiBuilder.group(Api, "agents", (handlers) =>
@@ -25,12 +26,13 @@ export const layer = HttpApiBuilder.group(Api, "agents", (handlers) =>
         Effect.catchTag("AgentError", () => Effect.fail(new NotFound({}))),
         Effect.catchTag(readErrors, problemOf)
       )
-      const displays = yield* readDisplays([{ ...nft, standard }])
+      const looks = yield* readLooks([{ ...nft, standard }])
+      const displayOf = yield* displays
 
       return {
         nft: encodeToken(nft),
         standard,
-        display: displays.get(idOf(nft)) ?? null,
+        display: displayOf(looks, nft),
         openSeaUrl: OpenSea.pageOf(nft),
         holder,
         agent: identity === null ? null : {

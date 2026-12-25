@@ -9,7 +9,7 @@ import type { Address } from "viem"
 
 import { Address as AddressText, TokenId } from "../api/params.ts"
 import type { Chain } from "../chains.ts"
-import { displayOf, type Shown } from "../display/fromMetadata.ts"
+import { lookOf, type Shown } from "../look/Look.ts"
 import { idOf, type Token } from "../token.ts"
 import { ask } from "./ask.ts"
 
@@ -27,6 +27,7 @@ const NftAnswer = Schema.Struct({
   }),
   tokenId: TokenId,
   tokenType: Schema.optional(Schema.NullOr(Schema.String)),
+  balance: Unsure,
   tokenUri: Schema.optional(Schema.NullOr(Schema.String)),
   name: Unsure,
   description: Unsure,
@@ -44,11 +45,12 @@ const shownOf = (chainId: number, nft: typeof NftAnswer["Type"]): Shown => {
   return {
     id: idOf({ chainId, address: nft.contract.address, tokenId: nft.tokenId }),
     tokenUri,
-    display: displayOf({
+    look: lookOf({
       tokenUri,
       name: nft.name,
       description: nft.description,
-      images: [nft.image?.cachedUrl, nft.image?.pngUrl, nft.image?.originalUrl],
+      images: [nft.image?.cachedUrl, nft.image?.pngUrl],
+      originalImage: nft.image?.originalUrl,
       thumbnail: nft.image?.thumbnailUrl,
       attributes: Predicate.hasProperty(metadata, "attributes") ? metadata.attributes : undefined
     })
@@ -81,12 +83,14 @@ export const readOwned = Effect.fn("Alchemy.readOwned")(function*(
   key: Redacted.Redacted,
   { alchemy, chainId }: Chain,
   owner: Address,
+  // The only contracts to look in, or `undefined` for all.
+  collections: ReadonlyArray<Address> | undefined,
   cursor: string | undefined
 ) {
   const { ownedNfts, pageKey } = yield* ask(
     "alchemy",
     HttpClientRequest.get(`https://${alchemy}.g.alchemy.com/nft/v3/${Redacted.value(key)}/getNFTsForOwner`, {
-      urlParams: { owner, withMetadata: true, pageSize: 100, pageKey: cursor }
+      urlParams: { owner, withMetadata: true, pageSize: 100, pageKey: cursor, "contractAddresses[]": collections }
     }),
     Schema.Struct({
       ownedNfts: Schema.Array(Schema.Unknown),
@@ -105,6 +109,7 @@ export const readOwned = Effect.fn("Alchemy.readOwned")(function*(
       address: nft.contract.address,
       tokenId: nft.tokenId,
       standard: standards[nft.tokenType ?? ""] ?? null,
+      amount: `${nft.balance ?? 1}`,
       collection: nft.contract.name ?? null,
       shown: shownOf(chainId, nft)
     })),

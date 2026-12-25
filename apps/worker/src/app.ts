@@ -11,13 +11,14 @@ import * as Scheduler from "effect/Scheduler"
 import { Api } from "./api/Api.ts"
 import * as Freshness from "./api/Freshness.ts"
 import * as Visitors from "./api/Visitors.ts"
-import type { DisplayCache } from "./display/DisplayCache.ts"
 import * as Agents from "./handlers/agents.ts"
+import * as Images from "./handlers/images.ts"
 import * as Wallets from "./handlers/wallets.ts"
+import type { LookCache } from "./look/LookCache.ts"
 import type { Settings } from "./Settings.ts"
 
 const Endpoints = HttpApiBuilder.layer(Api, { openapiPath: "/openapi.json" }).pipe(
-  Layer.provide([Wallets.layer, Agents.layer]),
+  Layer.provide([Wallets.layer, Agents.layer, Images.layer]),
   Layer.provide([Freshness.layer, Visitors.layer, HttpApiMiddleware.layerProblemDetails({ includeDetails: true })])
 )
 
@@ -34,7 +35,7 @@ const SyncScheduler = Layer.succeed(Scheduler.Scheduler, new Scheduler.MixedSche
 
 /** The whole API, on what it is deployed with. */
 export const makeApp = (
-  deployed: Layer.Layer<DisplayCache | Settings | Visitors.Visitors>
+  deployed: Layer.Layer<LookCache | Settings | Visitors.Visitors>
 ): (request: Request) => Promise<Response> => {
   const { handler } = HttpRouter.toWebHandler(
     Routes.pipe(

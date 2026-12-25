@@ -8,18 +8,24 @@ export const Nft = Schema.Struct({
   tokenId: Schema.String
 })
 
+export const Trait = Schema.Struct({
+  name: Schema.NullOr(Schema.String),
+  value: Schema.Union([Schema.String, Schema.Finite, Schema.Boolean])
+})
+
 /** How an NFT looks now, which can differ from what its agent's file says. */
 export const Display = Schema.Struct({
   name: Schema.NullOr(Schema.String),
   description: Schema.NullOr(Schema.String),
+  /** Any website can read it, to draw on it too. */
   image: Schema.NullOr(Schema.String),
+  /** The same, small enough for a list. */
   thumbnail: Schema.NullOr(Schema.String),
-  traits: Schema.Array(
-    Schema.Struct({
-      name: Schema.NullOr(Schema.String),
-      value: Schema.Union([Schema.String, Schema.Finite, Schema.Boolean])
-    })
-  ),
+  /** The link the NFT itself names, such as `ipfs://…`. It belongs in an agent's file, because it outlives a copy. */
+  originalImage: Schema.NullOr(Schema.String),
+  /** Where the metadata is. `null` when it is in the link itself. */
+  tokenUri: Schema.NullOr(Schema.String),
+  traits: Schema.Array(Trait),
   /** It looks like its collection has not revealed it yet. */
   isUnrevealed: Schema.Boolean
 })
@@ -103,8 +109,14 @@ export const Holdings = Schema.Struct({
   cursor: Schema.NullOr(Schema.String)
 })
 
-export const Sleeping = Schema.Struct({
-  items: Schema.Array(Schema.Struct({ ...shown, collection: Schema.NullOr(Schema.String) })),
+/** NFTs a wallet holds. */
+export const Owned = Schema.Struct({
+  items: Schema.Array(Schema.Struct({
+    ...shown,
+    /** How many copies the wallet holds, in decimal digits. More than one is possible outside ERC-721. */
+    amount: Schema.String,
+    collection: Schema.NullOr(Schema.String)
+  })),
   cursor: Schema.NullOr(Schema.String),
   /** Chains that did not answer. The cursor asks them again. */
   failedChains: Schema.Array(Schema.Int)

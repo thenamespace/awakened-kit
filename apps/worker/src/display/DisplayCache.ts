@@ -14,4 +14,4 @@ export class DisplayCache extends Context.Service<DisplayCache, {
   readonly write: (
     entries: ReadonlyArray<{ readonly key: string; readonly entry: Entry; readonly seconds: number }>
   ) => Effect.Effect<void>
-}>()("portfolio-api/DisplayCache") {}
+}>()("worker/DisplayCache") {}

@@ -7,4 +7,4 @@ export class Settings extends Context.Service<Settings, {
   /** `null` without one: everything works, with Alchemy's pictures. */
   readonly openSeaKey: Redacted.Redacted | null
   readonly ipfsGateway: string | undefined
-}>()("portfolio-api/Settings") {}
+}>()("worker/Settings") {}

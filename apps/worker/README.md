@@ -29,7 +29,7 @@ Robinhood Chain (`4663`). The SDK and the widget do not need it.
 
 ```sh
 cp .dev.vars.example .dev.vars # then put your keys in it
-pnpm --filter @awakened-fun/portfolio-api dev
+pnpm --filter @awakened-fun/worker dev
 ```
 
 | Setting           |          | What it is for                                                                          |

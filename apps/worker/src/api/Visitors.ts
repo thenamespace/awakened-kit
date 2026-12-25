@@ -10,9 +10,9 @@ import { TooManyRequests } from "./problems.ts"
 export class Visitors extends Context.Service<Visitors, {
   /** Whether this visitor may ask once more. */
   readonly admit: (visitor: string) => Effect.Effect<boolean>
-}>()("portfolio-api/Visitors") {}
+}>()("worker/Visitors") {}
 
-export class LimitVisitors extends HttpApiMiddleware.Service<LimitVisitors>()("portfolio-api/LimitVisitors", {
+export class LimitVisitors extends HttpApiMiddleware.Service<LimitVisitors>()("worker/LimitVisitors", {
   error: TooManyRequests
 }) {}
 

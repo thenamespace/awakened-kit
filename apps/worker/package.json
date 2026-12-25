@@ -1,5 +1,5 @@
 {
-  "name": "@awakened-fun/portfolio-api",
+  "name": "@awakened-fun/worker",
   "version": "0.0.0",
   "private": true,
   "type": "module",

@@ -37,10 +37,10 @@ that match the task.
   never in a `VITE_` variable. The server renders only the document and `src/Loading.tsx`: the rest needs a browser.
   `pnpm --filter @awakened-fun/demo dev`.
   `src/ui` holds the controls (Base UI and Tailwind): use them, never a plain browser control.
-- `apps/portfolio-api`: a Cloudflare Worker that says which awakened NFTs a wallet holds (Effect `HttpApi`, KV, Workers Cache). Its endpoints are
+- `apps/worker`: a Cloudflare Worker that says which awakened NFTs a wallet holds (Effect `HttpApi`, KV, Workers Cache). Its endpoints are
   in `src/api`, `src/app.ts` is the whole API, and only `src/worker.ts` knows Cloudflare, so tests run in Node. One request cannot use
   another's I/O there, so each makes its own SDK client. OpenSea is optional and the SDK and widget never need the API. Never log a URL: Alchemy's
-  have the key in them. Nothing deploys it but `pnpm --filter @awakened-fun/portfolio-api run deploy`, by hand.
+  have the key in them. Nothing deploys it but `pnpm --filter @awakened-fun/worker run deploy`, by hand.
 - `scripts/`: the repository's tooling, one Effect CLI (`node scripts/bin.ts <command>`).
 - `scratchpad/`: ad hoc probes: `scratchpad/<name>.ts`, run with `node`, deleted afterwards (git
   ignores everything there but its skeleton).

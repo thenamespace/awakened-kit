@@ -6,11 +6,11 @@ import * as Layer from "effect/Layer"
 
 /** How long an endpoint's answer may be kept, and how much longer an old one may be shown while a new one loads, in seconds. */
 export class Freshness extends Context.Service<Freshness, { readonly fresh: number; readonly stale: number }>()(
-  "portfolio-api/Freshness"
+  "worker/Freshness"
 ) {}
 
 /** Says in each answer how long to keep it. */
-export class KeepFresh extends HttpApiMiddleware.Service<KeepFresh>()("portfolio-api/KeepFresh") {}
+export class KeepFresh extends HttpApiMiddleware.Service<KeepFresh>()("worker/KeepFresh") {}
 
 export const layer = Layer.succeed(KeepFresh, (httpEffect, { endpoint }) =>
   Effect.map(httpEffect, (response) => {

@@ -309,6 +309,7 @@ export class AwakenButton extends LitElement {
     super.connectedCallback()
     AwakenPack.define()
     window.visualViewport?.addEventListener("resize", this.fit)
+    window.visualViewport?.addEventListener("scroll", this.fit)
     // It was taken out of the page and put back.
     if (this.hasUpdated && this.isInline) this.show()
   }
@@ -317,6 +318,7 @@ export class AwakenButton extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback()
     window.visualViewport?.removeEventListener("resize", this.fit)
+    window.visualViewport?.removeEventListener("scroll", this.fit)
     this.sizes?.disconnect()
     this.sizes = null
     this.asked += 1
@@ -421,17 +423,17 @@ export class AwakenButton extends LitElement {
     const { page, words } = awakening.settings
     const isStage = step !== "connect" && step !== "choose"
 
+    // The page stays dim behind an on-screen keyboard, so it is not in the part that makes room for one.
     return html`
+      ${renderPage(page, { isStage, isLeaving })}
       <div
         ${ref(this.root)}
         class="root"
         tabindex="-1"
-        ?data-leaving=${isLeaving}
         @pointerdown=${() => awakening.player.unlock()}
         @pointermove=${this.point}
         @pointerleave=${() => awakening.stage?.setPointer(null)}
       >
-        ${renderPage(page, isStage)}
         <div class="scene" aria-hidden="true" ?data-off=${!isReady || !isStage}>${awakening.backstage.canvas}</div>
         <span ${ref(this.mark)} class="fingertip" aria-hidden="true" ?hidden=${step !== "sealed" || !isReady}></span>
         ${step === "connect" ? renderConnect(awakening, this.looks, settings.words) : nothing}
@@ -653,13 +655,14 @@ export class AwakenButton extends LitElement {
     }
   }
 
-  /** The window without the on-screen keyboard, so the card stays above it. */
+  /** The part of the window that an on-screen keyboard leaves. A phone also slides the window down to the field that is typed in. */
   private readonly fit = (): void => {
     const view = window.visualViewport
     const root = this.root.value
     // Pinch zoom resizes it too, and only the keyboard should move things.
     if (root === undefined || view === null || this.isInline || view.scale !== 1) return
     root.style.height = `${view.height}px`
+    root.style.top = `${view.offsetTop}px`
   }
 
   private readonly point = (event: PointerEvent): void => {

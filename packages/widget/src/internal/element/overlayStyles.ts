@@ -6,7 +6,8 @@ export const overlayStyles = css`
     position: fixed;
     inset: 0;
     width: 100vw;
-    height: 100dvh;
+    /* Behind the bars of a phone's browser too, which let the page through. */
+    height: 100lvh;
     max-width: none;
     max-height: none;
     margin: 0;
@@ -33,7 +34,7 @@ export const overlayStyles = css`
     background-position: center;
     background-size: cover;
   }
-  .root[data-leaving] .page {
+  .page[data-off] {
     opacity: 0;
   }
   .page::after {
@@ -57,6 +58,13 @@ export const overlayStyles = css`
     touch-action: manipulation;
     outline: none;
     container-type: size;
+  }
+  dialog .root {
+    height: 100dvh;
+  }
+  /* The stage takes as much light away around a card that gets its name. Over a keyboard it ends early, and this goes on below it. */
+  dialog .root:has(.field:focus) {
+    box-shadow: 0 0 0 100lvh rgb(2 2 3 / 0.6);
   }
   .scene {
     position: absolute;

@@ -7,7 +7,10 @@ import type { Awakening } from "./awakening.ts"
 import { icons } from "./icons.ts"
 
 /** @internal */
-export const renderPage = ({ blur, color, dim, image }: Resolved["page"], isStage: boolean): TemplateResult => {
+export const renderPage = (
+  { blur, color, dim, image }: Resolved["page"],
+  { isLeaving, isStage }: { readonly isStage: boolean; readonly isLeaving: boolean }
+): TemplateResult => {
   const style = styleMap({
     // A list over a page is harder to read than one pack.
     "--dim": isStage ? dim : Math.max(dim, 0.92),
@@ -16,7 +19,7 @@ export const renderPage = ({ blur, color, dim, image }: Resolved["page"], isStag
     backdropFilter: blur > 0 ? `blur(${blur}px)` : null
   })
 
-  return html`<div class="page" style=${style}></div>`
+  return html`<div class="page" style=${style} ?data-off=${isLeaving}></div>`
 }
 
 const renderIcon = (icon: TemplateResult, label: string, onPress: () => void) =>

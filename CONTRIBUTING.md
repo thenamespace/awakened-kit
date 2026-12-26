@@ -117,9 +117,9 @@ nothing.
 
 ### Betas
 
-While `.changeset/pre.json` is there, the same steps release `0.1.0-beta.0`, `beta.1` and so on, under npm's `beta` tag. For the
-final version, run `pnpm changeset pre exit`, take `@beta` out of the install commands (`git grep "sdk@beta"`), commit both and
-release again.
+To try a version before it is final, run `pnpm changeset pre enter beta` and commit `.changeset/pre.json`. The same steps then
+release `0.2.0-beta.0`, `beta.1` and so on, under npm's `beta` tag, and `npm install` keeps giving the last final version. For the
+final version, run `pnpm changeset pre exit`, commit it and release again.
 
 ### First release of a package
 

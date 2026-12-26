@@ -2,14 +2,14 @@
 
 # awakened-kit
 
-[![npm](https://img.shields.io/npm/v/@awakened-fun/sdk/beta)](https://www.npmjs.com/package/@awakened-fun/sdk)
+[![npm](https://img.shields.io/npm/v/@awakened-fun/sdk)](https://www.npmjs.com/package/@awakened-fun/sdk)
 [![CI](https://github.com/thenamespace/awakened-kit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thenamespace/awakened-kit/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](./LICENSE)
 
 The TypeScript SDK that turns an NFT you already own into an onchain agent: an identity with its own wallet, name and
 reputation. Sell the NFT, and the agent goes with it.
 
-[Quick start](#quick-start) · [What you can build](#what-you-can-build) · [Guides](./ai-docs/LLMS.md) ·
+[Quick start](#quick-start) · [What you can build](#what-you-can-build) · [Documentation](https://docs.awakened.fun/kit) ·
 [Questions](#questions)
 
 ## What an NFT gets
@@ -29,10 +29,8 @@ does the onchain part.
 
 ## Quick start
 
-The SDK is in [beta](#questions), so install it with `@beta`:
-
 ```sh
-pnpm add @awakened-fun/sdk@beta viem
+pnpm add @awakened-fun/sdk viem
 ```
 
 With Yarn, add `effect` too. Other package managers install this dependency by themselves.
@@ -92,7 +90,7 @@ console.log(agent.agentId, payments.address)
 Both writes share one transaction when the wallet can batch. For the real thing, use an NFT on a real network. **Registering is
 permanent: nobody can remove an agent from an NFT.**
 
-Without wagmi, make the client from a viem wallet or a private key: [making a client](./ai-docs/LLMS.md#making-a-client).
+Without wagmi, make the client from a viem wallet or a private key: [making a client](https://docs.awakened.fun/kit/create-a-client).
 
 ## What you can build
 
@@ -146,7 +144,7 @@ await Write.send(awakened, plan)
 | Publish tools, take jobs, read skills | `Tools`, `Jobs`, `Skills` | ERC-8257, ERC-8183, ERC-8338 |
 | Send several of these in one approval | `Write`                   | EIP-5792                     |
 
-The functions return promises. Apps written with Effect have [an API of their own](./ai-docs/src/11_effect-api/LLMS.md).
+The functions return promises. Apps written with Effect have [an API of their own](https://docs.awakened.fun/kit/effect-api).
 
 ## Questions
 
@@ -161,9 +159,9 @@ you, such as a payment address of yours. `Sale.getReport` lists both.
 **Do I depend on your servers?** No. The SDK reads the chain, and a public indexer finds agents for it. You can bring your own RPCs,
 indexer, IPFS gateway and API for names.
 
-**Is it ready for production?** It is in beta, and nobody outside the project has audited it yet. The core modules are `stable`. Others can
-still change, and the [stability guide](./ai-docs/src/13_reference/01_stability/LLMS.md) says which. Before you ship, read
-[Running in production](./ai-docs/LLMS.md#running-in-production).
+**Is it ready for production?** The core modules are `stable`: they break only in a new major version. Others can still change, and
+[Stability](https://docs.awakened.fun/kit/stability) says which. Nobody outside the project has audited the SDK yet. Before you ship, read
+[Go to production](https://docs.awakened.fun/kit/production).
 
 **Where does it run?** Node.js 22.19 or later, Bun, Deno, Cloudflare Workers and browsers.
 

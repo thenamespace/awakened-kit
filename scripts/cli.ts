@@ -12,6 +12,7 @@ import { distTypes } from "./commands/distTypes.ts"
 import { lint } from "./commands/lint.ts"
 import { networkWatch } from "./commands/networkWatch.ts"
 import { packCheck } from "./commands/packCheck.ts"
+import { reference } from "./commands/reference.ts"
 import { release } from "./commands/release.ts"
 
 /** `node scripts/bin.ts <command>`: the repository's tooling, run from the repository root. */
@@ -31,6 +32,7 @@ export const cli = Command.make("scripts").pipe(
     distTypes,
     networkWatch,
     packCheck,
+    reference,
     release
   ])
 )

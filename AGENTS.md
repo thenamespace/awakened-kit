@@ -75,6 +75,9 @@ Dependencies point inward: apps depend on packages, packages never depend on app
 | `pnpm network-watch`  | Check the SDK's contracts on the real chains. Weekly in CI                         |
 | `pnpm changeset`      | Record a change to a published package                                             |
 
+`node scripts/bin.ts reference --docs ../awakened-docs` writes the API reference of docs.awakened.fun from the TSDoc. Run it after a
+release that changes the API, and commit the pages there. The guides are in that repository too, in `kit/`.
+
 `pnpm typecheck:tsc` runs the official `tsc` and is for CI. Agents use `pnpm typecheck`.
 
 ## Validation

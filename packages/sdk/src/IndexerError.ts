@@ -180,7 +180,7 @@ export type Reason =
  * **Details**
  *
  * `reason` says which failure it is and carries the indexer's id, the route and the HTTP status when known. Narrow on
- * `reason._tag` (or `code`), or use `Effect.catchReason` in the Effect API. The context fields say where it happened.
+ * `reason._tag` (or `code`). The context fields say where it happened.
  *
  * **Example** (Reading an indexer failure)
  *

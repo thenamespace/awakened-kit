@@ -114,14 +114,12 @@ const contentsOf = (module: ReferenceModule, pages: Pages): string => {
 /** A module's page: what it is for, its import, a list of its functions, then each of its names. */
 export const renderModulePage = (module: ReferenceModule, context: RenderContext): string => {
   const { pages } = context
-  const tag = module.stability === "stable" ? [] : [`tag: "${module.stability.toUpperCase()}"`]
   const title = module.name.endsWith("Error") ? "Reasons" : undefined
   const parts = [
     Arr.join([
       "---",
       `title: "${module.name}"`,
       `description: ${JSON.stringify(metaDescriptionOf(module).replace(/`/gu, ""))}`,
-      ...tag,
       "---"
     ], "\n"),
     prose(introductionOf(module), pages),
@@ -147,7 +145,7 @@ export const renderIndex = (
   const parts = [
     `---\ntitle: "API reference"\nsidebarTitle: "All modules"\ndescription: "Every public module of @awakened-fun/sdk: its functions, options, types and errors with examples. Generated from the source."\n---`,
     "Each page covers one module of `@awakened-fun/sdk`. The pages are made from the comments in the source, so they say what the code does.",
-    "A module marked unstable or experimental can still change. [Stability](/kit/stability) says how.",
+    "Some modules can still change. [Stability](/kit/stability) lists them and says how.",
     ...groups.flatMap(({ modules, title }) => [
       `## ${title}`,
       Arr.join(

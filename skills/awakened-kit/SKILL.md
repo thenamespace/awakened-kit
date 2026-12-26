@@ -6,7 +6,7 @@ description: Use awakened-kit to turn NFTs into onchain agents in TypeScript. Us
 # Using awakened-kit
 
 Find the workspace that works with NFTs. Check its package manager and the installed version of `@awakened-fun/sdk`.
-If you are adding it, add `@awakened-fun/sdk@beta` and `viem`. With Yarn, add `effect` too: other package managers
+If you are adding it, add `@awakened-fun/sdk` and `viem`. With Yarn, add `effect` too: other package managers
 install it by themselves.
 
 Read `node_modules/@awakened-fun/sdk/AGENTS.md` in full. Follow its links for the task at hand.

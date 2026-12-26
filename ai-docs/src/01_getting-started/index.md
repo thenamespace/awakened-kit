@@ -3,7 +3,7 @@
 Install the SDK and viem. Node.js 22.19 or later:
 
 ```sh
-pnpm add @awakened-fun/sdk@beta viem
+pnpm add @awakened-fun/sdk viem
 ```
 
 With Yarn, add `effect` too. Other package managers install this peer dependency by themselves.

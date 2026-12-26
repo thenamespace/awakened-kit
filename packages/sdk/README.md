@@ -4,7 +4,7 @@ Turn an NFT you already own into an onchain agent. The agent gets an ID (ERC-800
 and a payment address, and it moves with the NFT when the NFT is sold. No new collection is needed.
 
 ```sh
-pnpm add @awakened-fun/sdk@beta viem
+pnpm add @awakened-fun/sdk viem
 ```
 
 With Yarn, add `effect` too. Other package managers install this dependency by themselves.
@@ -39,10 +39,10 @@ agent uses them:
 npx skills add thenamespace/awakened-kit
 ```
 
-- [Guides and examples](https://github.com/thenamespace/awakened-kit/blob/main/ai-docs/LLMS.md)
-- [What is stable](https://github.com/thenamespace/awakened-kit/blob/main/ai-docs/src/13_reference/01_stability/LLMS.md)
-- [For apps written with Effect](https://github.com/thenamespace/awakened-kit/blob/main/ai-docs/src/11_effect-api/LLMS.md)
-- [What each function calls](https://github.com/thenamespace/awakened-kit/blob/main/ai-docs/src/13_reference/02_calls/LLMS.md)
+- [Documentation](https://docs.awakened.fun/kit) and the [API reference](https://docs.awakened.fun/kit/reference)
+- [What is stable](https://docs.awakened.fun/kit/stability)
+- [For apps written with Effect](https://docs.awakened.fun/kit/effect-api)
+- [What each function calls](https://docs.awakened.fun/kit/contract-calls)
 
 Node.js 22.19 or later. It needs `viem`, and `wagmi` 3 when you make a client from a wagmi config.
 

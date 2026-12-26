@@ -61,19 +61,19 @@ Try it with an NFT of yours. `identity` is `null` while it has no agent.
 
 ### Wake one of yours
 
-This runs in a web page, with the wallet that holds the NFT. It uses Sepolia, so it costs only test ETH:
+This runs in a web page with [wagmi](https://wagmi.sh), once the wallet that holds the NFT is connected. It uses Sepolia, so it costs
+only test ETH:
 
 ```ts
-import { AgentFile, Awakened, Identity, Payments, Write } from "@awakened-fun/sdk"
-import { createWalletClient, custom } from "viem"
-import { sepolia } from "viem/chains"
+import { AgentFile, Identity, Payments, Write } from "@awakened-fun/sdk"
+import * as Wagmi from "@awakened-fun/sdk/Wagmi"
 
-const [account] = await window.ethereum.request({ method: "eth_requestAccounts" })
-const wallet = createWalletClient({ account, chain: sepolia, transport: custom(window.ethereum) })
-const awakened = Awakened.make({ chain: sepolia, wallet })
+import { config } from "./wagmi.ts" // your app's wagmi config, with Sepolia in it
+
+const awakened = Wagmi.fromConfig(config)
 
 // Any ERC-721 token you hold on Sepolia.
-const nft = { chainId: sepolia.id, address: "0x…", tokenId: 1n } as const
+const nft = { chainId: 11155111, address: "0x…", tokenId: 1n } as const
 const file = AgentFile.make({
   name: "Momo",
   description: "Plays chess.",
@@ -89,10 +89,10 @@ const { value: [agent, payments] } = await Write.send(awakened, [
 console.log(agent.agentId, payments.address)
 ```
 
-Both writes share one transaction when the wallet can batch. For the real thing, change the chain and the NFT. **Registering is
+Both writes share one transaction when the wallet can batch. For the real thing, use an NFT on a real network. **Registering is
 permanent: nobody can remove an agent from an NFT.**
 
-With wagmi, the client is one line: `Wagmi.fromConfig(config)`, from `@awakened-fun/sdk/Wagmi`.
+Without wagmi, make the client from a viem wallet or a private key: [making a client](./ai-docs/LLMS.md#making-a-client).
 
 ## What you can build
 
@@ -134,17 +134,17 @@ plan.steps.map(({ description }) => description)
 await Write.send(awakened, plan)
 ```
 
-| You want to                           | Use                       | Standard                     | Guide                                                    |
-| ------------------------------------- | ------------------------- | ---------------------------- | -------------------------------------------------------- |
-| Give an NFT an agent and a file       | `Identity`, `AgentFile`   | ERC-8004, ERC-8217           | [Setting up](./ai-docs/src/03_setting-up/LLMS.md)        |
-| Give it an ENS name, or issue names   | `Name`                    | ENS                          | [Setting up](./ai-docs/src/03_setting-up/LLMS.md)        |
-| Use the NFT's own wallet              | `NftWallet`               | ERC-6551                     | [The wallet](./ai-docs/src/04_wallet/LLMS.md)            |
-| Find agents and check who they are    | `Agent`                   | ERC-8004                     | [Finding](./ai-docs/src/02_finding-and-checking/LLMS.md) |
-| Rate agents and read their ratings    | `Reviews`, `Reputation`   | ERC-8004 for `Reputation`    | [Rating](./ai-docs/src/05_rating/LLMS.md)                |
-| Pay for web requests, or charge them  | `X402`                    | x402, ERC-8478               | [Payments](./ai-docs/src/06_payments/LLMS.md)            |
-| Sell and buy an NFT with its agent    | `Sale`, `OpenSea`         | Seaport 1.6                  | [Selling](./ai-docs/src/07_selling/LLMS.md)              |
-| Publish tools, take jobs, read skills | `Tools`, `Jobs`, `Skills` | ERC-8257, ERC-8183, ERC-8338 | [Working](./ai-docs/src/08_working/LLMS.md)              |
-| Send several of these in one approval | `Write`                   | EIP-5792                     | [Sending writes](./ai-docs/LLMS.md#sending-writes)       |
+| You want to                           | Use                       | Standard                     |
+| ------------------------------------- | ------------------------- | ---------------------------- |
+| Give an NFT an agent and a file       | `Identity`, `AgentFile`   | ERC-8004, ERC-8217           |
+| Give it an ENS name, or issue names   | `Name`                    | ENS                          |
+| Use the NFT's own wallet              | `NftWallet`               | ERC-6551                     |
+| Find agents and check who they are    | `Agent`                   | ERC-8004                     |
+| Rate agents and read their ratings    | `Reviews`, `Reputation`   | ERC-8004 for `Reputation`    |
+| Pay for web requests, or charge them  | `X402`                    | x402, ERC-8478               |
+| Sell and buy an NFT with its agent    | `Sale`, `OpenSea`         | Seaport 1.6                  |
+| Publish tools, take jobs, read skills | `Tools`, `Jobs`, `Skills` | ERC-8257, ERC-8183, ERC-8338 |
+| Send several of these in one approval | `Write`                   | EIP-5792                     |
 
 The functions return promises. Apps written with Effect have [an API of their own](./ai-docs/src/11_effect-api/LLMS.md).
 

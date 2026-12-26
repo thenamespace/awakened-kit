@@ -32,8 +32,10 @@ does the onchain part.
 The SDK is in [beta](#questions), so install it with `@beta`:
 
 ```sh
-pnpm add @awakened-fun/sdk@beta viem effect
+pnpm add @awakened-fun/sdk@beta viem
 ```
+
+With Yarn, add `effect` too. Other package managers install this dependency by themselves.
 
 ### Read an agent
 
@@ -144,8 +146,7 @@ await Write.send(awakened, plan)
 | Publish tools, take jobs, read skills | `Tools`, `Jobs`, `Skills` | ERC-8257, ERC-8183, ERC-8338 | [Working](./ai-docs/src/08_working/LLMS.md)              |
 | Send several of these in one approval | `Write`                   | EIP-5792                     | [Sending writes](./ai-docs/LLMS.md#sending-writes)       |
 
-Written with [Effect](https://effect.website)? The same modules are at `@awakened-fun/sdk/effect`, with typed errors. See
-[the Effect API](./ai-docs/src/11_effect-api/LLMS.md).
+The functions return promises. Apps written with Effect have [an API of their own](./ai-docs/src/11_effect-api/LLMS.md).
 
 ## Questions
 
@@ -159,8 +160,6 @@ you, such as a payment address of yours. `Sale.getReport` lists both.
 
 **Do I depend on your servers?** No. The SDK reads the chain, and a public indexer finds agents for it. You can bring your own RPCs,
 indexer, IPFS gateway and API for names.
-
-**Do I have to know Effect?** No. The main API is promises, in the style of viem. `effect` is only a peer dependency.
 
 **Is it ready for production?** It is in beta, and nobody outside the project has audited it yet. The core modules are `stable`. Others can
 still change, and the [stability guide](./ai-docs/src/13_reference/01_stability/LLMS.md) says which. Before you ship, read

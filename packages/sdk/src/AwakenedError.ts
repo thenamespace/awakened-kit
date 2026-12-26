@@ -4,9 +4,8 @@
  * **Details**
  *
  * There is one error class per failure family (`ChainError`, `WalletError`, …), each with a tagged `reason` for
- * the specific failure. Promise functions reject with these errors, and Effect functions fail with the same
- * instances. This module holds the union, the fields every family shares with viem's `BaseError`, the context
- * fields, and a guard that recognises every family.
+ * the specific failure. This module holds the union, the fields every family shares with viem's `BaseError`, the
+ * context fields, and a guard that recognises every family.
  *
  * @stability stable
  * @since 0.1.0
@@ -48,8 +47,8 @@ export const TypeId: "~@awakened-fun/sdk/AwakenedError" = internal.TypeId
  *
  * **Details**
  *
- * Narrow it on the family's `_tag` and the reason's `_tag`, with the family guards (`ChainError.isChainError`), or
- * with `Effect.catchTag` and `Effect.catchReason` in the Effect API. Tags and codes only change in a breaking release.
+ * Narrow it on the family's `_tag` and the reason's `_tag`, with the family guards (`ChainError.isChainError`).
+ * Tags and codes only change in a breaking release.
  *
  * @stability stable
  * @category models

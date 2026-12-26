@@ -238,8 +238,8 @@ export type Reason =
  *
  * **Details**
  *
- * `reason` says which failure it is. Narrow on `reason._tag` (or `code`), or use `Effect.catchReason` in the
- * Effect API. The context fields say where it happened, when known.
+ * `reason` says which failure it is. Narrow on `reason._tag` (or `code`). The context fields say
+ * where it happened, when known.
  *
  * **Example** (Recognising a refusal)
  *

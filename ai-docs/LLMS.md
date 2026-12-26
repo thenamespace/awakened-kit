@@ -29,11 +29,13 @@ ERC-8004, ERC-8217 or this SDK can be wrong.
 
 ## Getting started
 
-Install the SDK with its peer dependencies. Node.js 22.19 or later:
+Install the SDK and viem. Node.js 22.19 or later:
 
 ```sh
-pnpm add @awakened-fun/sdk@beta viem effect
+pnpm add @awakened-fun/sdk@beta viem
 ```
+
+With Yarn, add `effect` too. Other package managers install this peer dependency by themselves.
 
 Every call takes a client. It knows the agent contracts on Ethereum, Base, Robinhood Chain and the testnet Sepolia. For
 another chain or a local one, pass its contracts as `deployments`.
@@ -300,10 +302,10 @@ export const program = async (awakened: Awakened.Awakened, nft: Nft.Nft): Promis
   `publicRpc: false` makes the call fail instead.
 - **Requests**: reads at the same time share one multicall, so make one client and share it.
 - **Indexer**: `AdapterScan.make()` is the default. It is a free service of others, without a promise to stay up. The chain
-  confirms every agent it names. `Indexer.make` takes an index of your own. `indexer: null` reads the adapter's events instead,
+  confirms every agent it names. `Indexer.fromPromise` takes an index of your own. `indexer: null` reads the adapter's events instead,
   which many public RPCs refuse, and `Agent.find` then fails.
 - **Forks**: an indexer of the real chain knows nothing of your local fork, and its answers can hide an agent you registered
-  there. Pass `indexer: null`, or an `Indexer.make` of your own.
+  there. Pass `indexer: null`, or an `Indexer.fromPromise` of your own.
 - **Files**: IPFS and Arweave load through free public gateways, `ipfs.filebase.io` and `arweave.net`. They limit how often you
   may ask, and such services end. Pass `gateways: { ipfs, arweave }` with your own.
 - **Servers**: whoever holds an NFT chooses the URLs of its file, its servers and its name's gateways, and they can lead into

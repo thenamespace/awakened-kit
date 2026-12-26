@@ -2,13 +2,11 @@ import { Array as Arr, Order } from "effect"
 
 import { basePath, linkOf, type Pages, prose } from "./links.ts"
 import type { ReferenceModule, Section } from "./model.ts"
-import { bothApis, type RenderContext, renderSection } from "./section.ts"
+import { codeBlock, type RenderContext, renderSection } from "./section.ts"
 
 /** The categories in the order a page shows them, with their headings: what runs first, then what it works with. */
 const categories: ReadonlyArray<readonly [string, string]> = [
   ["constructors", "Constructors"],
-  ["layers", "Layers"],
-  ["services", "Services"],
   ["reading", "Reading"],
   ["writing", "Writing"],
   ["sending", "Sending"],
@@ -92,7 +90,7 @@ const introductionOf = (module: ReferenceModule): string => {
   return Arr.join([rest, ...details].filter((part) => part !== "" && part !== "**Details**"), "\n\n")
 }
 
-const isListed = ({ effect, promise }: Section) => ((promise ?? effect)?.signature ?? null) !== null
+const isListed = ({ api }: Section) => api.signature !== null
 
 const contentsOf = (module: ReferenceModule, pages: Pages): string => {
   const isErrors = module.name.endsWith("Error")
@@ -101,8 +99,7 @@ const contentsOf = (module: ReferenceModule, pages: Pages): string => {
     .filter((section) => isErrors ? section.category === "errors" && section.name !== module.name : isListed(section))
   if (listed.length === 0) return ""
   const rows = listed.map((section) => {
-    const short = (section.promise ?? section.effect)?.description.short.replace(/\s+/gu, " ").replace(/\|/gu, "\\|") ??
-      ""
+    const short = section.api.description.short.replace(/\s+/gu, " ").replace(/\|/gu, "\\|")
 
     return `| [\`${section.name}\`](${linkOf(pages, `${module.name}.${section.name}`)}) | ${prose(short, pages)} |`
   })
@@ -128,7 +125,7 @@ export const renderModulePage = (module: ReferenceModule, context: RenderContext
       "---"
     ], "\n"),
     prose(introductionOf(module), pages),
-    bothApis(module.imports.promise, module.imports.effect),
+    codeBlock(module.importCode),
     ...(title === undefined
       ? []
       : [`An error of this family has one of these reasons. [Handle errors](/kit/errors) shows how to read them.`]),
@@ -148,8 +145,8 @@ export const renderIndex = (
   pages: Pages
 ): string => {
   const parts = [
-    `---\ntitle: "API reference"\nsidebarTitle: "All modules"\ndescription: "Every public module of @awakened-fun/sdk: its functions, options, types and errors, in the Promise and the Effect API. Generated from the source."\n---`,
-    "Each page covers one module of `@awakened-fun/sdk`, in its Promise API and its Effect API. The pages are made from the comments in the source, so they say what the code does.",
+    `---\ntitle: "API reference"\nsidebarTitle: "All modules"\ndescription: "Every public module of @awakened-fun/sdk: its functions, options, types and errors with examples. Generated from the source."\n---`,
+    "Each page covers one module of `@awakened-fun/sdk`. The pages are made from the comments in the source, so they say what the code does.",
     "A module marked unstable or experimental can still change. [Stability](/kit/stability) says how.",
     ...groups.flatMap(({ modules, title }) => [
       `## ${title}`,

@@ -36,23 +36,24 @@ export const Model = Schema.Struct({
 /** The jsdocs model. */
 export type Model = typeof Model.Type
 
-/** One name of a module: what the Promise API declares under it, and what the Effect API does. */
+/** One name of a module, as the Promise API declares it. */
 export interface Section {
   readonly name: string
   readonly category: string
-  readonly promise: Api | undefined
-  readonly effect: Api | undefined
+  readonly api: Api
+  /** The signature of its Effect twin, which says what a Promise can fail with. */
+  readonly effectSignature: string | undefined
 }
 
-/** One page of the reference: a module, with its Promise and Effect APIs together. */
+/** One page of the reference: a module of the Promise API. */
 export interface ReferenceModule {
   readonly name: string
   readonly file: string
   /** The module's TSDoc as Markdown, without its tags. */
   readonly description: string
   readonly stability: string
-  /** The import of each API. */
-  readonly imports: { readonly promise: string; readonly effect: string | undefined }
+  /** The code that imports it. */
+  readonly importCode: string
   readonly sections: ReadonlyArray<Section>
   /** The TSDoc of what the module declares inside its names, such as `get.Options.signal`. */
   readonly documented: ReadonlyMap<string, Api>
@@ -74,14 +75,16 @@ export const parseModuleJSDoc = (raw: string): { readonly description: string; r
 
 const packageName = "@awakened-fun/sdk"
 
-/** Groups the model into pages: one per public module, with its `effect/<Module>` twin on the same page. */
+/** Groups the model into pages: one per public module. The site has one guide for the Effect API, and no reference. */
 export const referenceModules = (model: Model): ReadonlyArray<ReferenceModule> => {
   const apisOf = (module: string) => model.apis.filter((api) => api.moduleName === module)
   const isRoot = (api: Api) => api.kind === "root-declaration" && api.importable
-  const importOf = (name: string, file: Model["files"][number]) =>
-    file.imports.barrel === null
-      ? `import * as ${name} from "${file.imports.module}"`
-      : `import { ${name} } from "${file.imports.barrel.module}"`
+  // A name can be a type and a value, and a page shows the value.
+  const find = (apis: ReadonlyArray<Api>, name: string) => {
+    const own = apis.filter((api) => isRoot(api) && api.apiName === name)
+
+    return own.find((api) => api.signature !== null) ?? own[0]
+  }
 
   return model.files.flatMap((file) => {
     const name = file.imports.module.slice(packageName.length + 1)
@@ -91,33 +94,29 @@ export const referenceModules = (model: Model): ReadonlyArray<ReferenceModule> =
       return []
     }
 
-    const effectModule = `${packageName}/effect/${name}`
-    const effectFile = model.files.find(({ imports }) => imports.module === effectModule)
-    const [promise, effect] = [apisOf(file.imports.module), apisOf(effectModule)]
-    const names = Arr.dedupe([...promise, ...effect].filter(isRoot).map((api) => api.apiName))
+    const { barrel, module } = file.imports
+    const own = apisOf(module)
+    const twins = apisOf(`${packageName}/effect/${name}`)
 
     return [{
       name,
       file: file.file,
       ...parseModuleJSDoc(file.moduleJSDoc.raw),
-      imports: {
-        promise: importOf(name, file),
-        effect: effectFile === undefined ? undefined : importOf(name, effectFile)
-      },
-      sections: names.map((apiName) => {
-        // A name can be a type and a value, and a page shows the value.
-        const find = (apis: ReadonlyArray<Api>) => {
-          const own = apis.filter((api) => isRoot(api) && api.apiName === apiName)
+      importCode: barrel === null
+        ? `import * as ${name} from "${module}"`
+        : `import { ${name} } from "${barrel.module}"`,
+      sections: Arr.dedupe(own.filter(isRoot).map((api) => api.apiName)).flatMap((apiName) => {
+        const api = find(own, apiName)
 
-          return own.find((api) => api.signature !== null) ?? own[0]
-        }
-        const section = { name: apiName, promise: find(promise), effect: find(effect) }
-
-        return { ...section, category: (section.promise ?? section.effect)?.tags.category ?? "models" }
+        return api === undefined ? [] : [{
+          name: apiName,
+          category: api.tags.category ?? "models",
+          api,
+          // Inside an Effect module, `Root` is its Promise twin.
+          effectSignature: find(twins, apiName)?.signature?.replace(/\bRoot\./gu, "")
+        }]
       }),
-      documented: new Map(
-        [...effect, ...promise].filter((api) => api.kind !== "root-declaration").map((api) => [api.apiName, api])
-      )
+      documented: new Map(own.filter((api) => api.kind !== "root-declaration").map((api) => [api.apiName, api]))
     }]
   })
 }

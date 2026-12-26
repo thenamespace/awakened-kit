@@ -17,13 +17,6 @@ const blocks = (parts: ReadonlyArray<string>) => Arr.join(parts.filter((part) =>
 export const codeBlock = (code: string, title?: string): string =>
   `\`\`\`ts${title === undefined ? "" : ` ${title}`}\n${code.trim()}\n\`\`\``
 
-/** The same code in both APIs, as tabs, or one block when there is only one. */
-export const bothApis = (promise: string | undefined, effect: string | undefined): string => {
-  if (promise === undefined || effect === undefined) return codeBlock(promise ?? effect ?? "")
-
-  return `<CodeGroup>\n${codeBlock(promise, "Promise wrap")}\n\n${codeBlock(effect, "Effect wrap")}\n</CodeGroup>`
-}
-
 interface FoundType {
   readonly module: string
   readonly name: string
@@ -186,22 +179,6 @@ const describe = (api: Api, context: RenderContext, name: string): string => {
   ])
 }
 
-// Most Effect TSDoc only points at the Promise API, and says nothing of its own.
-const saysMore = (api: Api) =>
-  !api.description.short.includes("in the Promise API") || api.description.details !== null
-  || api.description.gotchas !== null || api.examples.length > 0
-
-const effectNotes = ({ effect, name, promise }: Section, context: RenderContext): string => {
-  if (promise === undefined || effect === undefined || !saysMore(effect)) return ""
-  const isPointer = effect.description.short.includes("in the Promise API")
-  const description = isPointer ? { ...effect.description, short: "" } : effect.description
-  if (!isPointer && effect.description.short === promise.description.short && effect.examples.length === 0) return ""
-
-  return `<Accordion title="In the Effect API">\n\n${
-    describe({ ...effect, description }, context, name)
-  }\n\n</Accordion>`
-}
-
 const parametersOf = (parameters: ReadonlyArray<Field>, context: RenderContext): string => {
   const { module, pages } = context
   const rendered = parameters.filter(({ type }) => type !== "Awakened.Awakened").map((parameter) => {
@@ -265,25 +242,15 @@ const stabilityOf = (api: Api, { module, pages }: RenderContext): string => {
 
 /** One name of a module: its heading, what it is for, examples, then its signature, options, answer and errors. */
 export const renderSection = (section: Section, context: RenderContext): string => {
-  const { effect, name, promise } = section
-  const api = promise ?? effect
-  if (api === undefined) return ""
-  // Inside an Effect module, `Root` is its Promise twin.
-  const [promiseCode, effectCode] = [promise, effect].map((one) => one?.signature?.replace(/\bRoot\./gu, ""))
-  const code = promiseCode ?? effectCode
-  const signature = code === undefined ? undefined : readSignature(code)
+  const { api, effectSignature, name } = section
+  const signature = api.signature === null ? undefined : readSignature(api.signature)
   const type = api.signature === null ? findType(context.pages, context.module, name) : undefined
 
   return blocks([
     `### ${name}`,
     stabilityOf(api, context),
-    ...(promise === undefined ? ["Only in the Effect API."] : []),
-    ...(effect === undefined && promise !== undefined && signature !== undefined
-        && context.pages.get(context.module)?.module.imports.effect !== undefined
-      ? ["Only in the Promise API."]
-      : []),
     describe(api, context, name),
-    ...(code === undefined ? [] : [bothApis(promiseCode, effectCode)]),
+    ...(api.signature === null ? [] : [codeBlock(api.signature, "wrap")]),
     ...(type === undefined || (type.shape.text === "" && type.shape.fields.length === 0)
       ? []
       : [renderType(
@@ -294,9 +261,8 @@ export const renderSection = (section: Section, context: RenderContext): string 
     ...(signature === undefined ? [] : [
       parametersOf(signature.parameters, context),
       returnsOf(signature.returns, context),
-      errorsOf(section, signature, effectCode === undefined ? undefined : readSignature(effectCode), context)
+      errorsOf(section, signature, effectSignature === undefined ? undefined : readSignature(effectSignature), context)
     ]),
-    effectNotes(section, context),
     otherTypesOf(section, context),
     `[Source](${context.sourceUrl(api)})`
   ])

@@ -1,7 +1,7 @@
 {
   "name": "Awakened Studio",
   "short_name": "Awakened",
-  "description": "Design how an NFT wakes up as an onchain agent.",
+  "description": "Design how an NFT wakes up as an Agent NFT.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0a0a0b",

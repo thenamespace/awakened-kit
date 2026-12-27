@@ -6,7 +6,7 @@
 [![CI](https://github.com/thenamespace/awakened-kit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thenamespace/awakened-kit/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](./LICENSE)
 
-The TypeScript SDK that turns an NFT you already own into an onchain agent: an identity with its own wallet, name and
+The TypeScript SDK that turns an NFT you already own into an Agent NFT: an identity with its own wallet, name and
 reputation. Sell the NFT, and the agent goes with it.
 
 [Quick start](#quick-start) · [What you can build](#what-you-can-build) · [Documentation](https://docs.awakened.fun/kit) ·

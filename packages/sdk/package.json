@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "license": "Apache-2.0",
-  "description": "Turn an NFT you already own into an onchain agent",
+  "description": "Turn an NFT you already own into an Agent NFT",
   "keywords": [
     "agent",
     "effect",

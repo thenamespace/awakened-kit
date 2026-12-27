@@ -22,7 +22,7 @@ Native Preview).
 ## Repository structure
 
 ```text
-packages/sdk/   @awakened-fun/sdk: Turn an NFT you already own into an onchain agent
+packages/sdk/   @awakened-fun/sdk: Turn an NFT you already own into an Agent NFT
 packages/widget/ @awakened-fun/widget: A button any website can embed to turn a visitor's NFT into an agent
 packages/       Publishable packages
 apps/           Runnable applications (private)

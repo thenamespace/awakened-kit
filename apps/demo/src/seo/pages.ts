@@ -6,7 +6,7 @@ export const pages = {
     link: "Studio",
     title: siteName,
     description:
-      "Design how an NFT wakes up as an onchain agent. Change the pack, the card, the light and the sound, see it live in 3D, and copy the code for your site.",
+      "Design how an NFT wakes up as an Agent NFT. Change the pack, the card, the light and the sound, see it live in 3D, and copy the code for your site.",
     image: "/og/studio.jpg",
     imageText: "The words Awakened Studio beside three cards: a Pudgy Penguin, an Azuki and a Moonbird that are awake"
   },
@@ -30,7 +30,7 @@ export const pages = {
     link: "Dashboard",
     title: "Dashboard",
     description:
-      "See the NFTs you own on Ethereum, Base and Robinhood Chain, and turn the one you choose into an onchain agent that travels with it.",
+      "See the NFTs you own on Ethereum, Base and Robinhood Chain, and turn the one you choose into an Agent NFT.",
     image: "/og/dashboard.jpg",
     imageText: "The word Dashboard beside three cards: a CryptoPunk, a Bored Ape and a CloneX that are awake"
   }

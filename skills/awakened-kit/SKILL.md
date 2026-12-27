@@ -1,6 +1,6 @@
 ---
 name: awakened-kit
-description: Use awakened-kit to turn NFTs into onchain agents in TypeScript. Use when an app registers or reads agents of NFTs (ERC-8004, ERC-8217), uses an NFT's own wallet (ERC-6551), gives an agent a file, an ENS name or a payment address, rates agents, pays or charges for web requests with x402, publishes agent tools (ERC-8257), or sells and buys NFTs with their agents.
+description: Use awakened-kit to turn NFTs into Agent NFTs in TypeScript. Use when an app registers or reads agents of NFTs (ERC-8004, ERC-8217), uses an NFT's own wallet (ERC-6551), gives an agent a file, an ENS name or a payment address, rates agents, pays or charges for web requests with x402, publishes agent tools (ERC-8257), or sells and buys NFTs with their agents.
 ---
 
 # Using awakened-kit

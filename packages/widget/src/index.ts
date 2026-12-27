@@ -1,5 +1,5 @@
 /**
- * The Awakened widget: a button any website can embed to turn a visitor's NFT into an onchain agent.
+ * The Awakened widget: a button any website can embed to turn a visitor's NFT into an Agent NFT.
  *
  * @since 0.1.0
  */

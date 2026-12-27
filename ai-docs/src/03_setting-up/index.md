@@ -18,7 +18,7 @@ description: "Its file on a server or onchain, an ENS name, MCP and A2A servers,
 - A CryptoPunk is no ERC-721 token. Wrap it first.
 - After a sale the payment address stays. The NFT's own wallet goes to the new holder with the NFT. Any other address is
   still the old holder's, so the new one sends `Payments.set` again.
-- A file stored onchain costs about 750,000 gas per kilobyte.
+- A file stored onchain costs about 1.2 million gas per kilobyte.
 
 ## Names from your own server
 

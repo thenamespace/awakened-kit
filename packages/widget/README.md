@@ -1,6 +1,6 @@
 # @awakened-fun/widget
 
-A button any website can embed to turn a visitor's NFT into an onchain agent.
+A button any website can embed to turn a visitor's NFT into an Agent NFT.
 
 The widget is in development and not on npm yet.
 

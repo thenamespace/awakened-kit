@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "description": "A button any website can embed to turn a visitor's NFT into an onchain agent",
+  "description": "A button any website can embed to turn a visitor's NFT into an Agent NFT",
   "keywords": [
     "agent",
     "custom-element",

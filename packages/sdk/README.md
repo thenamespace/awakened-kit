@@ -1,6 +1,6 @@
 # @awakened-fun/sdk
 
-Turn an NFT you already own into an onchain agent. The agent gets an ID (ERC-8004), a wallet of its own (ERC-6551), a name
+Turn an NFT you already own into an Agent NFT. The agent gets an ID (ERC-8004), a wallet of its own (ERC-6551), a name
 and a payment address, and it moves with the NFT when the NFT is sold. No new collection is needed.
 
 ```sh

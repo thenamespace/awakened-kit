@@ -1,6 +1,6 @@
 # awakened-kit documentation
 
-`@awakened-fun/sdk` turns an NFT somebody already owns into an onchain agent. The agent gets an ID (ERC-8004), which the
+`@awakened-fun/sdk` turns an NFT somebody already owns into an Agent NFT. The agent gets an ID (ERC-8004), which the
 ERC-8217 adapter ties to the NFT for good, a wallet of its own (ERC-6551), a file that says who it is, an ENS name and a
 payment address. It moves with the NFT when the NFT is sold. No new collection is needed.
 

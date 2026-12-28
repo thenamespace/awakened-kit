@@ -25,7 +25,7 @@ const cover = ({ context, picture }: Pick<Brush, "context" | "picture">, zoom = 
 
 /** @internal */
 export const picture: Record<
-  "art-tiles" | "art-blur" | "art-crop" | "art-pixels" | "art-halftone" | "art-outline",
+  "art-tiles" | "art-blur" | "art-crop" | "art-halftone" | "art-outline",
   Draw
 > = {
   "art-tiles": (brush) => {
@@ -44,17 +44,6 @@ export const picture: Record<
     cover({ context: brush.context, picture: canvas }, 1.5)
   },
   "art-crop": (brush) => cover(brush),
-  "art-pixels": ({ context, density, picture }) => {
-    const count = Math.round(20 * density)
-    const at = pixelsOf(picture, count)
-    const side = sheet.h / count
-    for (let j = 0; j < count; j++) {
-      for (let i = 0; i < count; i++) {
-        context.fillStyle = `rgb(${at(i, j).join(" ")})`
-        context.fillRect(i * side - sheet.h / 2, sheet.y + j * side, side + 0.3, side + 0.3)
-      }
-    }
-  },
   "art-halftone": ({ color, context, density, picture }) => {
     const count = Math.round(62 * density)
     const at = pixelsOf(picture, count)

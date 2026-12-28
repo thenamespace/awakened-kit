@@ -17,14 +17,14 @@
  * @since 0.1.0
  */
 export const families = {
-  classic: ["rays", "stripes", "dots", "checks", "grid", "zigzag", "plaid", "argyle", "houndstooth"],
-  print: ["halftone", "burst", "speed", "riso", "newsprint", "guilloche"],
-  organic: ["waves", "blobs", "marble", "contours", "smoke", "camo", "leaves"],
+  classic: ["rays", "stripes", "dots", "checks", "grid", "plaid", "argyle"],
+  print: ["halftone", "burst", "riso", "guilloche"],
+  organic: ["waves", "blobs", "marble", "contours", "camo", "leaves"],
   geometric: ["triangles", "hexagons", "terrazzo", "mosaic", "memphis", "cubes", "scales", "truchet"],
-  digital: ["pixels", "glitch", "circuit", "scanlines", "ascii", "matrix"],
-  space: ["stars", "nebula", "aurora", "orbits", "constellation"],
-  artwork: ["art-tiles", "art-blur", "art-crop", "art-pixels", "art-halftone", "art-outline"],
-  text: ["names", "numbers", "logos"]
+  digital: ["pixels", "circuit", "scanlines", "matrix"],
+  space: ["stars", "nebula", "aurora", "constellation"],
+  artwork: ["art-tiles", "art-blur", "art-crop", "art-halftone", "art-outline"],
+  text: ["names", "logos"]
 } as const
 
 /**

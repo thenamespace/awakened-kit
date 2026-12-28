@@ -295,7 +295,7 @@ export class Scene {
       ? [this.foil, ...look.palette.accents.map(toRgb), light]
       : particles === "petals" || particles === "embers"
       ? [light, this.foil, light]
-      : particles === "snow" || particles === "bubbles"
+      : particles === "bubbles"
       ? [white, light]
       : [this.foil, white, this.foil, light, this.foil]
     for (let i = 0; i < count * amount; i++) {

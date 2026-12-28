@@ -38,20 +38,16 @@ const fineTones = {
 
 const fine: ReadonlySet<Name> = new Set([
   "grid",
-  "speed",
-  "newsprint",
   "guilloche",
   "marble",
   "contours",
   "memphis",
   "circuit",
   "scanlines",
-  "ascii",
   "matrix",
   "stars",
   "nebula",
   "aurora",
-  "orbits",
   "constellation",
   "art-halftone",
   "art-outline"

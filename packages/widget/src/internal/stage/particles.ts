@@ -60,7 +60,6 @@ export const flights: Readonly<Record<Exclude<Light.Particles, "none">, Flight>>
   stars: { shape: "star", size: [12, 16], life: [1.3, 1.5], drag: 2.8, gravity: 200 },
   hearts: { shape: "heart", size: [14, 14], life: [1.6, 1.6], drag: 3.2, gravity: -70 },
   bubbles: { shape: "bubble", size: [12, 24], life: [1.8, 1.8], drag: 3.2, gravity: -120 },
-  snow: { shape: "dot", size: [5, 9], life: [2.4, 2], drag: 2.4, gravity: 70 },
   embers: { shape: "dot", size: [4, 6], life: [1.2, 1.6], drag: 2.4, gravity: -190 },
   picture: { shape: "picture", size: [26, 22], life: [1.6, 1.6], drag: 2.8, gravity: 260 }
 }

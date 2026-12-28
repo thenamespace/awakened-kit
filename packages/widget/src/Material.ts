@@ -23,7 +23,6 @@ export const names = [
   "satin",
   "matte",
   "paper",
-  "velvet",
   "glow"
 ] as const
 

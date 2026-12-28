@@ -4,7 +4,7 @@ import { type Draw, fillDisc, overGrid } from "./shapes.ts"
 const mono = "ui-monospace, SFMono-Regular, Menlo, monospace"
 
 /** @internal */
-export const digital: Record<"pixels" | "glitch" | "circuit" | "scanlines" | "ascii" | "matrix", Draw> = {
+export const digital: Record<"pixels" | "circuit" | "scanlines" | "matrix", Draw> = {
   pixels: (brush) => {
     const { color, context, random } = brush
     const side = 11 / brush.density
@@ -17,27 +17,6 @@ export const digital: Record<"pixels" | "glitch" | "circuit" | "scanlines" | "as
       // A hair larger than its place, so turned pixels show no seams.
       context.fillRect(x, y, side + 0.3, side + 0.3)
     })
-    context.globalAlpha = 1
-  },
-  glitch: ({ color, context, density, random, reach }) => {
-    for (let y = -reach; y < reach;) {
-      const tall = 1.5 + random() ** 3 * 26
-      if (random() < 0.62) {
-        const count = Math.ceil(random() * 4 * density)
-        for (let i = 0; i < count; i++) {
-          const x = (random() * 2 - 1) * reach
-          const wide = 14 + random() * 130
-          const index = Math.floor(random() * 9)
-          context.globalAlpha = 0.9
-          context.fillStyle = color(index)
-          context.fillRect(x, y, wide, tall)
-          context.globalAlpha = 0.6
-          context.fillStyle = color(index + 1)
-          context.fillRect(x + 5, y, wide, tall * 0.4)
-        }
-      }
-      y += tall
-    }
     context.globalAlpha = 1
   },
   circuit: (brush) => {
@@ -80,33 +59,6 @@ export const digital: Record<"pixels" | "glitch" | "circuit" | "scanlines" | "as
       context.fillStyle = color(i % 12 === 0 ? 1 : 0)
       context.fillRect(-reach, y, reach * 2, gap * 0.46)
     }
-  },
-  ascii: (brush) => {
-    const { color, context, picture } = brush
-    const size = 8.6 / brush.density
-    const side = Math.ceil(252 / (size * 0.62))
-    // The picture itself in letters, from the lightest one to the heaviest.
-    const letters = " .:-=+*#%@"
-    const reduced = document.createElement("canvas")
-    reduced.width = side
-    reduced.height = side
-    const pixels = reduced.getContext("2d", { willReadFrequently: true })
-    if (pixels === null) return
-    pixels.drawImage(picture, 0, 0, side, side)
-    const { data } = pixels.getImageData(0, 0, side, side)
-    context.font = `700 ${size}px ${mono}`
-    context.textAlign = "center"
-    context.textBaseline = "middle"
-    overGrid(brush, size * 0.62, size, (x, y) => {
-      const u = Math.floor(((x + 126) / 252) % 1 * side + side) % side
-      const v = Math.floor(((y + 126) / 252) % 1 * side + side) % side
-      const i = (v * side + u) * 4
-      const light = ((data[i] ?? 0) * 0.3 + (data[i + 1] ?? 0) * 0.59 + (data[i + 2] ?? 0) * 0.11) / 255
-      const letter = letters[Math.floor((1 - light) * (letters.length - 1))] ?? " "
-      if (letter === " ") return
-      context.fillStyle = color(light > 0.5 ? 1 : 0)
-      context.fillText(letter, x, y)
-    })
   },
   matrix: (brush) => {
     const { color, context, random, reach } = brush

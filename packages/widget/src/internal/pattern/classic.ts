@@ -2,7 +2,7 @@ import { type Draw, fillDisc, fillPolygon, overGrid } from "./shapes.ts"
 
 /** @internal */
 export const classic: Record<
-  "rays" | "stripes" | "dots" | "checks" | "grid" | "zigzag" | "plaid" | "argyle" | "houndstooth",
+  "rays" | "stripes" | "dots" | "checks" | "grid" | "plaid" | "argyle",
   Draw
 > = {
   rays: ({ color, context, density, reach }) => {
@@ -50,18 +50,6 @@ export const classic: Record<
     }
     context.globalAlpha = 1
   },
-  zigzag: ({ color, context, density, reach }) => {
-    const gap = 26 / density
-    const step = 17
-    context.lineWidth = gap * 0.42
-    context.lineJoin = "miter"
-    for (let i = 0, y = -reach; y < reach + gap; i++, y += gap) {
-      context.strokeStyle = color(i)
-      context.beginPath()
-      for (let j = 0, x = -reach; x < reach + step; j++, x += step) context.lineTo(x, y + (j % 2 === 0 ? 0 : 11))
-      context.stroke()
-    }
-  },
   plaid: ({ color, context, density, reach }) => {
     const size = 74 / density
     const bands = [[0, 0.34, 0], [0.44, 0.05, 1], [0.72, 0.12, 2], [0.9, 0.03, 1]] as const
@@ -94,23 +82,5 @@ export const classic: Record<
       brush.context.stroke()
     })
     brush.context.setLineDash([])
-  },
-  houndstooth: (brush) => {
-    const side = 32 / brush.density
-    const q = side / 4
-    // One tooth and its four corners, on a square of four by four.
-    const shapes = [
-      [[0, 0], [2, 0], [2, 2], [0, 2]],
-      [[2, 0], [3, 0], [2, 1]],
-      [[4, 0], [4, 1], [2, 3], [2, 2]],
-      [[0, 2], [1, 2], [0, 3]],
-      [[2, 2], [2, 3], [1, 4], [0, 4]]
-    ] as const
-    overGrid(brush, side, side, (x, y, column, row) => {
-      const colour = brush.color(Math.abs(column + row))
-      for (const shape of shapes) {
-        fillPolygon(brush.context, shape.map(([i, j]) => [x + i * q, y + j * q] as const), colour)
-      }
-    })
   }
 }

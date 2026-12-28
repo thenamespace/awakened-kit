@@ -2,7 +2,7 @@ import { layered, noiseFrom } from "../look/random.ts"
 import { type Draw, fillDisc, paintField } from "./shapes.ts"
 
 /** @internal */
-export const space: Record<"stars" | "nebula" | "aurora" | "orbits" | "constellation", Draw> = {
+export const space: Record<"stars" | "nebula" | "aurora" | "constellation", Draw> = {
   stars: ({ color, context, density, random, reach }) => {
     const count = Math.round((reach / 22) ** 2 * 3 * density)
     for (let i = 0; i < count; i++) {
@@ -48,30 +48,6 @@ export const space: Record<"stars" | "nebula" | "aurora" | "orbits" | "constella
 
       return [front > back ? 0 : 1, Math.max(front, back) * (0.2 + curtain ** 2 * 3.4)]
     })
-  },
-  orbits: ({ color, context, density, random, reach }) => {
-    const rings = Math.round(9 * density)
-    for (let ring = 1; ring <= rings; ring++) {
-      const r = (ring / rings) ** 0.9 * Math.min(reach, 300)
-      context.strokeStyle = color(ring)
-      context.lineWidth = 0.9
-      if (ring % 3 === 0) context.setLineDash([2, 5])
-      context.beginPath()
-      context.arc(0, 0, r, 0, Math.PI * 2)
-      context.stroke()
-      context.setLineDash([])
-      const planets = 1 + Math.floor(random() * 2)
-      for (let i = 0; i < planets; i++) {
-        const a = random() * Math.PI * 2
-        const size = 3 + random() * 9
-        const [x, y] = [Math.cos(a) * r, Math.sin(a) * r]
-        fillDisc(context, x, y, size, color(ring + i))
-        if (size < 8) continue
-        context.beginPath()
-        context.ellipse(x, y, size * 1.8, size * 0.5, -0.4, 0, Math.PI * 2)
-        context.stroke()
-      }
-    }
   },
   constellation: ({ color, context, density, random, reach }) => {
     const count = Math.round((reach / 36) ** 2 * 3.4 * density)

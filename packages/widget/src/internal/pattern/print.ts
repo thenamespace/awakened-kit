@@ -1,7 +1,7 @@
 import { type Draw, fillDisc, fillPolygon, overGrid } from "./shapes.ts"
 
 /** @internal */
-export const print: Record<"halftone" | "burst" | "speed" | "riso" | "newsprint" | "guilloche", Draw> = {
+export const print: Record<"halftone" | "burst" | "riso" | "guilloche", Draw> = {
   halftone: (brush) => {
     const gap = 9.5 / brush.density
     const lean = brush.random() * 0.9 - 0.45
@@ -22,19 +22,6 @@ export const print: Record<"halftone" | "burst" | "speed" | "riso" | "newsprint"
       })
     fillPolygon(context, star(Math.min(reach, 190), 0.62), color(0))
     fillPolygon(context, star(Math.min(reach, 138), 0.64), color(1))
-  },
-  speed: ({ color, context, density, random, reach }) => {
-    const count = Math.round(110 * density)
-    for (let i = 0; i < count; i++) {
-      const a = ((i + random()) / count) * Math.PI * 2
-      const wide = 0.006 + random() * 0.018
-      const from = 84 + random() * 66
-      fillPolygon(context, [
-        [Math.cos(a) * from, Math.sin(a) * from],
-        [Math.cos(a - wide) * reach, Math.sin(a - wide) * reach],
-        [Math.cos(a + wide) * reach, Math.sin(a + wide) * reach]
-      ], color(i % 3 === 0 ? 1 : 0))
-    }
   },
   riso: (brush) => {
     const { color, context, random } = brush
@@ -62,23 +49,6 @@ export const print: Record<"halftone" | "burst" | "speed" | "riso" | "newsprint"
       context.globalAlpha = 1
     }
     context.globalCompositeOperation = "source-over"
-  },
-  newsprint: ({ color, context, density, random, reach }) => {
-    const column = 58
-    const line = 5.4 / density
-    for (let x = -reach; x < reach; x += column) {
-      let y = -reach
-      while (y < reach) {
-        context.fillStyle = color(0)
-        context.fillRect(x + 3, y, (column - 6) * (0.6 + random() * 0.4), 7)
-        y += 11
-        for (let i = 0; i < 7 + random() * 12; i++, y += line) {
-          context.fillStyle = color(1)
-          context.fillRect(x + 3, y, i % 6 === 5 ? (column - 6) * random() : column - 6, 1.6)
-        }
-        y += 7
-      }
-    }
   },
   guilloche: ({ color, context, density, random, reach }) => {
     const petals = 8 + Math.floor(random() * 9)

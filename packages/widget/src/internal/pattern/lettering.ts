@@ -13,9 +13,8 @@ const repeat = (text: string, size: number, weight: number): Draw => (brush) => 
 }
 
 /** @internal */
-export const lettering: Record<"names" | "numbers" | "logos", Draw> = {
+export const lettering: Record<"names" | "logos", Draw> = {
   names: (brush) => repeat(brush.title, 21, 700)(brush),
-  numbers: (brush) => repeat(brush.number, 44, 700)(brush),
   logos: (brush) => {
     const { context, logo, picture } = brush
     const gap = 58 / brush.density

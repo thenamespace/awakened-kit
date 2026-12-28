@@ -2,7 +2,6 @@
 import * as THREE from "three"
 
 import type * as Material from "../../Material.ts"
-import { hexOf, lchOf } from "../look/colour.ts"
 import type { Look } from "../look/look.ts"
 
 interface Kind {
@@ -19,7 +18,6 @@ interface Kind {
   readonly glitter?: number
   readonly iridescence?: number
   readonly anisotropy?: number
-  readonly sheen?: number
 }
 
 const kinds: Readonly<Record<Material.Name, Kind>> = {
@@ -33,7 +31,6 @@ const kinds: Readonly<Record<Material.Name, Kind>> = {
   satin: { metal: 0.35, rough: 0.52, coat: 0.25, coatRough: 0.45, glow: 0.26, folds: 0.36 },
   matte: { metal: 0, rough: 0.86, coat: 0, coatRough: 1, glow: 0.2, folds: 0.34 },
   paper: { metal: 0, rough: 1, coat: 0, coatRough: 1, glow: 0.18, folds: 0.24 },
-  velvet: { metal: 0, rough: 1, coat: 0, coatRough: 1, glow: 0.12, folds: 0.26, sheen: 1 },
   glow: { metal: 0.25, rough: 0.4, coat: 0.6, coatRough: 0.2, glow: 0.95, folds: 0.36 }
 }
 
@@ -84,7 +81,7 @@ export const createSurface = (map: THREE.Texture, normalMap: THREE.Texture | nul
 
   return {
     material,
-    set: ({ appearance: { material: { shine: polish, type } }, palette }, { mask = null, metalness = 1 } = {}) => {
+    set: ({ appearance: { material: { shine: polish, type } } }, { mask = null, metalness = 1 } = {}) => {
       const kind = kinds[type] ?? kinds.foil
       glow = kind.glow
       const rough = polish === null ? kind.rough : 0.95 - 0.92 * polish
@@ -103,9 +100,6 @@ export const createSurface = (map: THREE.Texture, normalMap: THREE.Texture | nul
       material.iridescenceThicknessMaximum = 390
       material.anisotropy = kind.anisotropy ?? 0
       material.anisotropyRotation = 0
-      material.sheen = kind.sheen ?? 0
-      material.sheenRoughness = 0.34
-      material.sheenColor.set(hexOf({ ...lchOf(palette.foil), l: 0.86 }))
       uniforms.uHolo.value = kind.holo ?? 0
       uniforms.uGlitter.value = kind.glitter ?? 0
       material.needsUpdate = true

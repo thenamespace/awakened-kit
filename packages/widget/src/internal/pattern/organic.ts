@@ -8,7 +8,7 @@ const step = (low: number, high: number, value: number) => {
 }
 
 /** @internal */
-export const organic: Record<"waves" | "blobs" | "marble" | "contours" | "smoke" | "camo" | "leaves", Draw> = {
+export const organic: Record<"waves" | "blobs" | "marble" | "contours" | "camo" | "leaves", Draw> = {
   waves: ({ color, context, density, random, reach }) => {
     const gap = 26 / density
     const length = 60 + random() * 40
@@ -93,16 +93,6 @@ export const organic: Record<"waves" | "blobs" | "marble" | "contours" | "smoke"
       }
       context.stroke()
     }
-  },
-  smoke: (brush) => {
-    const noise = noiseFrom(brush.random)
-    paintField(brush, 300, (x, y) => {
-      const [u, v] = [x / 110 * brush.density + 40, y / 110 * brush.density + 40]
-      const bend = layered(noise, u, v, 3)
-      const thick = layered(noise, u + bend * 2.6, v + bend * 1.7, 5)
-
-      return [thick > 0.53 ? 0 : 1, step(0.4, 0.62, thick) * 1.8]
-    })
   },
   camo: (brush) => {
     const noise = noiseFrom(brush.random)

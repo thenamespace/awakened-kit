@@ -18,7 +18,7 @@ export const presets = choicesOf(Preset.names, (preset) => ({ preset }))
 
 /** These look flat in shades of one colour. */
 const isColourful = (type: Pattern.Name) =>
-  ["terrazzo", "memphis", "mosaic", "blobs", "nebula", "aurora", "glitch", "pixels", "triangles"].includes(type)
+  ["terrazzo", "memphis", "mosaic", "blobs", "nebula", "aurora", "pixels", "triangles"].includes(type)
 
 export const patternOf = (type: Pattern.Name): Pattern.Pattern =>
   isColourful(type) ? { type, colors: "accents" } : { type }

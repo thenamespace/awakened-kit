@@ -57,7 +57,6 @@ export const particles = [
   "stars",
   "hearts",
   "bubbles",
-  "snow",
   "embers",
   "none"
 ] as const

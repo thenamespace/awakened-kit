@@ -3,6 +3,7 @@ import type { OwnedNft } from "../../OwnedNft.ts"
 import { loadLook } from "../look/loadLook.ts"
 import { idOf, type Look } from "../look/look.ts"
 import { loadFonts } from "../print/type.ts"
+import { styles } from "../style/styles.ts"
 
 /** Pictures of packs are drawn in steps of this many pixels, so one that was drawn ahead fits. */
 const step = 120
@@ -27,10 +28,16 @@ export class Looks {
     const known = this.known.get(id)
     if (known !== undefined) return known
     const appearance = typeof this.appearance === "function" ? this.appearance(nft) : this.appearance
-    const look = Promise.all([loadLook(nft, appearance), loadFonts(appearance.print?.font ?? null)]).then(([made]) =>
-      made
-    )
+    const look = loadLook(nft, appearance)
     this.known.set(id, look)
+
+    return look
+  }
+
+  /** The same, once its texts can be drawn too. */
+  async typeset(nft: OwnedNft): Promise<Look> {
+    const look = await this.of(nft)
+    await loadFonts(look.appearance.print.font)
 
     return look
   }
@@ -41,10 +48,11 @@ export class Looks {
     const id = `${idOf(nft)} ${wide}`
     const known = this.pictures.get(id)
     if (known !== undefined) return known
-    // three.js is large, so it is a file of its own.
-    const picture = Promise.all([this.of(nft), import("../stage/snapshot.ts")]).then(([look, { drawPack }]) =>
-      drawPack(look, wide)
-    )
+    const picture = this.typeset(nft).then(async (look) => {
+      const { drawPack } = await styles[look.appearance.style].snapshot()
+
+      return drawPack(look, wide)
+    })
     this.pictures.set(id, picture)
     const [oldest] = this.pictures.keys()
     if (this.pictures.size > kept && oldest !== undefined) this.pictures.delete(oldest)

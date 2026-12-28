@@ -2,10 +2,10 @@
 import type { Actions, Awakened, Progress } from "../../Actions.ts"
 import type { OwnedNft } from "../../OwnedNft.ts"
 import type { Words } from "../../Words.ts"
-import { wordOf } from "../agent/trouble.ts"
+import type { Outlet } from "../audio/outlet.ts"
 import { Player } from "../audio/player.ts"
-import { speak, voiceOf } from "../audio/speech.ts"
-import { idOf, type Look, titleOf, voiceSeedOf } from "../look/look.ts"
+import { speak, voiceFor } from "../audio/speech.ts"
+import { idOf, type Look, titleOf } from "../look/look.ts"
 import type { Resolved } from "../look/resolve.ts"
 import type { Face } from "../print/card.ts"
 import type { Values } from "../share/template.ts"
@@ -37,8 +37,12 @@ export interface Site {
   readonly parent: string
 }
 
+/** How an NFT comes on the stage: from a place, or where a picture of it stands once that has landed. @internal */
+export type Entrance = { readonly from: Spot } | { readonly landed: Promise<unknown> }
+
 /** What the element does for the steps. @internal */
 export interface Host {
+  readonly outlet: Outlet
   readonly site: () => Site
   readonly looks: () => Looks
   readonly settings: () => Resolved
@@ -79,6 +83,8 @@ export interface Speech {
 
 /** How long the first step takes to come in, in seconds. */
 const arrival = 0.7
+/** How long a picture stands in for the first step while that loads its own, in seconds. */
+const shortWait = 1.2
 /** How long somebody who connected waits for the pictures of their NFTs, in seconds. */
 const patience = 2
 /** How long the site has to say who connected, in seconds. After that its own dialog must still be open. */
@@ -93,11 +99,16 @@ const sample: Woken = {
   address: null
 }
 
+/** The words for an error. Most of the SDK's errors have none of their own, and neither has one that cannot be looked up. */
+const wordFor = (error: unknown): Promise<keyof Words> =>
+  import("../agent/trouble.ts").then(({ wordOf }) => wordOf(error), () => "failed")
+
 /** @internal */
 export class Awakening {
   readonly player: Player
   readonly backstage: Backstage
-  step: Step = "connect"
+  /** `null` until it has begun. */
+  step: Step | null = null
   nft: OwnedNft | null = null
   look: Look | null = null
   places: Places | null = null
@@ -131,7 +142,7 @@ export class Awakening {
 
   constructor(host: Host) {
     this.host = host
-    this.player = new Player(host.settings().sound)
+    this.player = new Player(host.settings().sound, host.outlet)
     this.backstage = new Backstage({ ...host, player: this.player, first: () => this.first() })
   }
 
@@ -140,20 +151,30 @@ export class Awakening {
   }
 
   /** Starts at the first step that this visitor needs. */
-  async begin(from: Spot | null): Promise<void> {
+  async begin(entrance: Entrance): Promise<void> {
     this.run += 1
     this.reset()
     const { nft, step } = this.first()
-    // The stage tells of its own steps, when it is set.
-    if (nft === null) this.move(step)
-    else this.step = step
-    await this.refresh()
-    if (nft !== null) await this.put(nft, from)
-    else if (step === "connect") {
-      // While they connect is the time to draw what comes after it.
-      await wait(arrival)
-      if (this.step === "connect") void this.backstage.list()
+    if (nft !== null) {
+      // The stage tells of its own steps, when it is set.
+      this.step = step
+      await this.refresh()
+
+      return this.put(nft, entrance)
     }
+    if ("landed" in entrance) {
+      const { run } = this
+      await Promise.all([entrance.landed, Promise.race([this.backstage.load(), wait(shortWait)])])
+      if (run !== this.run) return
+      // Somebody connected, or their NFTs arrived.
+      if (this.first().step !== step) return this.begin(entrance)
+    }
+    this.move(step)
+    await this.refresh()
+    if (step !== "connect") return
+    // While they connect is the time to draw what comes after it.
+    await wait(arrival)
+    if (this.step === "connect") void this.backstage.list()
   }
 
   /** The site's properties changed while it was open. */
@@ -164,11 +185,12 @@ export class Awakening {
       if (step === "connect" && !this.isBusy) this.putAway(step)
       return
     }
+    // Before it has begun, that reads the properties itself.
     if (this.step !== "connect" && this.step !== "choose") return
     if (this.isBusy || (step === this.step && nft === null)) return
     if (nft !== null) {
       this.request = "idle"
-      return this.put(nft, null)
+      return this.put(nft, { from: this.host.home() })
     }
     if (step === "choose") return this.list()
     this.request = "idle"
@@ -214,7 +236,7 @@ export class Awakening {
   async pick(nft: OwnedNft, from: Spot): Promise<void> {
     if (this.isBusy) return
     this.player.play("tap")
-    await this.put(nft, from)
+    await this.put(nft, { from })
   }
 
   /** Goes back to the list. */
@@ -479,6 +501,7 @@ export class Awakening {
     this.reset()
     this.backstage.clear()
     this.nft = null
+    this.step = null
     this.isLeaving = false
   }
 
@@ -488,10 +511,11 @@ export class Awakening {
     const { nft, run } = this
     if (nft === null) return
     const looks = this.host.looks()
-    const look = await looks.of(nft)
+    const look = await looks.typeset(nft)
     if (run !== this.run || looks !== this.host.looks()) return
     this.look = look
     this.player.configure(look.appearance.sound)
+    void this.backstage.hear(look)
     this.stage?.setLook(look)
     this.stage?.print(this.face)
     await this.refresh()
@@ -579,7 +603,7 @@ export class Awakening {
   }
 
   /** Brings an NFT in: in its pack, or as it was left. */
-  private async put(nft: OwnedNft, from: Spot | null): Promise<void> {
+  private async put(nft: OwnedNft, entrance: Entrance): Promise<void> {
     this.run += 1
     this.reset()
     const woken = this.woken.get(idOf(nft))
@@ -587,11 +611,12 @@ export class Awakening {
     this.name = woken?.name ?? ""
     const act = woken === undefined ? "sealed" : woken.name === "" && this.canName ? "naming" : "awake"
     this.isTorn = act !== "sealed"
-    const stage = await this.show(nft, act)
+    const isThere = "landed" in entrance
+    const stage = await this.show(nft, act, isThere ? entrance.landed : null)
     if (stage === null) return
     const { run } = this
-    this.player.play("slide")
-    await stage.enter(from ?? this.host.home())
+    if (!isThere) this.player.play("slide")
+    await stage.enter(isThere ? null : entrance.from)
     if (run !== this.run) return
     this.isBusy = false
     if (act === "naming") {
@@ -600,10 +625,13 @@ export class Awakening {
     } else if (act === "awake") await this.say(this.settings.words.again)
   }
 
-  /** Sets the stage. `null` when something else was wanted before it was ready, or the browser cannot draw it. */
-  private async show(nft: OwnedNft, act: Act): Promise<Stage | null> {
+  /**
+   * Sets the stage, and shows it once `landed` has happened. `null` when something else was wanted before it was ready, or the browser cannot
+   * draw it.
+   */
+  private async show(nft: OwnedNft, act: Act, landed: Promise<unknown> | null = null): Promise<Stage | null> {
     const { run } = this
-    const look = await this.host.looks().of(nft)
+    const look = await this.host.looks().typeset(nft)
     if (run !== this.run) return null
     this.nft = nft
     this.look = look
@@ -612,7 +640,8 @@ export class Awakening {
     await this.host.update()
     if (this.host.root() === null || run !== this.run) return null
     this.player.configure(look.appearance.sound)
-    const stage = await this.backstage.take()
+    void this.backstage.hear(look)
+    const stage = await this.backstage.take(look)
     if (run !== this.run) return null
     if (stage === null) {
       this.isBroken = true
@@ -624,6 +653,7 @@ export class Awakening {
     stage.setLook(look)
     stage.show(act, this.face)
     await stage.warm()
+    await landed
     if (run !== this.run) return null
     stage.start()
     this.isReady = true
@@ -635,13 +665,11 @@ export class Awakening {
 
   private say(text: string): Promise<void> {
     const { look } = this
-    const { voice } = this.settings.sound
     this.hush()
 
     return new Promise((resolve) => {
       this.speech = { text, said: 0 }
-      const instrument = voice === "token" ? voiceOf(look === null ? 0 : voiceSeedOf(look)) : voice
-      const stop = speak(this.player, text, instrument, (said, isLast) => {
+      const stop = speak(this.player, text, look === null ? null : voiceFor(look), (said, isLast) => {
         this.speech = { text, said }
         void this.host.update()
         if (isLast) resolve()
@@ -681,10 +709,10 @@ export class Awakening {
   }
 
   private async fail(error: unknown): Promise<void> {
+    this.host.tell("failed", { error })
+    this.problem = await wordFor(error)
     this.player.play("cancel")
     this.request = "failed"
-    this.problem = wordOf(error)
-    this.host.tell("failed", { error })
     await this.refresh()
   }
 

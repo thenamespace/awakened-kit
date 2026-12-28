@@ -1,9 +1,6 @@
 /** The NFTs of whoever is connected, a page at a time, and which of them are awake already. */
-import { getAddress, isAddress } from "viem"
-
 import type { Actions, Awakened } from "../../Actions.ts"
 import type { Config } from "../../Config.ts"
-import * as NftSource from "../../NftSource.ts"
 import type { OwnedNft } from "../../OwnedNft.ts"
 import { wait } from "../stage/timeline.ts"
 
@@ -83,7 +80,7 @@ export class Holdings {
   private async read(cursor: string | undefined): Promise<void> {
     const config = this.needs.config()
     const owner = this.needs.account()
-    if (config === null || owner === null || owner === undefined || !isAddress(owner)) {
+    if (config === null || owner === null || owner === undefined) {
       // Asked again once somebody is connected.
       this.loading = null
       return
@@ -91,17 +88,15 @@ export class Holdings {
     const { run } = this
     this.isAsking = true
     try {
-      const { chains, client, collections, filter, includeSpam, source } = config
-      const page = await NftSource.list(client, {
-        owner: getAddress(owner),
-        chains,
-        collections,
-        cursor,
-        filter,
-        includeSpam,
-        source
-      })
+      // The SDK is a file of its own: a site that names its NFTs itself never needs it.
+      const { findNfts } = await import("../agent/find.ts")
+      const page = await findNfts(config, owner, cursor)
       if (run !== this.run) return
+      if (page === null) {
+        this.loading = null
+        this.isAsking = false
+        return
+      }
       for (const { error } of page.failures) this.needs.tell(error)
       const isOnly = cursor === undefined && page.items.length === 1 && page.cursor === null
       const checked = this.check(page.items)

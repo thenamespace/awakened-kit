@@ -25,10 +25,10 @@ export class Stage extends Scene {
   /** Which showing had its peek. */
   private peeked = -1
 
-  /** Comes up out of the button that called it, or out of the pack that was picked. */
-  async enter(from: Spot): Promise<void> {
-    if (this.isCalm) {
-      this.isOffering = false
+  /** Comes up out of the button that called it, or out of the pack that was picked. With `null` it stands there already. */
+  async enter(from: Spot | null): Promise<void> {
+    if (this.isCalm || from === null) {
+      this.isOffering = !this.isCalm && this.act === "sealed"
       return
     }
     const { s } = this

@@ -1,13 +1,14 @@
 /** What opening needs, got ready before somebody opens it: then nothing is blank, and no sound comes late. */
 import type { OwnedNft } from "../../OwnedNft.ts"
+import type { Cue } from "../../Sound.ts"
 import type { Player } from "../audio/player.ts"
+import { learn, voiceFor } from "../audio/speech.ts"
+import type { Look } from "../look/look.ts"
 import type { Stage } from "../stage/stage.ts"
+import { styles } from "../style/styles.ts"
 import type { Host, Step } from "./awakening.ts"
-import { faceOf, fan } from "./looks.ts"
+import { faceOf, fan, type Looks } from "./looks.ts"
 import { whenIdle } from "./page.ts"
-
-/** three.js is large, so it is a file of its own. */
-const loadStage = () => import("../stage/stage.ts")
 
 const sharp = () => Math.min(2, window.devicePixelRatio)
 /** How wide the packs of the first two steps are, as in pickerStyles.ts. */
@@ -27,7 +28,7 @@ const fetchFace = async (link: string | null): Promise<void> => {
 }
 
 /** @internal */
-export interface Needs extends Pick<Host, "looks" | "root" | "site" | "tell"> {
+export interface Needs extends Pick<Host, "looks" | "root" | "settings" | "site" | "tell"> {
   readonly player: Player
   /** The step this visitor would start at. */
   readonly first: () => { readonly step: Step; readonly nft: OwnedNft | null }
@@ -45,12 +46,21 @@ export class Backstage {
   private isHurried = false
   private raising: Promise<Stage | null> | null = null
   private priming: Promise<void> | null = null
+  /** What everything was got ready for. */
+  private readyFor: { readonly looks: Looks; readonly nft: OwnedNft | null; readonly step: Step } | null = null
 
   constructor(needs: Needs) {
     this.needs = needs
   }
 
-  /** Loads what the first step needs: the code, the pictures and the sounds. */
+  /** The first step can be shown at once. */
+  get isReady(): boolean {
+    const { nft, step } = this.needs.first()
+
+    return this.readyFor?.looks === this.needs.looks() && this.readyFor.nft === nft && this.readyFor.step === step
+  }
+
+  /** Loads what the first step shows, and has the sounds follow. */
   async load(): Promise<void> {
     const { nft, step } = this.needs.first()
     const looks = this.needs.looks()
@@ -58,10 +68,27 @@ export class Backstage {
       ? fan.map((one) => looks.picture(one, fanWidth()))
       : nft === null
       ? [this.list()]
-      : [looks.of(nft)]
-    await Promise.all([loadStage(), this.needs.player.prepare(), ...pictures])
+      : [looks.typeset(nft)]
+    void this.hear(nft === null ? null : await looks.of(nft))
+    await Promise.all([styles[this.needs.settings().style].stage(), ...pictures])
+    // A list and the first packs are pictures. Only an NFT needs the scene as well.
+    if (nft === null) this.readyFor = { looks, nft, step }
     // Some sites know the NFTs before anybody connects.
     if (step === "connect") void this.listAhead()
+  }
+
+  /** Loads what can be heard on this site: first what opening needs, and then the rest. An NFT has one voice, and no other is loaded. */
+  async hear(look: Look | null): Promise<void> {
+    const { player } = this.needs
+    const { share, style } = look?.appearance ?? this.needs.settings()
+    await player.prepare(["tap", "slide", "land", ...styles[style].cues])
+    const voice = look === null ? null : voiceFor(look)
+    const naming: ReadonlyArray<Cue> = this.needs.site().actions.name === undefined ? [] : ["key", "stamp"]
+    const sharing: ReadonlyArray<Cue> = share.isOn ? ["copy"] : []
+    await Promise.all([
+      voice === null ? null : learn(player, voice),
+      player.prepare(["build", "eyes", "turn", "reveal", "close", "cancel", ...naming, ...sharing])
+    ])
   }
 
   /** Draws the list one pack at a time, and leaves the rest when somebody opens it. */
@@ -84,10 +111,10 @@ export class Backstage {
   }
 
   /** The stage, for what somebody is about to see. */
-  take(): Promise<Stage | null> {
+  take(look: Look): Promise<Stage | null> {
     this.isTaken = true
 
-    return this.raise()
+    return this.raise(look)
   }
 
   /** Has the stage draw a pack where nobody sees it, so the next one is there at once. */
@@ -97,15 +124,19 @@ export class Backstage {
     return this.priming
   }
 
-  /** Answers when opening shows everything at once, with its sounds. */
+  /** Gets everything ready for somebody who is about to open it. */
   async ready(): Promise<void> {
+    const { nft, step } = this.needs.first()
+    const looks = this.needs.looks()
     this.isHurried = true
-    await Promise.all([this.load(), this.prime(), this.needs.player.running()])
+    await Promise.all([this.load(), this.prime()])
     this.isHurried = false
+    this.readyFor = { looks, nft, step }
   }
 
   /** Frees the stage. */
   clear(): void {
+    this.readyFor = null
     this.priming = null
     this.raising = null
     this.isTaken = false
@@ -115,9 +146,9 @@ export class Backstage {
   }
 
   /** Builds the stage, unless there is one. `null` when the browser cannot draw it. */
-  private raise(): Promise<Stage | null> {
+  private raise({ appearance: { style } }: Look): Promise<Stage | null> {
     const { canvas } = this
-    this.raising ??= loadStage().then(({ Stage: StageOf }) => {
+    this.raising ??= styles[style].stage().then(({ Stage: StageOf }) => {
       // Everything was put away in the meantime.
       if (canvas !== this.canvas) return null
       try {
@@ -140,7 +171,8 @@ export class Backstage {
       this.priming = null
       return
     }
-    const [look, stage] = await Promise.all([this.needs.looks().of(likely), this.raise()])
+    const look = await this.needs.looks().typeset(likely)
+    const stage = await this.raise(look)
     if (this.isTaken || stage === null || stage !== this.stage) return
     const root = this.needs.root()
     stage.layout({ w: root?.clientWidth ?? window.innerWidth, h: root?.clientHeight ?? window.innerHeight })

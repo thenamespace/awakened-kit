@@ -14,7 +14,7 @@ import { createParticles, flights } from "./particles.ts"
 import { createSeam, seamSize } from "./seam.ts"
 import { smooth, Spring } from "./spring.ts"
 import { textureOf } from "./textures.ts"
-import type { Timeline } from "./timeline.ts"
+import { type Timeline, wait } from "./timeline.ts"
 
 /** The colours shaders read are written as they are, so they match the page around them. */
 const white: Rgb = [1, 1, 1]
@@ -127,6 +127,17 @@ export class Scene {
     for (const group of groups) group.visible = true
     this.renderer.render(this.scene, this.camera)
     for (const [i, group] of groups.entries()) group.visible = seen[i] ?? false
+    await this.drawn()
+  }
+
+  /** Answers once the graphics card has done all it was asked to. The first picture takes a slow one seconds, and shows nothing until then. */
+  private async drawn(): Promise<void> {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+    if (fence === null) return
+    gl.flush()
+    while (!this.isGone && gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) await wait(0.008)
+    gl.deleteSync(fence)
   }
 
   /** Draws from now on. */

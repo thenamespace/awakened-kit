@@ -2,6 +2,7 @@
 import { html, nothing, type TemplateResult } from "lit"
 import { styleMap } from "lit/directives/style-map.js"
 
+import type { Words } from "../../Words.ts"
 import type { Resolved } from "../look/resolve.ts"
 import type { Awakening } from "./awakening.ts"
 import { icons } from "./icons.ts"
@@ -24,6 +25,10 @@ export const renderPage = (
 
 const renderIcon = (icon: TemplateResult, label: string, onPress: () => void) =>
   html`<button type="button" class="icon" aria-label=${label} @click=${onPress}>${icon}</button>`
+
+/** The way out, before the rest is there. @internal */
+export const renderClose = ({ close }: Words, onClose: () => void): TemplateResult =>
+  html`<div class="corner end">${renderIcon(icons.close, close, onClose)}</div>`
 
 /** @internal */
 export const renderCorners = (

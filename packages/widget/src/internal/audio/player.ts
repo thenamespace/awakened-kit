@@ -1,6 +1,7 @@
 /** Recorded sounds, played by hand. They load before they are needed, and nothing plays that a hand or the scene did not cause. */
 import type { Cue } from "../../Sound.ts"
 import type { Resolved } from "../look/resolve.ts"
+import type { Outlet } from "./outlet.ts"
 import { type Recording, recordings } from "./recordings.ts"
 
 /** The takes of each cue and how loud each is, in dB. The files are peak-levelled, and the reveal is the loudest. */
@@ -70,7 +71,7 @@ const late = 160
 export class Player {
   private desk: Desk | null = null
   private readonly ready = new Map<string, AudioBuffer>()
-  private isPrepared = false
+  private readonly outlet: Outlet
   private sound: Resolved["sound"]
   isMuted = false
   private tearSpeed = 0
@@ -78,42 +79,44 @@ export class Player {
   private tearTimer: ReturnType<typeof setTimeout> | undefined
   private tearAt = 0
 
-  constructor(sound: Resolved["sound"]) {
+  constructor(sound: Resolved["sound"], outlet: Outlet) {
     this.sound = sound
+    this.outlet = outlet
   }
 
   configure(sound: Resolved["sound"]): void {
-    const isNew = sound !== this.sound
     this.sound = sound
     this.level()
-    if (isNew && this.isPrepared) void this.prepare()
   }
 
-  /** Loads everything, so the first sound can be heard at once. */
-  async prepare(): Promise<void> {
+  /** Loads what these cues play on this site: its own sound, ours, or none. */
+  prepare(cues: ReadonlyArray<Cue>): Promise<void> {
+    return this.load(cues.flatMap((cue) => {
+      const own = this.sound.cues[cue]
+      if (own === null) return []
+
+      return own === undefined ? takes[cue].map(([recording]) => recordings[recording]()) : [own]
+    }))
+  }
+
+  /** Loads recordings, so the first time they are played they can be heard at once. */
+  async load(urls: ReadonlyArray<string>): Promise<void> {
     if (!this.sound.isOn) return
-    this.isPrepared = true
-    const own = Object.values(this.sound.cues).filter((url) => typeof url === "string")
-    await Promise.all([...Object.values(recordings).map((at) => at()), ...own].map(async (url) => {
+    await Promise.all(urls.map(async (url) => {
       const buffer = await load(url)
       if (buffer !== null) this.ready.set(url, buffer)
     }))
   }
 
-  /** Answers when what is played can be heard: starting the sound of a computer can take a moment. */
-  async running(): Promise<void> {
-    if (this.sound.isOn && this.desk?.context.state === "suspended") await this.desk.context.resume()
-  }
-
   /** Has to be called while a tap or a key press is handled: browsers start sound only then. */
   unlock(): void {
-    if (!this.sound.isOn) return
-    void this.prepare()
-    if (this.desk !== null) {
-      if (this.desk.context.state !== "running") void this.desk.context.resume()
-      return
-    }
-    const context = new AudioContext({ latencyHint: "interactive" })
+    if (this.sound.isOn) this.outlet.open()
+  }
+
+  /** What everything is played through, once a press has opened the outlet. */
+  private get mixer(): Desk | null {
+    const { context } = this.outlet
+    if (context === null || context === this.desk?.context) return this.desk
     const limiter = context.createDynamicsCompressor()
     limiter.threshold.value = -5
     limiter.ratio.value = 8
@@ -125,7 +128,8 @@ export class Player {
     bed.connect(master)
     this.desk = { context, master, bed }
     this.level()
-    void context.resume()
+
+    return this.desk
   }
 
   setMuted(isMuted: boolean): void {
@@ -148,9 +152,10 @@ export class Player {
   }
 
   /** One syllable of a voice. */
-  note(recording: Recording, level: number, rate: number): void {
-    if (this.desk !== null) this.desk.bed.gain.setTargetAtTime(0.3, this.desk.context.currentTime, 0.1)
-    this.start(recordings[recording](), { trim: level, rate }, null)
+  note(url: string, level: number, rate: number): void {
+    const { mixer } = this
+    if (mixer !== null) mixer.bed.gain.setTargetAtTime(0.3, mixer.context.currentTime, 0.1)
+    this.start(url, { trim: level, rate }, null)
   }
 
   /** One long rise: the recording twice, low and slow from the start and then near its own speed, both loudest after `crest` seconds. */
@@ -175,7 +180,6 @@ export class Player {
   close(): void {
     clearTimeout(this.tearTimer)
     this.tearTimer = undefined
-    void this.desk?.context.close()
     this.desk = null
   }
 
@@ -208,8 +212,9 @@ export class Player {
     cue: Cue | null
   ): () => void {
     const buffer = this.ready.get(url)
-    if (this.desk === null || buffer === undefined || !this.sound.isOn) return () => undefined
-    const { bed, context, master } = this.desk
+    const { mixer } = this
+    if (mixer === null || buffer === undefined || !this.sound.isOn) return () => undefined
+    const { bed, context, master } = mixer
     if (context.state !== "running") {
       // Its clock stands still, so everything played now would be heard at once when it starts.
       const asked = performance.now()

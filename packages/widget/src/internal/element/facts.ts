@@ -23,13 +23,14 @@ interface Sites {
   /** One token of a contract, on that explorer. */
   readonly tokenPath: (address: string, tokenId: bigint | string) => string
   readonly ens: string
-  /** The chain's name on OpenSea and 8004scan, or `null` where they do not know it. */
+  /** The chain's name on OpenSea, or `null` where that does not know it. */
   readonly openSea: string | null
-  readonly agents: string | null
+  readonly agentUrl: (agentId: string) => string
 }
 
 const onEtherscan = (address: string, tokenId: bigint | string) => `/nft/${address}/${tokenId}`
 const onBlockscout = (address: string, tokenId: bigint | string) => `/token/${address}/instance/${tokenId}`
+const on8004scan = (chain: string) => (agentId: string) => `https://8004scan.io/agents/${chain}/${agentId}`
 const ens = "https://app.ens.domains"
 
 const sites: ReadonlyMap<number, Sites> = new Map([
@@ -39,7 +40,7 @@ const sites: ReadonlyMap<number, Sites> = new Map([
     tokenPath: onEtherscan,
     ens,
     openSea: "ethereum",
-    agents: "ethereum"
+    agentUrl: on8004scan("ethereum")
   }],
   [8453, {
     name: "Base",
@@ -47,7 +48,7 @@ const sites: ReadonlyMap<number, Sites> = new Map([
     tokenPath: onEtherscan,
     ens,
     openSea: "base",
-    agents: "base"
+    agentUrl: on8004scan("base")
   }],
   [4663, {
     name: "Robinhood Chain",
@@ -55,7 +56,9 @@ const sites: ReadonlyMap<number, Sites> = new Map([
     tokenPath: onBlockscout,
     ens,
     openSea: "robinhood",
-    agents: null
+    // 8004scan does not know the chain. Its registry is a token contract.
+    agentUrl: (agentId) =>
+      `https://robinhoodchain.blockscout.com${onBlockscout(Deployments.robinhood.contracts.identityRegistry, agentId)}`
   }],
   // OpenSea closed its site for test networks.
   [11155111, {
@@ -64,7 +67,7 @@ const sites: ReadonlyMap<number, Sites> = new Map([
     tokenPath: onEtherscan,
     ens: "https://sepolia.app.ens.domains",
     openSea: null,
-    agents: "sepolia"
+    agentUrl: on8004scan("sepolia")
   }]
 ])
 
@@ -75,18 +78,11 @@ const linksOf = (
 ): Readonly<Record<Fact, string | null>> => {
   const site = sites.get(chainId)
   if (site === undefined) return { name: null, agent: null, wallet: null, nft: null }
-  const { agents, explorer, openSea, tokenPath } = site
-  const registry = Deployments.get({ chainId })?.contracts.identityRegistry
+  const { agentUrl, explorer, openSea, tokenPath } = site
 
   return {
     name: name === null ? null : `${site.ens}/${encodeURIComponent(name)}`,
-    agent: agentId === null
-      ? null
-      : agents !== null
-      ? `https://8004scan.io/agents/${agents}/${agentId}`
-      : registry === undefined
-      ? null
-      : explorer + tokenPath(registry, agentId),
+    agent: agentId === null ? null : agentUrl(agentId),
     wallet: wallet === null ? null : `${explorer}/address/${wallet}`,
     nft: openSea === null
       ? explorer + tokenPath(address, tokenId)

@@ -45,11 +45,14 @@ export default defineConfig({
       project("@awakened-fun/widget/browser", "packages/widget", {
         test: {
           include: ["test/browser/**/*.browser.test.ts"],
+          setupFiles: ["test/browser/setup.ts"],
+          // Each draws in 3D, and two at once take turns on the same processor.
+          fileParallelism: false,
           browser: {
             enabled: true,
             headless: true,
             // A small window: these machines draw without a graphics card.
-            viewport: { width: 420, height: 640 },
+            viewport: { width: 320, height: 440 },
             screenshotFailures: false,
             // Without movement nothing has to be waited for.
             provider: playwright({ contextOptions: { reducedMotion: "reduce" } }),

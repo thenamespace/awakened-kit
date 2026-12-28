@@ -20,6 +20,9 @@ that match the task.
   only handles the legacy kind, so use `static properties` and `declare` fields.
   Every setting starts in `Appearance.ts` and gets its default in `src/internal/look/resolve.ts`. `Awakening` in
   `src/internal/element/awakening.ts` holds the steps, and the site's `Actions` do what needs a wallet or a server.
+  Load as little as possible, as late as possible: `AwakenButton.ts` is the button, the dialog and the stand-in picture (`poster.ts`), and imports
+  `src/internal/element/flow.ts` and everything behind it when it is needed. `Loading.browser.test.ts` guards that.
+  A `Style` is what an NFT wakes up from. Each is an entry in `src/internal/style/styles.ts`, and its settings are a type of its own in `Appearance.ts`.
   `src/internal/design` designs a look from an NFT's picture (`preset: "auto"`). A new pattern, material or light goes in `ingredients.ts` too.
   `Config.ts` has the client, the NFTs and the `Feature`s, and `src/internal/agent` makes the `Actions` from it with the SDK.
   `NftSource.ts` finds the NFTs a visitor can choose from: it is the widget's, not the SDK's. Only `src/internal/run.ts` runs effects.

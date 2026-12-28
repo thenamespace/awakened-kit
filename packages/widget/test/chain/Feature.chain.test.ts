@@ -1,6 +1,6 @@
 import { Agent, AgentFile, Awakened, ChainError, Identity, NameError, Plan, Write } from "@awakened-fun/sdk"
 import { type Actions, Feature, OwnedNft } from "@awakened-fun/widget"
-import { actionsOf } from "@awakened-fun/widget/internal/agent/actions"
+import { actionsOf } from "@awakened-fun/widget/internal/agent/lazily"
 import { assert } from "@effect/vitest"
 import type { DevnetWalletOptions } from "devnet/viem"
 import { DevnetTest } from "devnet/vitest/effect"

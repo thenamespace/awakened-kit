@@ -1,4 +1,4 @@
-import { AwakenButton } from "@awakened-fun/widget"
+import { AwakenButton, AwakenPack } from "@awakened-fun/widget"
 import { Tooltip } from "@base-ui/react/tooltip"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { Outlet } from "@tanstack/react-router"
@@ -12,6 +12,7 @@ import { useServer } from "./server/useServer.ts"
 import { makeWagmiConfig } from "./wallet/config.ts"
 
 AwakenButton.define()
+AwakenPack.define()
 
 const queryClient = new QueryClient()
 

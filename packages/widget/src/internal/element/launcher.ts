@@ -19,8 +19,6 @@ export interface Launcher {
   readonly isOut: boolean
   /** The awakening covers the page. */
   readonly isAway: boolean
-  /** It was pressed, and what it opens is not quite there. */
-  readonly isOpening: boolean
   readonly onOpen: () => void
   readonly onNear: () => void
   readonly onPress: () => void
@@ -28,8 +26,7 @@ export interface Launcher {
 
 /** @internal */
 export const renderLauncher = (
-  { canName, isAway, isOpening, isOut, look, name, onNear, onOpen, onPress, settings: { button, words }, small, title }:
-    Launcher
+  { canName, isAway, isOut, look, name, onNear, onOpen, onPress, settings: { button, words }, small, title }: Launcher
 ): TemplateResult => {
   const isOwnName = name === "" && !canName
   const main = title === null
@@ -53,14 +50,18 @@ export const renderLauncher = (
       data-theme=${button.theme}
       data-position=${button.position}
       ?data-away=${isAway}
-      ?data-opening=${isOpening}
-      aria-busy=${isOpening}
       aria-haspopup="dialog"
       aria-label=${label}
       @click=${onOpen}
-      @pointerenter=${onNear}
+      @pointerenter=${(event: PointerEvent) => {
+    // A finger has no moment over the button. Its press comes right after this, and building the scene would hold the click up.
+    if (event.pointerType !== "touch") onNear()
+  }}
       @pointerdown=${onPress}
-      @focus=${onNear}
+      @focus=${(event: FocusEvent) => {
+    // A press focuses it too.
+    if ((event.currentTarget as HTMLElement).matches(":focus-visible")) onNear()
+  }}
     >
       <span class="thing" ?data-out=${isOut} aria-hidden="true">
         <span class="tilt">

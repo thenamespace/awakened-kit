@@ -18,6 +18,8 @@ import * as Schema from "effect/Schema"
 import * as Transformation from "effect/SchemaTransformation"
 import { type Address, getAddress, isAddress, maxUint256 } from "viem"
 
+import * as internal from "./internal/look/unrevealed.ts"
+
 const Text = Schema.NullOr(Schema.String).pipe(
   Schema.decodeTo(
     Schema.NullOr(Schema.String),
@@ -170,11 +172,6 @@ export type OwnedNft = typeof OwnedNft["Type"]
  */
 export type Encoded = typeof OwnedNft["Encoded"]
 
-// "Unrevealed agent", "Not revealed yet", "Pre-reveal". A description is left out: a revealed one often tells of the reveal too.
-const unrevealedWords = /(?<![a-z])(?:un|pre[\s_-]?|not[\s_-](?:yet[\s_-])?)reveal(?:ed)?(?![a-z])/iu
-// What the common templates call the file that every token shares until then.
-const hiddenFile = /\/(?:hidden|unrevealed|pre[_-]?reveal)(?:\.[a-z]+)?(?:[?#]|$)/iu
-
 /**
  * Whether an NFT looks like its collection has not revealed it yet: its name says so, or its links do, such as `…/hidden.json`.
  *
@@ -203,12 +200,6 @@ const hiddenFile = /\/(?:hidden|unrevealed|pre[_-]?reveal)(?:\.[a-z]+)?(?:[?#]|$
  * @category predicates
  * @since 0.1.0
  */
-export const isUnrevealed = (
-  { image, name, tokenUri }: Pick<OwnedNft, "name" | "tokenUri"> & {
-    readonly image: Pick<OwnedNft["image"], "originalUrl" | "url">
-  }
-): boolean =>
-  unrevealedWords.test(name ?? "")
-  || [tokenUri, image.url, image.originalUrl].some((link) =>
-    link !== null && !link.startsWith("data:") && hiddenFile.test(link)
-  )
+export const isUnrevealed: (
+  nft: Pick<OwnedNft, "name" | "tokenUri"> & { readonly image: Pick<OwnedNft["image"], "originalUrl" | "url"> }
+) => boolean = internal.isUnrevealed

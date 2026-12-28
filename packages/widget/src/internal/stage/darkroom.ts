@@ -41,13 +41,16 @@ export const take = (
 export const inTurn = (draw: () => HTMLCanvasElement): Promise<HTMLCanvasElement> => {
   const drawn = queue.then(() =>
     new Promise<HTMLCanvasElement>((resolve, reject) => {
-      requestAnimationFrame(() => {
-        try {
-          resolve(draw())
-        } catch (error) {
-          reject(error)
-        }
-      })
+      // After the frame is on the screen, so somebody who presses the button meanwhile sees it answer between two pictures.
+      requestAnimationFrame(() =>
+        setTimeout(() => {
+          try {
+            resolve(draw())
+          } catch (error) {
+            reject(error)
+          }
+        })
+      )
     })
   )
   queue = drawn.catch(() => undefined)

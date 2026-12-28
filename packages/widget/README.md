@@ -37,8 +37,16 @@ chain has confirmed it. Registering an agent cannot be undone, and an NFT that i
 - With `Plan.localStorage()`, somebody who closed the page too early picks up where they were, and nothing is sent twice.
 - On the page of one NFT, set `nft`. Set `nfts` when you find them yourself. `display="inline"` has it in the page, without a button.
 
-What opening needs (three.js, the NFTs, the pictures and the sounds) loads when the page is idle, so the first click shows
-everything at once. `preload="near"` waits until the pointer is on the button.
+### What it loads, and when
+
+| When                                          | What                                                                                       |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| With the page                                 | The button: about 38 kB of JavaScript, and its font (57 kB)                                |
+| When the page is idle                         | The steps, three.js, the visitor's NFTs, and the sounds this site can play. One voice of 8 |
+| When the pointer or keyboard is on the button | The pack, drawn in 3D where nobody sees it                                                 |
+
+A click opens it at once in any case. Until the 3D is there, a picture of the pack flies out of the button and stands in for it.
+`preload="near"` loads nothing but the button until somebody comes near it. A `config` brings the SDK and your client with it.
 
 ### What waking sets up
 
@@ -126,6 +134,9 @@ widget sends nothing by itself.
 ## How it looks
 
 `appearance` starts from one of 16 presets and lets you change every part. What you set wins over the preset.
+
+`style` is what the NFT wakes up from. There is one so far, `"card"`: a card in a sealed pack. It is the default, and `print` and
+`card` are its settings.
 
 ```ts
 button.appearance = {

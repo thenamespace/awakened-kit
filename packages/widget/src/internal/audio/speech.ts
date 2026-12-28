@@ -1,18 +1,34 @@
 /** A voice made of one instrument: a note for each syllable, a rest at each comma, and a fall at the end. */
 import { type Voice, voices } from "../../Sound.ts"
+import { type Look, voiceSeedOf } from "../look/look.ts"
 import type { Player } from "./player.ts"
 
-/** The recordings of each instrument, and the levels in dB that bring them to one loudness. */
-const instruments = {
-  bassoon: { level: -12, notes: ["v-bassoon1", "v-bassoon2", "v-bassoon3"] },
-  oboe: { level: -11, notes: ["v-oboe1", "v-oboe2", "v-oboe3"] },
-  clarinet: { level: -15.5, notes: ["v-clarinet1", "v-clarinet2", "v-clarinet3"] },
-  harp: { level: -9.5, notes: ["v-harp1", "v-harp2", "v-harp3"] },
-  cello: { level: -12, notes: ["v-cello1", "v-cello2", "v-cello3"] },
-  marimba: { level: -13.5, notes: ["v-marimba1", "v-marimba2", "v-marimba3"] },
-  xylophone: { level: -10.5, notes: ["v-xylo1", "v-xylo2", "v-xylo3"] },
-  viola: { level: -10.5, notes: ["v-viola1", "v-viola2", "v-viola3"] }
-} as const satisfies Record<Voice, unknown>
+/**
+ * The recordings of each instrument, and the level in dB that brings them all to one loudness. An NFT speaks with one, so each is a file of
+ * its own: a bundler may put recordings this short in the code.
+ */
+const instruments: Readonly<
+  Record<Voice, { readonly level: number; readonly load: () => Promise<{ readonly notes: ReadonlyArray<string> }> }>
+> = {
+  bassoon: { level: -12, load: () => import("./voices/bassoon.ts") },
+  oboe: { level: -11, load: () => import("./voices/oboe.ts") },
+  clarinet: { level: -15.5, load: () => import("./voices/clarinet.ts") },
+  harp: { level: -9.5, load: () => import("./voices/harp.ts") },
+  cello: { level: -12, load: () => import("./voices/cello.ts") },
+  marimba: { level: -13.5, load: () => import("./voices/marimba.ts") },
+  xylophone: { level: -10.5, load: () => import("./voices/xylophone.ts") },
+  viola: { level: -10.5, load: () => import("./voices/viola.ts") }
+}
+
+const notes = new Map<Voice, ReadonlyArray<string>>()
+
+/** Loads what an instrument plays. Without it a character says nothing aloud, which is no reason to stop. @internal */
+export const learn = async (player: Player, voice: Voice): Promise<void> => {
+  const loaded = await instruments[voice].load().catch(() => null)
+  if (loaded === null) return
+  notes.set(voice, loaded.notes)
+  await player.load(loaded.notes)
+}
 
 const beat = 0.122
 
@@ -42,8 +58,12 @@ const syllablesOf = (text: string): ReadonlyArray<Syllable> => {
   return found
 }
 
-/** The instrument a token speaks with. It keeps it. @internal */
-export const voiceOf = (seed: number): Voice => voices[seed % voices.length] ?? "harp"
+/** The instrument an NFT speaks with, or `null` when it says nothing aloud. By its token, it keeps the same one. @internal */
+export const voiceFor = (look: Look): Voice | null => {
+  const { voice } = look.appearance.sound
+
+  return voice === "token" ? voices[voiceSeedOf(look) % voices.length] ?? "harp" : voice
+}
 
 /** Says a line. `onSyllable` lets the words out with the notes. The result stops it. @internal */
 export const speak = (
@@ -57,9 +77,11 @@ export const speak = (
     setTimeout(() => {
       const isLast = index === syllables.length - 1
       if (voice !== null) {
-        const { level, notes } = instruments[voice]
-        const note = notes[isLast ? 0 : Math.floor(Math.random() * notes.length)] ?? notes[0]
-        player.note(note, level - Math.random() * 3, 0.98 + Math.random() * 0.04)
+        const known = notes.get(voice) ?? []
+        const note = known[isLast ? 0 : Math.floor(Math.random() * known.length)]
+        if (note !== undefined) {
+          player.note(note, instruments[voice].level - Math.random() * 3, 0.98 + Math.random() * 0.04)
+        }
       }
       onSyllable(said, isLast)
     }, at * 1000)

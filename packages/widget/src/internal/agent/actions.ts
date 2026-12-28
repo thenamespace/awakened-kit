@@ -13,8 +13,10 @@ interface Sending {
   tell: (progress: Actions.Progress) => void
 }
 
-/** @internal */
-export const actionsOf = (config: Config): Actions.Actions => {
+/** Only `lazily.ts` loads this. It leaves `name` out on a site that gives none. @internal */
+export const actionsOf = (
+  config: Config
+): { readonly [K in "awaken" | "name" | "status"]: NonNullable<Actions.Actions[K]> } => {
   const { client } = config
   const naming = namingOf(config)
   const sending = new Map<string, Sending>()
@@ -44,9 +46,8 @@ export const actionsOf = (config: Config): Actions.Actions => {
 
       return answer
     },
-    name: naming === undefined
-      ? undefined
-      : (nft, name) => giveName(client, naming, nft, { name, agentId: agentIds.get(idOf(nft)) }),
+    name: async (nft, name) =>
+      naming === undefined ? "refused" : giveName(client, naming, nft, { name, agentId: agentIds.get(idOf(nft)) }),
     status: (nfts, { account }) => statusOf(client, naming, nfts, account)
   }
 }

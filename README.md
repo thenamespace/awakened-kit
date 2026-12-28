@@ -182,12 +182,6 @@ address of their own. `Sale.getReport` lists both.
 No. The SDK reads the chain, and a public indexer finds agents for it. You can bring your own RPCs, indexer, IPFS gateway and API for
 names.
 
-### Is Awakened Kit ready for production?
-
-The core modules are `stable`: they break only in a new major version. Others can still change, and
-[Stability](https://docs.awakened.fun/kit/stability) says which. Nobody outside the project has audited the SDK yet. Before you ship, read
-[Go to production](https://docs.awakened.fun/kit/production).
-
 ### Where does Awakened Kit run?
 
 In Node.js 22.19 or later, Bun, Deno, Cloudflare Workers and browsers.

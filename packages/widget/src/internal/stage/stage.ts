@@ -1,4 +1,5 @@
 /** What happens on the stage: the tear, the waking and the name. Each method is one beat, and says when to make a sound. */
+import { gpuOf } from "../gpu/device.ts"
 import { clamp, type Rgb } from "../look/colour.ts"
 import type { Face } from "../print/card.ts"
 import { pack } from "../print/measures.ts"
@@ -167,7 +168,7 @@ export class Stage extends Scene {
     }
     // Nothing for a moment. The mouth is open and you can almost see in.
     await wait(this.isCalm ? 0.1 : 0.3)
-    this.card.group.visible = true
+    this.card.group.isVisible = true
     s.turn.jump(Math.PI)
     s.size.jump(pack.h * 0.86 * this.packUnit)
     s.x.jump(s.packX.value)
@@ -398,3 +399,10 @@ export class Stage extends Scene {
     if (turn.target === -0.75) turn.target = 0
   }
 }
+
+/** Fails in a browser without WebGPU. `onBroken` hears of it when that happens later. @internal */
+export const stageOn = async (
+  canvas: HTMLCanvasElement,
+  isCalm: boolean,
+  onBroken: (error: unknown) => void
+): Promise<Stage> => new Stage(await gpuOf(), canvas, isCalm, onBroken)

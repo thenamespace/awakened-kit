@@ -22,7 +22,7 @@ export interface Cover {
 interface Parts {
   readonly cover: () => Promise<{ readonly cover: Cover }>
   /** The scene. */
-  readonly stage: () => Promise<Pick<typeof Stage, "Stage">>
+  readonly stage: () => Promise<Pick<typeof Stage, "stageOn">>
   /** Still pictures of it, for lists. */
   readonly snapshot: () => Promise<Pick<typeof Snapshot, "drawPack">>
   /** The sounds of opening it. */

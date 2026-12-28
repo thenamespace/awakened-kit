@@ -5,8 +5,8 @@ A button any website can embed to turn a visitor's NFT into an Agent NFT.
 The widget is in development and not on npm yet.
 
 It is a custom element built with [Lit](https://lit.dev), so it works on any site, with or without a framework. Its
-styles live in a shadow root, so the site's CSS and the widget's never touch. The pack is drawn with
-[three.js](https://threejs.org), and the chain calls go through [`@awakened-fun/sdk`](../sdk/README.md).
+styles live in a shadow root, so the site's CSS and the widget's never touch. The pack is drawn with WebGPU, without a 3D
+library, and the chain calls go through [`@awakened-fun/sdk`](../sdk/README.md).
 
 ## Put it on a page
 
@@ -39,14 +39,20 @@ chain has confirmed it. Registering an agent cannot be undone, and an NFT that i
 
 ### What it loads, and when
 
-| When                                          | What                                                                                       |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| With the page                                 | The button: about 38 kB of JavaScript, and its font (57 kB)                                |
-| When the page is idle                         | The steps, three.js, the visitor's NFTs, and the sounds this site can play. One voice of 8 |
-| When the pointer or keyboard is on the button | The pack, drawn in 3D where nobody sees it                                                 |
+| When                                          | What                                                                                         |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| With the page                                 | The button: about 38 kB of JavaScript, and its font (57 kB)                                  |
+| When the page is idle                         | The steps and the 3D (86 kB), the visitor's NFTs, and the sounds it can play. One voice of 8 |
+| When the pointer or keyboard is on the button | The pack, drawn in 3D where nobody sees it                                                   |
 
 A click opens it at once in any case. Until the 3D is there, a picture of the pack flies out of the button and stands in for it.
 `preload="near"` loads nothing but the button until somebody comes near it. A `config` brings the SDK and your client with it.
+
+### Browsers it needs
+
+The pack needs [WebGPU](https://caniuse.com/webgpu): Chrome and Edge 113, Safari 26 and iOS 26, Firefox 141 on Windows and 147 on
+Macs with Apple silicon, or later. The page has to be on `https`, or on `localhost`. Any other browser shows the button, and opening
+it says so before anybody connects a wallet. The element then sends a `failed` event.
 
 ### What waking sets up
 

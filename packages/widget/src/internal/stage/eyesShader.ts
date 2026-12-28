@@ -14,17 +14,21 @@ const [halfW, halfH] = [(eyeBand.w / 2).toFixed(2), (eyeBand.h / 2).toFixed(2)]
  *
  * @internal
  */
-export const eyeShape = /* glsl */ `
-float eyeTurn(float open){ return smoothstep(0.,.6,open); }
-float eyePart(float open){ return smoothstep(.22,1.,open); }
-float eyeMiddle(float x,float side,float open){ return mix(-.05+1.05*(1.-x*x/6.76),.4167*side,eyeTurn(open)); }
-float eyeWide(float open){ return mix(2.5,3.,eyeTurn(open)); }
-float eyeBand(vec2 p,float style){
-  if(style>2.5) return 1e3;
-  if(style>.5&&style<1.5) return min(min(length(p-vec2(-6.2,0.)),length(p-vec2(6.2,0.)))-6.3,roundBox(p,vec2(16.,1.3),1.3));
-  return roundBox(p,vec2(${halfW},${halfH}),${halfH});
+export const eyeShape = /* wgsl */ `
+fn eyeTurn(open: f32) -> f32 { return smoothstep(0., .6, open); }
+fn eyePart(open: f32) -> f32 { return smoothstep(.22, 1., open); }
+fn eyeMiddle(x: f32, side: f32, open: f32) -> f32 {
+  return mix(-.05 + 1.05 * (1. - x * x / 6.76), .4167 * side, eyeTurn(open));
 }
-vec2 eyeGrid(vec2 p,float style){
-  return style>1.5&&style<2.5?(floor(p/${eyePixel.toFixed(2)})+.5)*${eyePixel.toFixed(2)}:p;
+fn eyeWide(open: f32) -> f32 { return mix(2.5, 3., eyeTurn(open)); }
+fn eyeBand(p: vec2f, style: f32) -> f32 {
+  if (style > 2.5) { return 1e3; }
+  if (style > .5 && style < 1.5) {
+    return min(min(length(p - vec2f(-6.2, 0.)), length(p - vec2f(6.2, 0.))) - 6.3, roundBox(p, vec2f(16., 1.3), 1.3));
+  }
+  return roundBox(p, vec2f(${halfW}, ${halfH}), ${halfH});
+}
+fn eyeGrid(p: vec2f, style: f32) -> vec2f {
+  return select(p, (floor(p / ${eyePixel.toFixed(2)}) + .5) * ${eyePixel.toFixed(2)}, style > 1.5 && style < 2.5);
 }
 `

@@ -1,12 +1,11 @@
 /** The card as it stands in a picture that is shared: awake, turned a little, with its figure out of the frame. */
-import * as THREE from "three"
-
+import { cameraFor } from "../gpu/camera.ts"
+import { Node } from "../gpu/node.ts"
 import type { Look } from "../look/look.ts"
 import type { Face } from "../print/card.ts"
 import { createBackdrop } from "./backdrop.ts"
 import { createCard } from "./card.ts"
 import { inTurn, take } from "./darkroom.ts"
-import { disposeAll } from "./environment.ts"
 
 /** @internal */
 export interface Pose {
@@ -29,15 +28,14 @@ export const drawPortrait = (
   face: Face,
   { height, isLit, size, width, x, y }: Pose
 ): Promise<HTMLCanvasElement> =>
-  inTurn(() => {
-    const scene = new THREE.Scene()
-    const camera = new THREE.PerspectiveCamera(24, width / height, 100, 12_000)
-    camera.position.z = height / 2 / Math.tan((camera.fov * Math.PI) / 360)
+  inTurn(async (gpu) => {
+    const scene = new Node()
     const card = createCard()
+    const wall = createBackdrop()
     const at = [x - width / 2, height / 2 - y] as const
     card.group.position.set(...at, 40)
     card.group.rotation.set(turn.x, turn.y, turn.z)
-    card.group.scale.setScalar(size)
+    card.group.scale.set(size, size, size)
     card.setLook(look)
     card.setAwake(true)
     card.print(face)
@@ -47,7 +45,7 @@ export const drawPortrait = (
     card.figure.uTilt.value.set(turn.y, turn.x)
     scene.add(card.group)
     if (isLit) {
-      const { mesh, setLook, uniforms } = createBackdrop()
+      const { mesh, setLook, uniforms } = wall
       setLook(look)
       mesh.scale.set(width, height, 1)
       uniforms.uDay.value = 1
@@ -60,9 +58,10 @@ export const drawPortrait = (
       uniforms.uFocus.value.set(...at)
       scene.add(mesh)
     }
-    const picture = take(scene, camera, { look, width, height })
-    card.dispose()
-    disposeAll(scene)
-
-    return picture
+    try {
+      return await take(gpu, scene, cameraFor(width, height), { look, width, height })
+    } finally {
+      card.dispose()
+      wall.mesh.dispose()
+    }
   })

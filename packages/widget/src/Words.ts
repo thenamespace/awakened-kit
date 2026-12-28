@@ -110,7 +110,7 @@ export const english = {
   tear: "Tear open {nft}",
   waking: "Waking up.",
   noGraphicsTitle: "This browser can't draw the pack",
-  noGraphicsText: "Turn on hardware acceleration, or try another browser.",
+  noGraphicsText: "Update it, turn on hardware acceleration, or try another browser.",
   // The back of the card
   factName: "Name",
   factAgent: "Agent",

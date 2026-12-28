@@ -2,53 +2,49 @@
  * Whoever was lifted out of the picture, on a sheet of their own in front of the card. Turn the card and they stand clear of it. They
  * never move by themselves.
  */
-import * as THREE from "three"
+import { Mesh } from "../gpu/mesh.ts"
+import { sheetShape } from "../gpu/shape.ts"
+import { none } from "../gpu/texture.ts"
+import { number, pair } from "../gpu/uniforms.ts"
 
-import { premultiplied } from "./blending.ts"
-
-const vertex = /* glsl */ `
-varying vec2 vUv; varying float vAcross; uniform float uPop;
-void main(){
+const shader = /* wgsl */ `
+@vertex fn place(p: Point) -> Seen {
   // The origin is at the feet, so growing lifts the head over the frame.
-  vUv=uv; float grow=mix(1.,1.1,uPop);
-  vec3 p=vec3((uv.x-.5)*grow,uv.y*grow,.004+uPop*(.03+.13*uv.y));
-  vAcross=p.x;
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-}`
-
-const fragment = /* glsl */ `
-precision highp float;
-varying vec2 vUv; varying float vAcross; uniform sampler2D uSelf; uniform float uPop,uHeat,uHalf,uFade; uniform vec2 uTilt;
-void main(){
-  vec4 t=texture2D(uSelf,vUv);
-  if(t.a<.004||abs(vAcross)>uHalf) discard;
+  let grow = mix(1., 1.1, u.uPop);
+  let at = vec3f((p.uv.x - .5) * grow, p.uv.y * grow, .004 + u.uPop * (.03 + .13 * p.uv.y));
+  return Seen(frame.view * u.world * vec4f(at, 1.), p.uv, at, p.normal);
+}
+@fragment fn paint(in: Seen) -> @location(0) vec4f {
+  let t = textureSample(uSelf, sheet, in.uv);
   // A rim of light along whichever side faces the lamp.
-  vec2 to=vec2(.55+uTilt.x*1.5,.8)*.012;
-  float rim=clamp(t.a-texture2D(uSelf,vUv+to).a,0.,1.);
-  vec3 col=t.rgb+rim*.3*uPop;
-  col=mix(col*(1.+uHeat*2.),vec3(1.),uHeat*.82);
+  let to = vec2f(.55 + u.uTilt.x * 1.5, .8) * .012;
+  let rim = saturate(t.a - textureSample(uSelf, sheet, in.uv + to).a);
+  if (t.a < .004 || abs(in.at.x) > u.uHalf) { discard; }
+  var c = t.rgb + rim * .3 * u.uPop;
+  c = mix(c * (1. + u.uHeat * 2.), vec3f(1.), u.uHeat * .82);
   // On a card that is all picture, they fade into the part with the name.
-  float a=t.a*mix(1.,smoothstep(.17,.38,vUv.y),uFade);
-  gl_FragColor=vec4(col*a,a);
+  let a = t.a * mix(1., smoothstep(.17, .38, in.uv.y), u.uFade);
+  return vec4f(c * a, a);
 }`
 
 /** @internal */
-export const createFigure = () => {
+export const createFigure = (order: number) => {
   const uniforms = {
-    uSelf: { value: new THREE.Texture() },
     /** 0 lies flat in the picture, 1 stands out past the frame. */
-    uPop: { value: 0 },
-    uHeat: { value: 0 },
+    uPop: number(),
+    uHeat: number(),
     /** Half the width it may take up, in its own width. */
-    uHalf: { value: 1 },
-    uFade: { value: 0 },
-    uTilt: { value: new THREE.Vector2() }
+    uHalf: number(1),
+    uFade: number(),
+    uTilt: pair()
   }
-  const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(1, 1, 1, 8),
-    new THREE.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: fragment, ...premultiplied })
-  )
-  mesh.frustumCulled = false
+  const mesh = new Mesh(sheetShape(1, 1, 1, 8), {
+    name: "figure",
+    code: shader,
+    uniforms,
+    textures: { uSelf: none },
+    blend: "premultiplied"
+  }, order)
 
   return { mesh, uniforms }
 }

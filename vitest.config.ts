@@ -26,6 +26,9 @@ const shared: ViteUserConfig = {
   }
 }
 
+/** What somebody sees whose browser is too old. */
+const withoutGraphics = "test/browser/Unsupported.browser.test.ts"
+
 // `mergeConfig` concatenates arrays, so a project's own `include` replaces the shared one afterwards, as in Effect.
 const project = (name: string, directory: string, config: ViteUserConfig = {}) => {
   const merged = mergeConfig(shared, mergeConfig({ root: directory, test: { name } }, config))
@@ -41,7 +44,7 @@ export default defineConfig({
       project("@awakened-fun/sdk", "packages/sdk", { test: { include: ["test/unit/**/*.test.ts"] } }),
       project("@awakened-fun/widget", "packages/widget", { test: { include: ["test/unit/**/*.test.ts"] } }),
       project("@awakened-fun/worker", "apps/worker", { test: { include: ["test/unit/**/*.test.ts"] } }),
-      // The widget's flow needs a dialog, WebGL and Web Audio, so it runs in a real browser. `pnpm test` leaves it out.
+      // The widget's flow needs a dialog, WebGPU and Web Audio, so it runs in a real browser. `pnpm test` leaves it out.
       project("@awakened-fun/widget/browser", "packages/widget", {
         test: {
           include: ["test/browser/**/*.browser.test.ts"],
@@ -55,8 +58,32 @@ export default defineConfig({
             viewport: { width: 320, height: 440 },
             screenshotFailures: false,
             // Without movement nothing has to be waited for.
-            provider: playwright({ contextOptions: { reducedMotion: "reduce" } }),
-            instances: [{ browser: "chromium" }]
+            provider: playwright({
+              contextOptions: { reducedMotion: "reduce" },
+              // WebGPU on a machine without a graphics card. The page has to be drawn the same way, or a canvas cannot show it.
+              launchOptions: {
+                args: [
+                  "--enable-unsafe-webgpu",
+                  "--use-webgpu-adapter=swiftshader",
+                  "--use-angle=swiftshader",
+                  "--enable-unsafe-swiftshader",
+                  // On Linux.
+                  "--enable-features=Vulkan",
+                  "--use-vulkan=swiftshader",
+                  "--disable-vulkan-surface",
+                  "--ignore-gpu-blocklist"
+                ]
+              }
+            }),
+            instances: [
+              { browser: "chromium", exclude: [withoutGraphics] },
+              {
+                browser: "chromium",
+                name: "chromium without WebGPU",
+                include: [withoutGraphics],
+                provider: playwright({ launchOptions: { args: ["--disable-blink-features=WebGPU"] } })
+              }
+            ]
           }
         }
       }),

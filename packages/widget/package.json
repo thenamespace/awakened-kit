@@ -68,11 +68,9 @@
   },
   "dependencies": {
     "@awakened-fun/sdk": "workspace:^",
-    "lit": "^3.3.3",
-    "three": "^0.188.0"
+    "lit": "^3.3.3"
   },
   "devDependencies": {
-    "@types/three": "0.188.0",
     "devnet": "catalog:",
     "effect": "catalog:",
     "msw": "catalog:",

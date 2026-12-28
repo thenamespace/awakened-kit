@@ -65,6 +65,13 @@ export const toRgb = (hex: string): Rgb => {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
 }
 
+/** How much light each channel gives, for a shader that adds light up. @internal */
+export const toLight = (hex: string): Rgb => {
+  const [r, g, b] = toRgb(hex)
+
+  return [toLinear(r), toLinear(g), toLinear(b)]
+}
+
 /** @internal */
 export const hexOf = (lch: Lch): string => toHex(fromLch(lch))
 

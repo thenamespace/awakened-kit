@@ -21,7 +21,7 @@ const dataOf = (origin: string, path: Path) => {
         description: pages["/"].description,
         applicationCategory: "DesignApplication",
         operatingSystem: "Any",
-        browserRequirements: "Requires JavaScript and WebGL",
+        browserRequirements: "Requires JavaScript and WebGPU",
         isAccessibleForFree: true,
         offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
         image: `${origin}${pages["/"].image}`,

@@ -1,20 +1,21 @@
 /** The scene over the page. One transparent canvas covers the stage, in CSS pixels, so a finger's position needs only an offset. */
-import * as THREE from "three"
-
+import { type Camera, cameraFor } from "../gpu/camera.ts"
+import { type Gpu, gpuOf } from "../gpu/device.ts"
+import { Node } from "../gpu/node.ts"
+import { Painter } from "../gpu/painter.ts"
 import { clamp, type Rgb, toRgb } from "../look/colour.ts"
 import type { Look } from "../look/look.ts"
 import type { Face } from "../print/card.ts"
 import { card, pack } from "../print/measures.ts"
 import { createBackdrop } from "./backdrop.ts"
 import { createCard } from "./card.ts"
-import { buildEnvironment, disposeAll } from "./environment.ts"
 import { type Act, liftOf, packUnitOf, packY, poses, type Size, unitOf } from "./layout.ts"
 import { createPack, tearY } from "./pack.ts"
 import { createParticles, flights } from "./particles.ts"
 import { createSeam, seamSize } from "./seam.ts"
 import { smooth, Spring } from "./spring.ts"
-import { textureOf } from "./textures.ts"
-import { type Timeline, wait } from "./timeline.ts"
+import { type Studio, studioOf } from "./studio.ts"
+import type { Timeline } from "./timeline.ts"
 
 /** The colours shaders read are written as they are, so they match the page around them. */
 const white: Rgb = [1, 1, 1]
@@ -24,14 +25,15 @@ const hint = { rest: 0.7, length: 3.3 } as const
 
 /** Everything on the stage and how it is drawn. What happens to it is in stage.ts. @internal */
 export class Scene {
-  protected readonly renderer: THREE.WebGLRenderer
-  protected readonly scene = new THREE.Scene()
-  protected readonly camera = new THREE.PerspectiveCamera(24, 1, 100, 6000)
+  private painter: Painter
+  private studio: Promise<Studio>
+  private readonly scene = new Node()
+  private camera: Camera = cameraFor(1, 1)
   protected readonly wall = createBackdrop()
   protected readonly pack = createPack()
   protected readonly card = createCard()
   protected readonly bits = createParticles()
-  protected readonly seam = createSeam()
+  protected readonly seam = createSeam(5)
   protected readonly isCalm: boolean
   protected look: Look | null = null
   protected act: Act = "sealed"
@@ -40,7 +42,6 @@ export class Scene {
   private last = 0
   private time = 0
   private isRunning = false
-  private environment: THREE.Texture | null = null
 
   // Everything a hand or a step can push goes through a spring.
   protected readonly s = {
@@ -95,24 +96,22 @@ export class Scene {
   protected side: 1 | -1 = 1
   protected pointer = { x: 0, y: 0, isOver: false }
 
-  constructor(canvas: HTMLCanvasElement, isCalm: boolean) {
+  constructor(
+    gpu: Gpu,
+    canvas: HTMLCanvasElement,
+    isCalm: boolean,
+    onBroken: (error: unknown) => void
+  ) {
     this.isCalm = isCalm
-    this.renderer = new THREE.WebGLRenderer({
-      canvas,
-      alpha: true,
-      antialias: true,
-      premultipliedAlpha: true,
-      powerPreference: "high-performance"
-    })
-    this.renderer.setClearColor(0, 0)
-    // The foil has to match the exact colours on the page around it.
-    this.renderer.toneMapping = THREE.NeutralToneMapping
+    this.painter = new Painter(gpu, canvas)
+    this.studio = studioOf(gpu)
+    void this.outlive(gpu).catch(onBroken)
     this.seam.mesh.scale.set(pack.w * seamSize.w, seamSize.h, 1)
     this.seam.mesh.position.set(0, tearY, 22)
     this.pack.group.add(this.seam.mesh)
     this.scene.add(this.wall.mesh, this.pack.group, this.card.group, this.bits.mesh)
-    this.pack.group.visible = false
-    this.card.group.visible = false
+    this.pack.group.isVisible = false
+    this.card.group.isVisible = false
   }
 
   /**
@@ -120,24 +119,38 @@ export class Scene {
    * so it is done before anybody looks.
    */
   async warm(): Promise<void> {
-    await this.renderer.compileAsync(this.scene, this.camera)
+    await Promise.all([this.furnish(), this.painter.prepare(this.scene)])
     if (this.isGone) return
     const groups = [this.pack.group, this.card.group]
-    const seen = groups.map(({ visible }) => visible)
-    for (const group of groups) group.visible = true
-    this.renderer.render(this.scene, this.camera)
-    for (const [i, group] of groups.entries()) group.visible = seen[i] ?? false
-    await this.drawn()
+    const seen = groups.map(({ isVisible }) => isVisible)
+    for (const group of groups) group.isVisible = true
+    this.painter.paint(this.scene, this.camera)
+    for (const [i, group] of groups.entries()) group.isVisible = seen[i] ?? false
+    await this.painter.done()
   }
 
-  /** Answers once the graphics card has done all it was asked to. The first picture takes a slow one seconds, and shows nothing until then. */
-  private async drawn(): Promise<void> {
-    const gl = this.renderer.getContext() as WebGL2RenderingContext
-    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
-    if (fence === null) return
-    gl.flush()
-    while (!this.isGone && gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) await wait(0.008)
-    gl.deleteSync(fence)
+  /** Puts the room of the look around everything. */
+  private async furnish(): Promise<void> {
+    const studio = await this.studio
+    if (this.look !== null) this.painter.setRoom(studio(this.look))
+  }
+
+  /** Goes on where it was when the browser takes the graphics card back. A phone does that while somebody signs in their wallet's app. */
+  private async outlive(gpu: Gpu): Promise<void> {
+    await gpu.lost
+    // Nothing can be drawn until there is another.
+    cancelAnimationFrame(this.frame)
+    if (this.isGone) return
+    const next = await gpuOf()
+    if (this.isGone) return
+    this.studio = studioOf(next)
+    this.painter = new Painter(next, this.painter.canvas)
+    await this.furnish()
+    if (!this.isRunning) return this.outlive(next)
+    cancelAnimationFrame(this.frame)
+    this.frame = requestAnimationFrame(this.tick)
+
+    return this.outlive(next)
   }
 
   /** Draws from now on. */
@@ -159,12 +172,12 @@ export class Scene {
     this.isGone = true
     this.pause()
     this.wakeUp?.stop()
-    this.environment?.dispose()
     this.pack.dispose()
     this.card.dispose()
-    disposeAll(this.scene)
-    this.renderer.dispose()
-    this.renderer.forceContextLoss()
+    this.bits.dispose()
+    this.wall.mesh.dispose()
+    this.seam.mesh.dispose()
+    this.painter.dispose()
   }
 
   layout(size: Size): void {
@@ -172,15 +185,10 @@ export class Scene {
     if (w === 0 || h === 0 || (w === this.size.w && h === this.size.h && size.foot === this.size.foot)) return
     this.size = size
     // Sharp enough at 2x, and no more than about five million pixels a frame.
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2, Math.sqrt(5_200_000 / (w * h))))
-    this.renderer.setSize(w, h, false)
-    const distance = h / 2 / Math.tan((this.camera.fov * Math.PI) / 360)
-    this.camera.aspect = w / h
-    this.camera.position.set(0, 0, distance)
-    this.camera.near = distance / 6
-    this.camera.far = distance * 3
+    const sharp = Math.min(window.devicePixelRatio, 2, Math.sqrt(5_200_000 / (w * h)))
+    this.painter.resize(w * sharp, h * sharp)
     this.lift = liftOf(size)
-    this.camera.setViewOffset(w, h, 0, this.lift, w, h)
+    this.camera = cameraFor(w, h, this.lift)
     this.wall.mesh.scale.set(w, h + this.lift * 2, 1)
     this.wall.uniforms.uReach.value = Math.hypot(w, h) * 0.6
     this.wall.uniforms.uUnit.value = this.unit
@@ -191,15 +199,10 @@ export class Scene {
   setLook(look: Look): void {
     if (look === this.look) return
     const { palette } = look
-    if (this.look?.palette.light !== palette.light || this.look.palette.ground !== palette.ground) {
-      this.environment?.dispose()
-      this.environment = buildEnvironment(this.renderer, palette)
-      this.scene.environment = this.environment
-    }
     const link = look.appearance.light.particleImage
-    const picture = link === null ? undefined : look.pictures.get(link)
-    this.bits.setPicture(picture === undefined ? new THREE.Texture() : textureOf(picture, false))
+    this.bits.setPicture(link === null ? undefined : look.pictures.get(link))
     this.look = look
+    void this.furnish()
     this.wall.setLook(look)
     this.seam.uniforms.uTint.value.set(...toRgb(palette.light))
     this.card.setLook(look)
@@ -263,8 +266,8 @@ export class Scene {
     for (const spring of [s.roll, s.dim, s.seam, s.push, s.glow]) settle(spring, 0)
     if (!isInstant) return
     s.turn.jump(isAwake ? 0 : Math.PI)
-    this.pack.group.visible = act === "sealed"
-    this.card.group.visible = act !== "sealed"
+    this.pack.group.isVisible = act === "sealed"
+    this.card.group.isVisible = act !== "sealed"
     this.card.setAwake(isAwake)
   }
 
@@ -361,7 +364,7 @@ export class Scene {
     this.frame = requestAnimationFrame(this.tick)
     this.update(this.last === 0 ? 0.016 : Math.min(0.05, (now - this.last) / 1000))
     this.last = now
-    this.renderer.render(this.scene, this.camera)
+    this.painter.paint(this.scene, this.camera)
   }
 
   private update(dt: number): void {
@@ -382,7 +385,7 @@ export class Scene {
     for (const spring of Object.values(s)) spring.step(dt)
     const shake = this.shakeBy(dt)
     this.poseCard(shake)
-    if (this.pack.group.visible) this.posePack(dt, shake)
+    if (this.pack.group.isVisible) this.posePack(dt, shake)
     this.lightWall(dt)
     this.wall.age(dt)
     this.bits.step(dt)
@@ -418,12 +421,12 @@ export class Scene {
     uniforms.uTilt.value.set(s.tiltY.value + spin * 0.7, s.tiltX.value)
     uniforms.uPop.value = s.pop.value
     figure.uPop.value = s.pop.value
-    figure.uTilt.value.copy(uniforms.uTilt.value)
+    figure.uTilt.value.set(uniforms.uTilt.value.x, uniforms.uTilt.value.y)
     figure.uHeat.value = uniforms.uHeat.value
 
     const light = this.lamp * (1 - s.dim.value * 0.4)
     this.card.setLight(light)
-    this.scene.environmentIntensity = light
+    this.painter.light = light
     const glow = Math.max(0, s.glow.value)
     eyes.uOpen.value = clamp(s.lids.value)
     eyes.uLit.value = clamp(light * 1.3 + s.glow.value * 2)
@@ -459,7 +462,7 @@ export class Scene {
       strip.position.y += ((flight.vy * unit - s.packY.velocity) / scale) * dt
       strip.position.z += 210 * dt
       strip.rotation.z += flight.spin * dt * 0.35
-      if (flight.age > 1.5) group.visible = false
+      if (flight.age > 1.5) group.isVisible = false
     }
     this.seam.mesh.scale.x = pack.w * seamSize.w * this.side
     this.seam.uniforms.uTorn.value = clamp(s.tear.value)
@@ -488,7 +491,7 @@ export class Scene {
   private lightWall(dt: number): void {
     const { s, time } = this
     const wall = this.wall.uniforms
-    const isPacked = this.pack.group.visible && this.stripFlight === null
+    const isPacked = this.pack.group.isVisible && this.stripFlight === null
     const packHalf = (this.packUnit * s.packSize.value) / 2
     if (isPacked) wall.uShadowHalf.value.set(pack.w * packHalf, pack.h * packHalf)
     else wall.uShadowHalf.value.set((s.size.value * card.w) / card.h / 2, s.size.value / 2)

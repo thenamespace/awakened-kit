@@ -1,8 +1,11 @@
 /** The materials: how a printed sheet takes the light. */
-import * as THREE from "three"
-
 import type * as Material from "../../Material.ts"
+import { flat, type Paint } from "../gpu/mesh.ts"
+import { plainTexture, type Texture } from "../gpu/texture.ts"
+import { number, triple } from "../gpu/uniforms.ts"
+import { toLight } from "../look/colour.ts"
 import type { Look } from "../look/look.ts"
+import { surfaceShader } from "./surfaceShader.ts"
 
 interface Kind {
   readonly metal: number
@@ -34,95 +37,91 @@ const kinds: Readonly<Record<Material.Name, Kind>> = {
   glow: { metal: 0.25, rough: 0.4, coat: 0.6, coatRough: 0.2, glow: 0.95, folds: 0.36 }
 }
 
-const shine = /* glsl */ `
-#include <emissivemap_fragment>
-{
-  // Dark ink stays dark, so eyes and text can be read.
-  float rich=clamp(metalnessFactor*1.4,0.,1.)*mix(.14,1.,smoothstep(.01,.2,dot(diffuseColor.rgb,vec3(.3,.59,.11))));
-  vec3 seen=normalize(vViewPosition);
-  float swing=dot(normal.xy,vec2(1.5,1.1))+dot(seen.xy,vec2(1.6,1.1));
-  float across=dot(vMapUv,vec2(1.1,.8));
-  vec3 bow=.5+.5*cos(6.28318*(across*1.2+swing*.8+vec3(0.,.33,.67)));
-  float band=pow(.5+.5*cos(6.28318*(across*.8+swing*.55)),2.);
-  totalEmissiveRadiance+=uHolo*rich*bow*(.1+.5*band)*uLevel;
-  vec2 cell=floor(vMapUv*vec2(170.,255.));
-  vec2 q=fract(cell*vec2(.1234,.4562)); q+=dot(q,q+45.32); float h=fract(q.x*q.y*91.7);
-  float twinkle=pow(.5+.5*cos(h*97.+swing*(9.+h*16.)),14.)*step(.5,fract(h*7.3));
-  totalEmissiveRadiance+=uGlitter*rich*twinkle*mix(vec3(1.),bow,.5)*1.7*uLevel;
-}`
-
-/** @internal */
-export interface Surface {
-  readonly material: THREE.MeshPhysicalMaterial
-  /** `metalness` scales how metallic the kind is, for the card's back, which is printed board. */
-  readonly set: (look: Look, options?: { readonly metalness?: number; readonly mask?: THREE.Texture | null }) => void
-  /** Light through the ink: 1 in the studio, 0 in the dark. */
-  readonly setLight: (level: number) => void
+/** What a plain sheet is: ink on board, without lacquer. @internal */
+export interface Sheet {
+  /** Its own colour, or what the print on it is tinted with. */
+  readonly tint?: string
+  readonly metal: number
+  readonly rough: number
+  readonly coat?: number
+  readonly glow?: number
 }
 
+const uniformsOf = ({ coat = 0, glow = 0, metal, rough, tint = "#ffffff" }: Sheet) => ({
+  uTint: triple(...toLight(tint)),
+  uMetal: number(metal),
+  uRough: number(rough),
+  uCoat: number(coat),
+  uCoatRough: number(0),
+  uFolds: number(),
+  uIsMasked: number(),
+  uFilm: number(),
+  uBrushed: number(),
+  uHolo: number(),
+  uGlitter: number(),
+  uGlow: number(glow),
+  uLevel: number(1)
+})
+
+/** The print, what is pressed out of the sheet, and where it shines. @internal */
+export interface Layers {
+  readonly uPrint?: Texture
+  readonly uRelief?: Texture
+  readonly uMask?: Texture
+}
+
+const white = plainTexture(255, 255, 255, 255)
+/** A sheet with nothing pressed out of it. */
+const level = plainTexture(128, 128, 255, 255)
+
 /** @internal */
-export const createSurface = (map: THREE.Texture, normalMap: THREE.Texture | null): Surface => {
-  const uniforms = { uHolo: { value: 0 }, uGlitter: { value: 0 }, uLevel: { value: 1 } }
-  let glow = 0.3
-  const material = new THREE.MeshPhysicalMaterial({
-    map,
-    normalMap,
-    emissive: 0xffffff,
-    emissiveMap: map,
-    side: THREE.FrontSide,
-    transparent: true
-  })
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms)
-    shader.fragmentShader = `uniform float uHolo,uGlitter,uLevel;\n${
-      shader.fragmentShader.replace("#include <emissivemap_fragment>", shine)
-    }`
-  }
+export const createSurface = (sheet: Sheet, layers: Layers = {}) => {
+  const uniforms = uniformsOf(sheet)
+  let glow = sheet.glow ?? 0
 
   return {
-    material,
-    set: ({ appearance: { material: { shine: polish, type } } }, { mask = null, metalness = 1 } = {}) => {
+    uniforms,
+    /** The same sheet from behind has a paint of its own, with the same numbers. */
+    paint: (side: NonNullable<Paint["side"]> = "front"): Paint => ({
+      name: "surface",
+      code: flat + surfaceShader,
+      uniforms,
+      textures: {
+        uPrint: layers.uPrint ?? white,
+        uRelief: layers.uRelief ?? level,
+        uMask: layers.uMask ?? white
+      },
+      blend: "over",
+      side
+    }),
+    /** `metalness` scales how metallic the kind is, for the card's back, which is printed board. */
+    set: (
+      { appearance: { material: { shine: polish, type } } }: Look,
+      { isFolded = false, isMasked = false, metalness = 1 }: {
+        readonly isFolded?: boolean
+        readonly isMasked?: boolean
+        readonly metalness?: number
+      } = {}
+    ): void => {
       const kind = kinds[type] ?? kinds.foil
       glow = kind.glow
       const rough = polish === null ? kind.rough : 0.95 - 0.92 * polish
-      // With a mask, both are in it.
-      material.metalness = mask === null ? kind.metal * metalness : 1
-      material.roughness = mask === null ? rough : 1
-      material.metalnessMap = mask
-      material.roughnessMap = mask
-      material.clearcoat = kind.coat
-      material.clearcoatMap = mask
-      material.clearcoatRoughness = polish === null ? kind.coatRough : Math.min(kind.coatRough, rough)
-      material.emissiveIntensity = glow
-      material.normalScale.setScalar(kind.folds)
-      material.iridescence = kind.iridescence ?? 0
-      material.iridescenceIOR = 1.5
-      material.iridescenceThicknessMaximum = 390
-      material.anisotropy = kind.anisotropy ?? 0
-      material.anisotropyRotation = 0
+      uniforms.uMetal.value = kind.metal * metalness
+      uniforms.uRough.value = rough
+      uniforms.uCoat.value = kind.coat
+      uniforms.uCoatRough.value = polish === null ? kind.coatRough : Math.min(kind.coatRough, rough)
+      uniforms.uFolds.value = isFolded ? kind.folds : 0
+      uniforms.uIsMasked.value = isMasked ? 1 : 0
+      uniforms.uFilm.value = kind.iridescence ?? 0
+      uniforms.uBrushed.value = kind.anisotropy ?? 0
       uniforms.uHolo.value = kind.holo ?? 0
       uniforms.uGlitter.value = kind.glitter ?? 0
-      material.needsUpdate = true
+      uniforms.uGlow.value = glow
     },
-    setLight: (level) => {
-      material.emissiveIntensity = glow * level
+    /** Light through the ink: 1 in the studio, 0 in the dark. */
+    setLight: (level: number): void => {
+      uniforms.uGlow.value = glow * level
       uniforms.uLevel.value = level
     }
   }
-}
-
-/** The mask of a look, as three.js reads it: coat in red, roughness in green, metal in blue. @internal */
-export const maskPixels = (mask: CanvasRenderingContext2D, { appearance: { material } }: Look): void => {
-  const { height, width } = mask.canvas
-  const kind = kinds[material.type] ?? kinds.foil
-  const rough = material.shine === null ? kind.rough : 0.95 - 0.92 * material.shine
-  const image = mask.getImageData(0, 0, width, height)
-  for (let i = 0; i < image.data.length; i += 4) {
-    const on = (image.data[i] ?? 0) / 255
-    image.data[i] = on * 255
-    image.data[i + 1] = (0.88 + (rough - 0.88) * on) * 255
-    image.data[i + 2] = kind.metal * on * 255
-    image.data[i + 3] = 255
-  }
-  mask.putImageData(image, 0, 0)
 }

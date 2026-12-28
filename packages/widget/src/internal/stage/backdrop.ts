@@ -2,24 +2,20 @@
  * The light around the card. The page is dimmed behind it already: this only takes away more light, or adds some. By default its light is
  * made of dots: lamps in the dark while it wakes, a burst of colour once it has.
  */
-import * as THREE from "three"
-
 import * as Light from "../../Light.ts"
+import { flat, Mesh } from "../gpu/mesh.ts"
+import { sheetShape } from "../gpu/shape.ts"
+import { number, numbers, pair, triple } from "../gpu/uniforms.ts"
 import { cssToHex, toRgb } from "../look/colour.ts"
 import type { Look } from "../look/look.ts"
-import { backdropFragment, backdropVertex, pulseCount } from "./backdropShader.ts"
-import { premultiplied } from "./blending.ts"
-
-const vector = () => ({ value: new THREE.Vector2(1, 1) })
-const colour = () => ({ value: new THREE.Vector3() })
-const number = (value = 0) => ({ value })
+import { backdropShader, pulseCount } from "./backdropShader.ts"
 
 /** @internal */
 export const createBackdrop = () => {
   const uniforms = {
-    uFocus: vector(),
-    uShadowAt: vector(),
-    uShadowHalf: vector(),
+    uFocus: pair(1, 1),
+    uShadowAt: pair(1, 1),
+    uShadowHalf: pair(1, 1),
     uShadow: number(1),
     uShadowTurn: number(1),
     uUnit: number(1),
@@ -39,22 +35,17 @@ export const createBackdrop = () => {
     uField: number(),
     uScreen: number(),
     uStrength: number(1),
-    uFoil: colour(),
-    uLight: colour(),
-    uPulses: { value: Array.from({ length: pulseCount }, () => -1) }
+    uFoil: triple(),
+    uLight: triple(),
+    uPulses: numbers(pulseCount, -1)
   }
-  const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(1, 1),
-    new THREE.ShaderMaterial({
-      uniforms,
-      vertexShader: backdropVertex,
-      fragmentShader: backdropFragment,
-      depthTest: false,
-      ...premultiplied
-    })
-  )
-  mesh.renderOrder = -10
-  mesh.frustumCulled = false
+  const mesh = new Mesh(sheetShape(1, 1), {
+    name: "backdrop",
+    code: flat + backdropShader,
+    uniforms,
+    blend: "premultiplied",
+    hasDepth: false
+  }, -10)
   let next = 0
 
   return {
@@ -70,7 +61,7 @@ export const createBackdrop = () => {
     },
     /** Sends a ring of light out. */
     pulse: (): void => {
-      uniforms.uPulses.value[next] = 0
+      uniforms.uPulses.value = uniforms.uPulses.value.map((age, i) => i === next ? 0 : age)
       next = (next + 1) % pulseCount
     },
     age: (dt: number): void => {

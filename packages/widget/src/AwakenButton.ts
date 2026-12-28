@@ -6,7 +6,7 @@
  * - It shows every step: connecting, choosing, tearing the pack, waking and naming. With a `config` the SDK does the work on the chain.
  *   Without one the site does it, with `actions`.
  * - Importing the module registers nothing. Call `define` once.
- * - The page loads the button and nothing else. What opening needs, such as three.js, the pictures and the sounds, loads when the page is
+ * - The page loads the button and nothing else. What opening needs, such as the 3D, the pictures and the sounds, loads when the page is
  *   idle, and `preload` can put it off. A click before that opens it all the same, with a picture until the rest is there.
  *
  * **Example** (Finding the element)

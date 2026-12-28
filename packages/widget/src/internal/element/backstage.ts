@@ -3,6 +3,7 @@ import type { OwnedNft } from "../../OwnedNft.ts"
 import type { Cue } from "../../Sound.ts"
 import type { Player } from "../audio/player.ts"
 import { learn, voiceFor } from "../audio/speech.ts"
+import { gpuOf } from "../gpu/device.ts"
 import type { Look } from "../look/look.ts"
 import type { Stage } from "../stage/stage.ts"
 import { styles } from "../style/styles.ts"
@@ -28,8 +29,10 @@ const fetchFace = async (link: string | null): Promise<void> => {
 }
 
 /** @internal */
-export interface Needs extends Pick<Host, "looks" | "root" | "settings" | "site" | "tell"> {
+export interface Needs extends Pick<Host, "looks" | "root" | "settings" | "site"> {
   readonly player: Player
+  /** The browser cannot draw the pack, or not any more. */
+  readonly broke: (error: unknown) => void
   /** The step this visitor would start at. */
   readonly first: () => { readonly step: Step; readonly nft: OwnedNft | null }
 }
@@ -58,6 +61,15 @@ export class Backstage {
     const { nft, step } = this.needs.first()
 
     return this.readyFor?.looks === this.needs.looks() && this.readyFor.nft === nft && this.readyFor.step === step
+  }
+
+  /** Says so when the browser cannot. */
+  canDraw(): Promise<boolean> {
+    return gpuOf().then(() => true, (error: unknown) => {
+      this.needs.broke(error)
+
+      return false
+    })
   }
 
   /** Loads what the first step shows, and has the sounds follow. */
@@ -148,17 +160,18 @@ export class Backstage {
   /** Builds the stage, unless there is one. `null` when the browser cannot draw it. */
   private raise({ appearance: { style } }: Look): Promise<Stage | null> {
     const { canvas } = this
-    this.raising ??= styles[style].stage().then(({ Stage: StageOf }) => {
-      // Everything was put away in the meantime.
-      if (canvas !== this.canvas) return null
-      try {
-        this.stage = new StageOf(canvas, isCalm())
-      } catch (error) {
-        this.needs.tell("failed", { error })
-      }
+    const failed = (error: unknown) => {
+      if (canvas === this.canvas) this.needs.broke(error)
 
-      return this.stage
-    })
+      return null
+    }
+    this.raising ??= styles[style].stage().then(({ stageOn }) => stageOn(canvas, isCalm(), failed)).then((stage) => {
+      // Everything was put away in the meantime.
+      if (canvas === this.canvas) return this.stage = stage
+      stage.destroy()
+
+      return null
+    }, failed)
 
     return this.raising
   }

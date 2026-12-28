@@ -143,7 +143,16 @@ export class Awakening {
   constructor(host: Host) {
     this.host = host
     this.player = new Player(host.settings().sound, host.outlet)
-    this.backstage = new Backstage({ ...host, player: this.player, first: () => this.first() })
+    this.backstage = new Backstage({
+      ...host,
+      player: this.player,
+      first: () => this.first(),
+      broke: (error) => {
+        this.isBroken = true
+        host.tell("failed", { error })
+        void this.refresh()
+      }
+    })
   }
 
   get stage(): Stage | null {
@@ -154,6 +163,7 @@ export class Awakening {
   async begin(entrance: Entrance): Promise<void> {
     this.run += 1
     this.reset()
+    this.isBroken = false
     const { nft, step } = this.first()
     if (nft !== null) {
       // The stage tells of its own steps, when it is set.
@@ -162,8 +172,16 @@ export class Awakening {
 
       return this.put(nft, entrance)
     }
+    const { run } = this
+    // Nobody should connect a wallet or choose an NFT first, only to read that it cannot be shown.
+    if (!(await this.backstage.canDraw())) {
+      if (run !== this.run) return
+      this.step = "sealed"
+
+      return this.refresh()
+    }
+    if (run !== this.run) return
     if ("landed" in entrance) {
-      const { run } = this
       await Promise.all([entrance.landed, Promise.race([this.backstage.load(), wait(shortWait)])])
       if (run !== this.run) return
       // Somebody connected, or their NFTs arrived.
@@ -179,6 +197,7 @@ export class Awakening {
 
   /** The site's properties changed while it was open. */
   async follow(): Promise<void> {
+    if (this.isBroken) return
     const { nft, step } = this.first()
     if (step !== "connect") this.meet()
     if (this.step === "sealed" || this.step === "asleep") {
@@ -644,8 +663,10 @@ export class Awakening {
     const stage = await this.backstage.take(look)
     if (run !== this.run) return null
     if (stage === null) {
+      // It can have failed before this, when it was drawn ahead.
       this.isBroken = true
       await this.refresh()
+
       return null
     }
     this.measure()

@@ -352,13 +352,31 @@ export interface Page {
 }
 
 /**
- * How the widget looks and sounds.
+ * The styles: what an NFT wakes up in. `card` is a pack that is torn open, with a card inside.
+ *
+ * @stability unstable
+ * @category constants
+ * @since 0.1.0
+ */
+export const styles = ["card"] as const
+
+/**
+ * What an NFT wakes up in.
  *
  * @stability unstable
  * @category models
  * @since 0.1.0
  */
-export interface Appearance {
+export type Style = typeof styles[number]
+
+/**
+ * The settings that every style has.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface Shared {
   /**
    * The look it starts from. `auto` designs one for each NFT from its picture: see `Design`.
    *
@@ -371,9 +389,7 @@ export interface Appearance {
   /** One pattern, several on top of each other, or `null` for none. */
   readonly pattern?: Pattern.Pattern | ReadonlyArray<Pattern.Pattern> | null | undefined
   readonly material?: Material.Name | Material.Material | undefined
-  readonly print?: Print | undefined
   readonly eyes?: Eyes | undefined
-  readonly card?: Card | undefined
   readonly light?: Light.Light | undefined
   readonly button?: Button | undefined
   readonly page?: Page | undefined
@@ -381,3 +397,34 @@ export interface Appearance {
   readonly share?: Share.Share | undefined
   readonly words?: Partial<Words.Words> | undefined
 }
+
+/**
+ * The settings of the pack and its card.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface CardAppearance extends Shared {
+  /**
+   * What the NFT wakes up in.
+   *
+   * @default "card"
+   */
+  readonly style?: "card" | undefined
+  readonly print?: Print | undefined
+  readonly card?: Card | undefined
+}
+
+/**
+ * How the widget looks and sounds. Its `style` says which settings there are besides the shared ones.
+ *
+ * **Details**
+ *
+ * There is one style now. More will come as new members of this union, so a site that sets no `style` keeps the card.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type Appearance = CardAppearance

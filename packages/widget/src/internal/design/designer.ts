@@ -2,7 +2,7 @@
  * Designs a pack for an NFT. It reads what the picture is like, tries every combination of colours, pattern, material and light on paper,
  * prints the best few, and ranks them by how they came out. The same NFT always gets the same design.
  */
-import type { Appearance, Eyes, Print } from "../../Appearance.ts"
+import type { Appearance, CardAppearance, Eyes, Print } from "../../Appearance.ts"
 import type { OwnedNft } from "../../OwnedNft.ts"
 import type { Artwork } from "../look/artwork.ts"
 import { makeCanvas } from "../look/canvas.ts"
@@ -82,7 +82,7 @@ const corners: Readonly<Record<Theme, number>> = {
 }
 
 /** The parts as an appearance, with what follows from them: the eyes, the shapes and the card. */
-const compose = (recipe: Recipe, art: Art, chance: number): Appearance => {
+const compose = (recipe: Recipe, art: Art, chance: number): CardAppearance => {
   const { finish, motif, scene, scheme } = recipe
   const theme = leading(recipe)
   const isPixel = art.pixel > 0.6

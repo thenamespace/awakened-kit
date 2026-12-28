@@ -4,7 +4,7 @@
  * @stability unstable
  * @since 0.1.0
  */
-import type { Appearance } from "./Appearance.ts"
+import type { CardAppearance } from "./Appearance.ts"
 
 /**
  * The names of all presets.
@@ -48,7 +48,7 @@ export type Name = typeof names[number]
  * @category constants
  * @since 0.1.0
  */
-export const presets: Readonly<Record<Name, Omit<Appearance, "preset">>> = {
+export const presets: Readonly<Record<Name, Omit<CardAppearance, "preset" | "style">>> = {
   /** Foil in the NFT's own colour, with rays. */
   classic: {},
   /** A rainbow that moves with the pack. */

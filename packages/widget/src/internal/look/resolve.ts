@@ -1,4 +1,4 @@
-import type * as Appearance from "../../Appearance.ts"
+import * as Appearance from "../../Appearance.ts"
 import type * as Colors from "../../Colors.ts"
 import type * as Light from "../../Light.ts"
 import type * as Material from "../../Material.ts"
@@ -13,6 +13,7 @@ type Full<A> = { readonly [Key in keyof A]-?: Exclude<A[Key], undefined> }
 
 /** An appearance with every choice made. @internal */
 export interface Resolved {
+  readonly style: Appearance.Style
   readonly colors: Colors.Colors
   readonly patterns: ReadonlyArray<Pattern.Pattern>
   readonly material: Full<Material.Material>
@@ -28,6 +29,7 @@ export interface Resolved {
 }
 
 const defaults: Omit<Resolved, "colors" | "words"> = {
+  style: "card",
   patterns: [{ type: "rays" }],
   material: { type: "foil", shine: null, wrinkles: 1, emboss: 0, on: "all", shineMap: null, embossMap: null },
   print: {
@@ -123,6 +125,8 @@ export const resolve = (appearance: Appearance.Appearance, designed?: Appearance
   const ownsMaterial = materialOf(appearance.material)
 
   return {
+    // As JSON it can be anything, and an unknown preset is the default one too.
+    style: Appearance.styles.find((style) => style === appearance.style) ?? defaults.style,
     colors: merge<Colors.Colors>({}, under, appearance.colors),
     patterns: pattern === undefined
       ? defaults.patterns

@@ -25,6 +25,8 @@ next-env.d.ts
 # ── Repository tooling output ─────────────────────────────────────────────────
 # The chain tests' cached chain state.
 .devnet/
+# What the browser tests saw when they failed.
+.vitest/
 # jsdocs model, bundle-size reports, local release packs, scratchpad probes.
 .data/
 stats.txt

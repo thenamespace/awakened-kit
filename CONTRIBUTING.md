@@ -7,6 +7,7 @@ Thanks for helping improve awakened-kit. Bug fixes, features, tests and document
 - Node.js 26 (pinned in `.node-version`; packages support Node.js 22.19 and later)
 - pnpm 12 (pinned in `package.json`)
 - [Foundry](https://getfoundry.sh) 1.10.1 or later, for the chain tests: `foundryup --install v1.10.1`
+- Chromium, for the browser tests: `pnpm exec playwright install chromium`
 
 ## Setup
 
@@ -43,6 +44,7 @@ Run everything CI runs before opening a pull request:
 ```sh
 pnpm check
 pnpm test:chain
+pnpm test:browser
 ```
 
 | Command             | What it does                                                             |
@@ -52,6 +54,7 @@ pnpm test:chain
 | `pnpm typecheck`    | Type-check with the Effect language service                              |
 | `pnpm test`         | Run the tests once (`pnpm test:watch` to watch)                          |
 | `pnpm test:chain`   | Run the tests on local chains                                            |
+| `pnpm test:browser` | Run the widget's flow in Chromium                                        |
 | `pnpm build`        | Build every package                                                      |
 | `pnpm test:types`   | Run the type tests                                                       |
 | `pnpm test:docs`    | Run the examples in the TSDoc                                            |
@@ -74,6 +77,9 @@ source during development, so tests need no build.
 The chain tests in `packages/sdk/test/chain/` run the real contracts on local chains with
 [devnet](https://www.npmjs.com/package/devnet). The contracts are captured from Ethereum and committed, so the tests
 need anvil but no RPC.
+
+The browser tests in `packages/widget/test/browser/` press the widget's button in Chromium and follow it to the end. They need no
+network.
 
 ## Commits and pull requests
 

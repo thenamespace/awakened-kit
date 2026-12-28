@@ -1,6 +1,6 @@
 # Pull requests, pushes to main, the merge queue and manual runs. Each job runs one stage of
-# `pnpm check`, so a failure names the stage; tests also run on the oldest supported Node. `Chain` is
-# the one stage `pnpm check` leaves out, because it needs anvil. The jobs start together: none waits
+# `pnpm check`, so a failure names the stage; tests also run on the oldest supported Node. `pnpm check`
+# leaves out `Chain`, which needs anvil, and `Browser`, which needs Chromium. The jobs start together: none waits
 # for another, so the run takes as long as its slowest job.
 name: CI
 
@@ -142,6 +142,26 @@ jobs:
           cache: pnpm
           node-version: ${{ matrix.node }}
       - run: pnpm test:chain
+
+  # The widget's flow, from the click to the name, in a real Chromium.
+  browser:
+    name: Browser
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.user.login != 'github-actions[bot]' ||
+      github.event.pull_request.head.repo.full_name != github.repository ||
+      github.head_ref != 'changeset-release/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache: pnpm
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm test:browser
 
   zizmor:
     name: Workflow audit

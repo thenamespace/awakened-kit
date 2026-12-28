@@ -1,3 +1,4 @@
+import { playwright } from "@vitest/browser-playwright"
 import { devnet } from "devnet/vitest/plugin"
 import * as path from "node:path"
 import { defineConfig, mergeConfig, type ViteUserConfig } from "vitest/config"
@@ -40,6 +41,22 @@ export default defineConfig({
       project("@awakened-fun/sdk", "packages/sdk", { test: { include: ["test/unit/**/*.test.ts"] } }),
       project("@awakened-fun/widget", "packages/widget", { test: { include: ["test/unit/**/*.test.ts"] } }),
       project("@awakened-fun/worker", "apps/worker", { test: { include: ["test/unit/**/*.test.ts"] } }),
+      // The widget's flow needs a dialog, WebGL and Web Audio, so it runs in a real browser. `pnpm test` leaves it out.
+      project("@awakened-fun/widget/browser", "packages/widget", {
+        test: {
+          include: ["test/browser/**/*.browser.test.ts"],
+          browser: {
+            enabled: true,
+            headless: true,
+            // A small window: these machines draw without a graphics card.
+            viewport: { width: 420, height: 640 },
+            screenshotFailures: false,
+            // Without movement nothing has to be waited for.
+            provider: playwright({ contextOptions: { reducedMotion: "reduce" } }),
+            instances: [{ browser: "chromium" }]
+          }
+        }
+      }),
       // Chain tests run on devnet, one per worker, so they need anvil. `pnpm test` leaves them out.
       project("@awakened-fun/sdk/devnet", "packages/sdk", {
         plugins: [devnet({ config: "./test/devnet/index.ts", export: "Local", slots: 2 })],

@@ -52,12 +52,13 @@ Dependencies point inward: apps depend on packages, packages never depend on app
 
 | Command               | What it does                                                                       |
 | --------------------- | ---------------------------------------------------------------------------------- |
-| `pnpm check`          | Everything CI runs but the chain tests. Run it before every push.                  |
+| `pnpm check`          | Everything CI runs but the chain and browser tests. Run it before every push.      |
 | `pnpm typecheck`      | Type-check everything with tsrs (TypeScript 7 + Effect diagnostics)                |
 | `pnpm lint`           | oxlint with Effect's rules (`lint:fix` applies fixes)                              |
 | `pnpm format`         | Format with dprint (`format:check` only checks)                                    |
 | `pnpm test`           | Run the unit and script tests once (`test:watch` for watch mode)                   |
 | `pnpm test:chain`     | Run the chain tests: real contracts on local anvil chains (`devnet`)               |
+| `pnpm test:browser`   | Run the widget's flow in Chromium, from the click to the name                      |
 | `pnpm test:live`      | Read real agents on the four chains. Sends nothing; not part of CI                 |
 | `pnpm build`          | `tsc -b`, then each package's build                                                |
 | `pnpm circular`       | Fail on import cycles between modules                                              |
@@ -88,6 +89,7 @@ Use the narrowest validation that covers the change, then `pnpm check` before pu
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Source or tests                | `pnpm lint:fix`, `pnpm format`, `pnpm test <file>`, `pnpm typecheck`                                                               |
 | Reads and writes               | Also `pnpm test:chain`                                                                                                             |
+| The widget's flow or loading   | Also `pnpm test:browser`                                                                                                           |
 | Public API                     | Also `pnpm api-parity`, `pnpm docs:check`, `pnpm build && pnpm api-snapshot`, and `pnpm codegen` when a module is added or removed |
 | Type-level behaviour           | `pnpm test:types <file>`, `pnpm typecheck`                                                                                         |
 | TSDoc examples                 | `pnpm test:docs <file>`, `pnpm docs:check`                                                                                         |
@@ -191,6 +193,8 @@ sleeps (`TestClock`, or await a signal), no polling races, and no retries or rai
 - `test/live/` reads real agents through public servers. Run it after a change to reads, `AdapterScan` or `Agent.verify`.
 - `test/unit/` needs no chain. `test/chain/*.chain.test.ts` runs on the chains `test/devnet/index.ts` declares, and
   needs anvil 1.10.1 or later (`foundryup --install v1.10.1`).
+- `packages/widget/test/browser/*.browser.test.ts` runs the widget in a real Chromium (`pnpm exec playwright install chromium`), without
+  movement. Import `page` and `userEvent` from `vitest/browser`.
 - The agent contracts in those chains come from Ethereum: `test/devnet/captured/`, written by `pnpm devnet:capture` and
   committed. Capture again only to add a contract or move the block, both in `test/devnet/`.
 

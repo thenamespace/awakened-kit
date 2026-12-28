@@ -3,9 +3,11 @@
   "version": "0.1.0",
   "type": "module",
   "license": "Apache-2.0",
-  "description": "Turn an NFT you already own into an Agent NFT",
+  "description": "TypeScript SDK for Agent NFTs: ERC-8004 agents, ERC-6551 wallets, ENS names and x402 payments for NFTs you own",
   "keywords": [
     "agent",
+    "agent-nft",
+    "ai-agents",
     "effect",
     "ens",
     "erc-6551",
@@ -13,8 +15,10 @@
     "erc-8217",
     "ethereum",
     "nft",
+    "token-bound-account",
     "typescript",
-    "viem"
+    "viem",
+    "x402"
   ],
   "homepage": "https://github.com/thenamespace/awakened-kit/tree/main/packages/sdk#readme",
   "bugs": {

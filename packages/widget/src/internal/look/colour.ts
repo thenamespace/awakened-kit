@@ -11,8 +11,10 @@ export interface Lch {
   readonly h: number
 }
 
-const toLinear = (v: number) => (v <= 0.040_45 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
-const toGamma = (v: number) => (v <= 0.003_130_8 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)
+/** Between a channel as a file has it and the light it gives. @internal */
+export const toLinear = (v: number) => (v <= 0.040_45 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+/** @internal */
+export const toGamma = (v: number) => (v <= 0.003_130_8 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)
 
 /** @internal */
 export const clamp = (value: number, low = 0, high = 1): number => Math.min(high, Math.max(low, value))

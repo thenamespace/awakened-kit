@@ -2,7 +2,16 @@
  * Designs a pack for an NFT. It reads what the picture is like, tries every combination of colours, pattern, material and light on paper,
  * prints the best few, and ranks them by how they came out. The same NFT always gets the same design.
  */
-import type { Appearance, CardAppearance, EggAppearance, Eyes, Print } from "../../Appearance.ts"
+import type {
+  Appearance,
+  CardAppearance,
+  EggAppearance,
+  Eyes,
+  Ice,
+  IceAppearance,
+  Print,
+  Printed
+} from "../../Appearance.ts"
 import type { OwnedNft } from "../../OwnedNft.ts"
 import type { Artwork } from "../look/artwork.ts"
 import { makeCanvas } from "../look/canvas.ts"
@@ -114,8 +123,33 @@ const asEgg = ({ card: _, print, style: __, ...rest }: CardAppearance): EggAppea
   print: { font: print?.font, letters: print?.letters, weight: print?.weight }
 })
 
+const ices: Readonly<Record<Theme, Ice>> = {
+  classic: { type: "clear", crystals: "ferns" },
+  pop: { type: "tinted", crystals: "stars" },
+  soft: { type: "cloudy", crystals: "ferns" },
+  night: { type: "black", crystals: "stars" },
+  tech: { type: "clear", crystals: "plain" },
+  craft: { type: "clear", shape: "chunk" }
+}
+
+/** The same for the ice, on which nothing is printed. */
+const asIce = ({ colors, eyes, light, print }: CardAppearance, theme: Theme): IceAppearance => ({
+  style: "ice",
+  colors,
+  eyes,
+  light,
+  print: { font: print?.font, letters: print?.letters, weight: print?.weight },
+  ice: ices[theme]
+})
+
+const inStyle = (style: Appearance["style"], appearance: CardAppearance, recipe: Recipe): Appearance => {
+  if (style === "egg") return asEgg(appearance)
+
+  return style === "ice" ? asIce(appearance, leading(recipe)) : appearance
+}
+
 /** What the site decided itself is not up for change. */
-const partsFor = ({ colors, material, pattern }: Appearance) => {
+const partsFor = ({ colors, material, pattern }: Printed) => {
   const own = { name: "own", themes: [], suits: {} }
 
   return {
@@ -273,7 +307,7 @@ export const design = (nft: OwnedNft, artwork: Artwork, site: Appearance, count:
     const marks = { ...recipe.marks, ...markPrint(data, art) }
 
     return {
-      appearance: site.style === "egg" ? asEgg(appearance) : appearance,
+      appearance: inStyle(site.style, appearance, recipe),
       marks,
       score: total(marks, site.taste ?? {})
     }

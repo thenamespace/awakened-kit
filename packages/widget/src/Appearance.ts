@@ -390,14 +390,81 @@ export interface Egg {
 }
 
 /**
- * The styles: what an NFT wakes up in. `card` is a pack that is torn open, with a card inside. `egg` is an egg that is cracked with a few
- * taps, and whoever is in it hatches.
+ * The block of ice, and the slab that is left of it once somebody woke up in it. The whole picture is in it, so it suits every NFT.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface Ice {
+  /**
+   * What the ice is like. `tinted` has the NFT's own colour.
+   *
+   * @default "clear"
+   */
+  readonly type?: "clear" | "cloudy" | "tinted" | "black" | undefined
+  /**
+   * `block` comes from a mould, and `chunk` was chopped off.
+   *
+   * @default "block"
+   */
+  readonly shape?: "block" | "chunk" | undefined
+  /**
+   * How thick the frost on it is, from 0 to 1.
+   *
+   * @default 0.6
+   */
+  readonly frost?: number | undefined
+  /**
+   * What grew in the frost: feathers, stars, or nothing.
+   *
+   * @default "ferns"
+   */
+  readonly crystals?: "ferns" | "stars" | "plain" | undefined
+  /**
+   * What the back says once it is awake. Each line links to where it can be looked up: ENS, 8004scan, the chain's explorer and OpenSea.
+   *
+   * @default ["name", "agent", "wallet", "nft"]
+   */
+  readonly facts?: ReadonlyArray<Fact> | undefined
+}
+
+/**
+ * What the ice can be like.
  *
  * @stability unstable
  * @category constants
  * @since 0.1.0
  */
-export const styles = ["card", "egg"] as const
+export const iceTypes = ["clear", "cloudy", "tinted", "black"] as const
+
+/**
+ * The shapes of the ice.
+ *
+ * @stability unstable
+ * @category constants
+ * @since 0.1.0
+ */
+export const iceShapes = ["block", "chunk"] as const
+
+/**
+ * What can grow in the frost.
+ *
+ * @stability unstable
+ * @category constants
+ * @since 0.1.0
+ */
+export const crystals = ["ferns", "stars", "plain"] as const
+
+/**
+ * The styles: what an NFT wakes up in. `card` is a pack that is torn open, with a card inside. `egg` is an egg that is cracked with a few
+ * taps, and whoever is in it hatches. `ice` is a block of ice: the frost on it is rubbed off, and it breaks.
+ *
+ * @stability unstable
+ * @category constants
+ * @since 0.1.0
+ */
+export const styles = ["card", "egg", "ice"] as const
 
 /**
  * What an NFT wakes up in.
@@ -430,9 +497,6 @@ export interface Shared {
    */
   readonly cutout?: string | null | undefined
   readonly colors?: Colors.Colors | undefined
-  /** One pattern, several on top of each other, or `null` for none. */
-  readonly pattern?: Pattern.Pattern | ReadonlyArray<Pattern.Pattern> | null | undefined
-  readonly material?: Material.Name | Material.Material | undefined
   readonly eyes?: Eyes | undefined
   readonly light?: Light.Light | undefined
   readonly button?: Button | undefined
@@ -443,13 +507,26 @@ export interface Shared {
 }
 
 /**
+ * The settings of what is printed: the pack and the egg.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface Printed extends Shared {
+  /** One pattern, several on top of each other, or `null` for none. */
+  readonly pattern?: Pattern.Pattern | ReadonlyArray<Pattern.Pattern> | null | undefined
+  readonly material?: Material.Name | Material.Material | undefined
+}
+
+/**
  * The settings of the pack and its card.
  *
  * @stability unstable
  * @category models
  * @since 0.1.0
  */
-export interface CardAppearance extends Shared {
+export interface CardAppearance extends Printed {
   /**
    * What the NFT wakes up in.
    *
@@ -467,12 +544,27 @@ export interface CardAppearance extends Shared {
  * @category models
  * @since 0.1.0
  */
-export interface EggAppearance extends Shared {
+export interface EggAppearance extends Printed {
   /** What the NFT wakes up in. */
   readonly style: "egg"
   /** The font of the labels, and the brand on a picture that is shared. */
   readonly print?: Pick<Print, "brand" | "font" | "letters" | "logo" | "weight"> | undefined
   readonly egg?: Egg | undefined
+}
+
+/**
+ * The settings of the block of ice.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface IceAppearance extends Shared {
+  /** What the NFT wakes up in. */
+  readonly style: "ice"
+  /** The font of what is written in the frost, and the brand on a picture that is shared. */
+  readonly print?: Pick<Print, "brand" | "font" | "letters" | "logo" | "weight"> | undefined
+  readonly ice?: Ice | undefined
 }
 
 /**
@@ -492,8 +584,21 @@ export interface EggAppearance extends Shared {
  * appearance.style // => "egg"
  * ```
  *
+ * **Example** (A block of ice)
+ *
+ * ```ts import.meta.vitest
+ * import type { Appearance } from "@awakened-fun/widget"
+ *
+ * const appearance: Appearance.Appearance = {
+ *   style: "ice",
+ *   ice: { type: "tinted", shape: "chunk", crystals: "stars" }
+ * }
+ *
+ * appearance.style // => "ice"
+ * ```
+ *
  * @stability unstable
  * @category models
  * @since 0.1.0
  */
-export type Appearance = CardAppearance | EggAppearance
+export type Appearance = CardAppearance | EggAppearance | IceAppearance

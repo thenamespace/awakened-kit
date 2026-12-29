@@ -10,6 +10,7 @@ import type { Box, Size } from "../stage/layout.ts"
 import type { Pose } from "../stage/portrait.ts"
 import type { CardStage } from "./card/stage.ts"
 import type { EggStage } from "./egg/stage.ts"
+import type { IceStage } from "./ice/stage.ts"
 
 type Print = (context: CanvasRenderingContext2D, look: Look) => void
 
@@ -28,7 +29,7 @@ export interface Cover {
 }
 
 /** The scene. `style` tells which one it is. @internal */
-export type Stage = CardStage | EggStage
+export type Stage = CardStage | EggStage | IceStage
 
 /** Fails in a browser without WebGPU. `onBroken` hears of it when that happens later. */
 type StageOn = (canvas: HTMLCanvasElement, isCalm: boolean, onBroken: (error: unknown) => void) => Promise<Stage>
@@ -67,5 +68,12 @@ export const styles: Readonly<Record<Style, Parts>> = {
     snapshot: () => import("./egg/snapshot.ts"),
     portrait: () => import("./egg/portrait.ts"),
     cues: { open: ["crack", "shell"], stir: "knock", burst: "shatter" }
+  },
+  ice: {
+    cover: () => import("./ice/cover.ts"),
+    stage: () => import("./ice/stage.ts"),
+    snapshot: () => import("./ice/snapshot.ts"),
+    portrait: () => import("./ice/portrait.ts"),
+    cues: { open: ["frost", "melt"], stir: "creak", burst: "smash" }
   }
 }

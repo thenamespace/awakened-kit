@@ -4,7 +4,7 @@
  * @stability unstable
  * @since 0.1.0
  */
-import type { CardAppearance } from "./Appearance.ts"
+import type { CardAppearance, IceAppearance } from "./Appearance.ts"
 
 /**
  * The names of all presets.
@@ -48,7 +48,7 @@ export type Name = typeof names[number]
  * @category constants
  * @since 0.1.0
  */
-export const presets: Readonly<Record<Name, Omit<CardAppearance, "preset" | "style">>> = {
+export const presets: Readonly<Record<Name, Omit<CardAppearance, "preset" | "style"> & Pick<IceAppearance, "ice">>> = {
   /** Foil in the NFT's own colour, with rays. */
   classic: {},
   /** A rainbow that moves with the pack. */
@@ -57,6 +57,7 @@ export const presets: Readonly<Record<Name, Omit<CardAppearance, "preset" | "sty
     pattern: { type: "triangles", strength: 0.8, vary: 1 },
     material: { type: "holographic" },
     card: { holo: "cracked", holoStrength: 1.4 },
+    ice: { crystals: "stars" },
     light: { field: "aurora", particles: "sparks", amount: 1.4 }
   },
   /** A comic book: a bang, printed dots and thick letters. */
@@ -79,6 +80,7 @@ export const presets: Readonly<Record<Name, Omit<CardAppearance, "preset" | "sty
       }]
     },
     card: { layout: "frame", holo: "none", border: "#0d0d0f", paper: "#ffd400", ink: "#0d0d0f", corners: 0.2 },
+    ice: { type: "tinted", shape: "chunk" },
     light: { field: "rays", particles: "confetti", amount: 1.5 }
   },
   /** Big pixels, from the pattern to the light. */
@@ -94,6 +96,7 @@ export const presets: Readonly<Record<Name, Omit<CardAppearance, "preset" | "sty
     },
     eyes: { style: "pixel" },
     card: { layout: "frame", corners: 0, holo: "none" },
+    ice: { crystals: "plain" },
     light: { field: "rings", screen: "pixels", particles: "pixels", amount: 1.4 }
   },
   /** One colour and a small text. */
@@ -104,6 +107,7 @@ export const presets: Readonly<Record<Name, Omit<CardAppearance, "preset" | "sty
     print: { brand: null, weight: 500, edge: "straight" },
     eyes: { style: "bare", size: 0.8 },
     card: { holo: "none", corners: 0.25 },
+    ice: { crystals: "plain", frost: 0.4 },
     light: { field: "glow", screen: "smooth", particles: "none", strength: 0.8 }
   },
   /** Gold on black, like a banknote. */
@@ -125,6 +129,7 @@ export const presets: Readonly<Record<Name, Omit<CardAppearance, "preset" | "sty
     },
     eyes: { band: "#d9b25c", eye: "#17150f" },
     card: { layout: "frame", border: "#d9b25c", paper: "#12100b", ink: "#e9c877", holo: "sparkle", corners: 0.15 },
+    ice: { type: "black" },
     light: { field: "glow", particles: "sparks", colors: ["#d9b25c", "#fff1c9"], amount: 1.3 }
   },
   /** A night sky. */
@@ -133,6 +138,7 @@ export const presets: Readonly<Record<Name, Omit<CardAppearance, "preset" | "sty
     pattern: [{ type: "nebula", colors: "accents", strength: 0.6 }, { type: "stars", colors: ["#ffffff"] }],
     material: { type: "pearl" },
     card: { holo: "cosmos", holoStrength: 1.5, layout: "full" },
+    ice: { type: "black", crystals: "stars" },
     light: { field: "stars", particles: "stars", amount: 1.4 }
   },
   /** Soft colours and sweets. */
@@ -143,6 +149,7 @@ export const presets: Readonly<Record<Name, Omit<CardAppearance, "preset" | "sty
     print: { label: "plate", edge: "wave" },
     eyes: { style: "goggles", band: "#ffffff", eye: "#ff5fa8" },
     card: { corners: 0.9, holo: "stripes" },
+    ice: { type: "tinted", crystals: "stars" },
     light: { field: "rings", particles: "hearts", colors: ["#ff8fc7", "#fff3a1"], amount: 1.2 }
   },
   /** Bright lines in the dark. */
@@ -158,6 +165,7 @@ export const presets: Readonly<Record<Name, Omit<CardAppearance, "preset" | "sty
     print: { label: "plate", strip: { color: "#ff2bd6", ink: "#ffffff" } },
     eyes: { band: "#21e6ff", eye: "#07040f" },
     card: { layout: "full", holo: "stripes", border: "#21e6ff" },
+    ice: { type: "black", crystals: "plain" },
     light: { field: "lightning", screen: "lines", colors: ["#ff2bd6", "#21e6ff"], particles: "sparks", amount: 1.4 }
   },
   /** Warm stripes from the seventies. */
@@ -168,6 +176,7 @@ export const presets: Readonly<Record<Name, Omit<CardAppearance, "preset" | "sty
     print: { label: "band", strip: { color: "#3a2418", ink: "#f3e3c3" } },
     eyes: { band: "#3a2418", eye: "#f3e3c3" },
     card: { layout: "frame", paper: "#f3e3c3", ink: "#3a2418", holo: "none", corners: 0.3 },
+    ice: { type: "tinted" },
     light: { field: "rays", particles: "confetti", colors: ["#d9542b", "#ffcf87"] }
   },
   /** Leaves and paper. */
@@ -183,6 +192,7 @@ export const presets: Readonly<Record<Name, Omit<CardAppearance, "preset" | "sty
     print: { label: "plate" },
     eyes: { band: "#f1f0dc", eye: "#1d3c2f" },
     card: { holo: "none", corners: 0.5 },
+    ice: { shape: "chunk" },
     light: { field: "smoke", particles: "petals", colors: ["#a9c46c", "#e8f7a8"], screen: "smooth" }
   },
   /** Brown paper and a stamp. */
@@ -193,6 +203,7 @@ export const presets: Readonly<Record<Name, Omit<CardAppearance, "preset" | "sty
     print: { barcode: true, letters: "upper", strip: { color: "#2b1c10", ink: "#e9c9a0" }, edge: "straight" },
     eyes: { band: "#2b1c10", eye: "#e9c9a0" },
     card: { layout: "frame", paper: "#c69c6d", ink: "#2b1c10", holo: "none", corners: 0.1 },
+    ice: { type: "cloudy", shape: "chunk" },
     light: { field: "smoke", particles: "foil", colors: ["#c69c6d", "#ffe2b8"] }
   },
   /** Green letters on a black screen. */
@@ -221,6 +232,7 @@ export const presets: Readonly<Record<Name, Omit<CardAppearance, "preset" | "sty
       holoStrength: 0.4,
       corners: 0.05
     },
+    ice: { type: "black", crystals: "plain", frost: 0.4 },
     light: { field: "rings", screen: "lines", particles: "pixels", colors: ["#1c7a43", "#4dff91"] }
   },
   /** Petals on a pale sky. */
@@ -236,6 +248,7 @@ export const presets: Readonly<Record<Name, Omit<CardAppearance, "preset" | "sty
     print: { align: "center", strip: { color: "#f06a98", ink: "#ffffff" }, edge: "wave" },
     eyes: { style: "bare", eye: "#7a2443" },
     card: { holo: "rainbow", holoStrength: 0.8, corners: 0.7 },
+    ice: { type: "tinted" },
     light: { field: "glow", particles: "petals", colors: ["#ff9dbd", "#ffe3ec"], amount: 1.8 }
   },
   /** A technical drawing. */
@@ -252,6 +265,7 @@ export const presets: Readonly<Record<Name, Omit<CardAppearance, "preset" | "sty
     },
     eyes: { style: "none" },
     card: { layout: "frame", holo: "none", border: "#eaf2ff", corners: 0 },
+    ice: { type: "tinted" },
     light: { field: "rays", screen: "crosses", colors: ["#5d8df0", "#eaf2ff"], particles: "none" }
   },
   /** The NFT's own picture all over the pack. */
@@ -261,6 +275,7 @@ export const presets: Readonly<Record<Name, Omit<CardAppearance, "preset" | "sty
     print: { label: "band", brand: null },
     eyes: { style: "none" },
     card: { layout: "full", holo: "sparkle" },
+    ice: { frost: 0.2 },
     light: { field: "glow", screen: "smooth" }
   }
 }

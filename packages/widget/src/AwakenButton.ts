@@ -3,7 +3,7 @@
  *
  * **Details**
  *
- * - It shows every step: connecting, choosing, opening the pack or the egg, waking and naming. With a `config` the SDK does the work on the chain.
+ * - It shows every step: connecting, choosing, opening the pack, the egg or the ice, waking and naming. With a `config` the SDK does the work on the chain.
  *   Without one the site does it, with `actions`.
  * - Importing the module registers nothing. Call `define` once.
  * - The page loads the button and nothing else. What opening needs, such as the 3D, the pictures and the sounds, loads when the page is
@@ -167,7 +167,7 @@ export class AwakenButton extends LitElement {
   declare parent: string
   /**
    * When to load what opening needs, the visitor's NFTs included: `idle` once the page has nothing better to do, and `near` when the pointer or the keyboard is on the
-   * button. Either way a click opens it at once: until the rest is there, it shows a picture of the pack or the egg.
+   * button. Either way a click opens it at once: until the rest is there, it shows a picture of the pack, the egg or the ice.
    */
   declare preload: "idle" | "near"
 

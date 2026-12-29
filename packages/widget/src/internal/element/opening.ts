@@ -69,7 +69,7 @@ const tearing: Create = (root, awakening) => {
     stage.holdTear()
     for (let i = 1; i <= 26; i++) {
       stage.tear((i / 26) ** 1.4, 0.75)
-      player.tear(0.5 + i / 40)
+      player.rub("tear", 0.5 + i / 40)
       await wait(0.016)
     }
     await open()
@@ -97,7 +97,7 @@ const tearing: Create = (root, awakening) => {
       const room = side === 1 ? left + w - start : start - left
       const next = Math.min(1, Math.max(progress, (dx * side) / Math.max(room * 0.94, w * 0.4)))
       const speed = Math.abs(vx) / 900
-      if (next > progress && stepX !== 0) player.tear(speed)
+      if (next > progress && stepX !== 0) player.rub("tear", speed)
       progress = next
       stage.tear(next, Math.min(1.2, speed), side)
       if (next > 0.94) void open()
@@ -170,5 +170,68 @@ const cracking: Create = (root, awakening) => {
   }
 }
 
+/** The frost comes off where the finger goes. Once enough of it is gone, the rest melts. */
+const rubbing: Create = (root, awakening) => {
+  let isSweeping = false
+  const stageOf = () => stageIn(awakening, "ice")
+
+  const open = () => {
+    const stage = stageOf()
+
+    return stage === null || awakening.isOpened
+      ? Promise.resolve()
+      : awakening.open(() => stage.open({ clear: () => void awakening.player.play("melt") }))
+  }
+
+  /** Rubs it for somebody who taps or presses a key. */
+  const byKey = async (): Promise<void> => {
+    const { nft, player } = awakening
+    const stage = stageOf()
+    if (stage === null || isSweeping || awakening.isBusy || awakening.isOpened) return
+    isSweeping = true
+    root()?.setAttribute("data-held", "")
+    await stage.sweep({ rub: (speed) => player.rub("frost", speed) })
+    isSweeping = false
+    root()?.removeAttribute("data-held")
+    if (!awakening.isLeaving && nft === awakening.nft) await open()
+  }
+
+  const drag = new Drag(root, {
+    onStart: (at) => {
+      if (awakening.isOpened) return
+      root()?.setAttribute("data-held", "")
+      stageOf()?.hold(at)
+    },
+    onMove: ({ vx, vy, x, y }) => {
+      const stage = stageOf()
+      if (stage === null || awakening.isOpened) return
+      const speed = Math.min(1.5, Math.hypot(vx, vy) / 900)
+      awakening.player.rub("frost", speed)
+      if (stage.rub({ x, y }, speed)) void open()
+    },
+    onEnd: (_, { isLost, isTap }) => {
+      root()?.removeAttribute("data-held")
+      if (awakening.isOpened) return
+      if (isTap && !isLost) void byKey()
+      else stageOf()?.letBe()
+    }
+  })
+
+  return {
+    drag,
+    byKey: () => void byKey(),
+    reach: { left: 24, right: 24 },
+    cursor: "grab",
+    say: ({ frostHint, frostTap, iceFlip, rub: label, rubTitle, sealedText }) => ({
+      label,
+      title: rubTitle,
+      text: sealedText,
+      write: frostHint,
+      tap: frostTap,
+      flip: iceFlip
+    })
+  }
+}
+
 /** @internal */
-export const openings: Readonly<Record<Style, Create>> = { card: tearing, egg: cracking }
+export const openings: Readonly<Record<Style, Create>> = { card: tearing, egg: cracking, ice: rubbing }

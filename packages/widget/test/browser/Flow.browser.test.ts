@@ -169,6 +169,70 @@ describe("with an egg", () => {
   })
 })
 
+describe("with a block of ice", () => {
+  const rub = "Rub the frost off Toad #7"
+  const awaken = () => page.getByRole("button", { name: "Awaken" })
+  let site: ReturnType<typeof put>
+
+  /** The mouse goes down on the block, or moves, at a point of it from 0 to 1. */
+  const mouse = (type: "pointerdown" | "pointermove", x: number, y: number) => {
+    const block = page.getByRole("button", { name: rub }).element()
+    const { height, left, top, width } = block.getBoundingClientRect()
+    const at = { clientX: left + width * x, clientY: top + height * y }
+    block.dispatchEvent(new PointerEvent(type, { ...at, pointerId: 1, bubbles: true, composed: true }))
+  }
+  const drawn = () => new Promise(requestAnimationFrame)
+  const letGo = () => document.body.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, bubbles: true }))
+
+  beforeEach(async () => {
+    site = put({ nft, appearance: { style: "ice" }, actions: { awaken: async () => ({ agentId: "12" }) } })
+    const step = site.told("step")
+    await press(/wake/iu)
+    await step
+    // It lies nowhere until its first frame is drawn, which was asked for before this one.
+    await drawn()
+  })
+  afterEach(() => site[Symbol.dispose]())
+
+  it("opens once enough of the frost is wiped off, and the NFT wakes up in its ice", async () => {
+    const awake = site.told<{ readonly agentId: string }>("awake")
+
+    mouse("pointerdown", 0.1, 0.25)
+    mouse("pointermove", 0.9, 0.25)
+    letGo()
+    // One stroke is not enough. The words leave as soon as it opens.
+    await drawn()
+    assert.isNotNull(page.getByText("Rub the frost off", { exact: true }).query())
+    mouse("pointerdown", 0.9, 0.45)
+    mouse("pointermove", 0.1, 0.45)
+    mouse("pointermove", 0.9, 0.65)
+    letGo()
+    await press("Awaken")
+
+    assert.strictEqual((await awake).agentId, "12")
+    await expect.element(page.getByRole("button", { name: "Turn the ice around" })).toBeVisible()
+  })
+
+  it("says that it is asleep to somebody who let go only after it opened", async () => {
+    mouse("pointerdown", 0.1, 0.25)
+    mouse("pointermove", 0.9, 0.25)
+    mouse("pointermove", 0.1, 0.5)
+    mouse("pointermove", 0.9, 0.65)
+    await expect.element(awaken()).toBeVisible()
+    letGo()
+
+    const words = page.getByText("Toad #7 is asleep")
+    await expect.poll(() => words.element().checkVisibility({ opacityProperty: true })).toBe(true)
+  })
+
+  it("opens with one press of a key", async () => {
+    page.getByRole("button", { name: rub }).element().focus()
+    await userEvent.keyboard("{Enter}")
+
+    await expect.element(awaken()).toBeVisible()
+  })
+})
+
 it("shows the newest style when the site changes it while the first one is being built", async () => {
   using site = put({ nft, actions: { awaken: async () => ({}) } })
   await press(/wake/iu)

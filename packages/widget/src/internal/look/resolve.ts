@@ -22,6 +22,7 @@ export interface Resolved {
   readonly eyes: Full<Appearance.Eyes>
   readonly card: Full<Appearance.Card>
   readonly egg: Full<Appearance.Egg>
+  readonly ice: Full<Appearance.Ice>
   /** What the back says, in the style that is shown. */
   readonly facts: ReadonlyArray<Appearance.Fact>
   readonly light: Full<Light.Light>
@@ -71,6 +72,7 @@ const defaults: Omit<Resolved, "colors" | "facts" | "words"> = {
     facts
   },
   egg: { wrap: null, inside: "#efe4d2", paper: "#fffaf0", ink: null, isLifted: true, facts },
+  ice: { type: "clear", shape: "block", frost: 0.6, crystals: "ferns", facts },
   light: {
     field: "rays",
     screen: "dots",
@@ -111,6 +113,9 @@ interface Every {
   readonly print?: Appearance.Print | undefined
   readonly card?: Appearance.Card | undefined
   readonly egg?: Appearance.Egg | undefined
+  readonly ice?: Appearance.Ice | undefined
+  readonly pattern?: Appearance.Printed["pattern"]
+  readonly material?: Appearance.Printed["material"]
 }
 
 /** What is set in `over` on top of `under`. An `undefined` counts as not set. */
@@ -120,7 +125,7 @@ const merge = <A extends object>(under: A, ...over: ReadonlyArray<object | undef
   return Object.assign({}, under, ...over.map((part) => Object.fromEntries(Object.entries(part ?? {}).filter(isSet))))
 }
 
-const materialOf = (material: Appearance.Appearance["material"]) =>
+const materialOf = (material: Appearance.Printed["material"]) =>
   typeof material === "string" ? { type: material } : material
 
 const isLayers = (
@@ -135,19 +140,20 @@ const isLayers = (
 export const resolve = (appearance: Appearance.Appearance, designed?: Appearance.Appearance): Resolved => {
   const name = appearance.preset ?? "classic"
   const preset: Appearance.Appearance = designed ?? (name === "auto" ? undefined : presets[name]) ?? presets.classic
-  const pattern = appearance.pattern === undefined ? preset.pattern : appearance.pattern
   // The settings of the other styles stay as they are: they can be there in JSON, and do nothing.
   const own: Every = appearance
   const base: Every = preset
+  const pattern = own.pattern === undefined ? base.pattern : own.pattern
   const print = merge(defaults.print, base.print, own.print)
   // As JSON it can be anything, and an unknown preset is the default one too.
   const style = Appearance.styles.find((one) => one === appearance.style) ?? defaults.style
   const egg = merge(defaults.egg, base.egg, own.egg)
   const card = merge(defaults.card, base.card, own.card)
+  const ice = merge(defaults.ice, base.ice, own.ice)
   // A site's own foil is one decision: the preset's text and accent colours were chosen for another one.
   const under = appearance.colors?.foil ? { mood: preset.colors?.mood } : preset.colors
   const light = merge(defaults.light, preset.light, appearance.light)
-  const ownsMaterial = materialOf(appearance.material)
+  const ownsMaterial = materialOf(own.material)
 
   return {
     style,
@@ -163,14 +169,15 @@ export const resolve = (appearance: Appearance.Appearance, designed?: Appearance
     material: merge(
       defaults.material,
       // The settings of the preset's material belong to that material.
-      ownsMaterial?.type === undefined ? materialOf(preset.material) : undefined,
+      ownsMaterial?.type === undefined ? materialOf(base.material) : undefined,
       ownsMaterial
     ),
     print: { ...print, strip: merge(defaults.print.strip, base.print?.strip, own.print?.strip) },
     eyes: merge(defaults.eyes, preset.eyes, appearance.eyes),
     card,
     egg,
-    facts: style === "egg" ? egg.facts : card.facts,
+    ice: { ...ice, frost: clamp(ice.frost) },
+    facts: { card, egg, ice }[style].facts,
     light: { ...light, speed: clamp(light.speed, 0.25, 4) },
     button: merge(defaults.button, preset.button, appearance.button),
     page: merge(defaults.page, preset.page, appearance.page),

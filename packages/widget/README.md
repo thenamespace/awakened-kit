@@ -29,7 +29,7 @@ button.account = account // null when nobody is connected
 document.body.append(button)
 ```
 
-The visitor connects, picks one of their NFTs, opens its pack or cracks its egg, and approves in their own wallet. It wakes up once the
+The visitor connects, picks one of their NFTs, opens its pack, cracks its egg or rubs the frost off its ice, and approves in their own wallet. It wakes up once the
 chain has confirmed it. Registering an agent cannot be undone, and an NFT that is an agent already is never registered again.
 
 - Make `config` once. Another object makes the widget look for the visitor's NFTs again, which is what you want after a mint.
@@ -45,7 +45,7 @@ chain has confirmed it. Registering an agent cannot be undone, and an NFT that i
 | When the page is idle                         | The steps and the 3D (90 kB), the visitor's NFTs, and the sounds it can play. One voice of 8 |
 | When the pointer or keyboard is on the button | The first scene, drawn where nobody sees it                                                  |
 
-A click opens it at once in any case. Until the 3D is there, a picture of the pack or the egg flies out of the button and
+A click opens it at once in any case. Until the 3D is there, a picture of the pack, the egg or the ice flies out of the button and
 stands in for it. A site loads the code and the sounds of its own style only.
 `preload="near"` loads nothing but the button until somebody comes near it. A `config` brings the SDK and your client with it.
 
@@ -148,8 +148,11 @@ widget sends nothing by itself.
 | --------------------- | -------------------------------------------------------------- | ---------------- |
 | `"card"`, the default | Tears a sealed pack open. The NFT rises out of it as a card    | `print`, `card`  |
 | `"egg"`               | Cracks an egg with three taps. The character hatches out of it | `egg`            |
+| `"ice"`               | Rubs the frost off a block of ice. The NFT wakes up inside     | `ice`            |
 
-Colours, patterns, materials, eyes, light and sounds work with both.
+Colours, eyes, light and sounds work with all of them. Patterns and materials are for the card and the egg.
+
+Ice suits every NFT: it shows the whole picture, whatever is on it.
 
 ```ts
 button.appearance = {
@@ -165,6 +168,10 @@ button.appearance = {
 
 ```ts
 button.appearance = { style: "egg", preset: "auto", egg: { paper: "#fffaf0", inside: "#efe4d2" } }
+```
+
+```ts
+button.appearance = { style: "ice", ice: { type: "tinted", shape: "chunk", frost: 0.8, crystals: "stars" } }
 ```
 
 The character is cut out of the NFT's picture in the browser. That works when it stands in front of a plain or a softly shaded

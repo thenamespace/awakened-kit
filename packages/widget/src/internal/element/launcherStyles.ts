@@ -144,20 +144,31 @@ export const launcherStyles = css`
   .small-card {
     border-radius: 5px;
   }
-  /* An egg brings its own light, and its shape is in the picture. */
+  /* An egg and a block of ice bring their own light, and their shape is in the picture. */
   .thing[data-of="egg"] {
     width: 51px;
   }
   [data-style="pill"] .thing[data-of="egg"] {
     width: 42px;
   }
-  [data-of="egg"] :is(.small-pack, .small-card) {
+  /* As high as the others would be too much of it. */
+  .thing[data-of="ice"] {
+    width: 52px;
+    height: 60px;
+    margin-top: -18px;
+  }
+  [data-style="pill"] .thing[data-of="ice"] {
+    width: 42px;
+    height: 49px;
+    margin-top: -15px;
+  }
+  :is([data-of="egg"], [data-of="ice"]) :is(.small-pack, .small-card) {
     overflow: visible;
     background: none;
     box-shadow: none;
     filter: drop-shadow(0 4px 5px rgb(0 0 0 / 0.45));
   }
-  [data-of="egg"] :is(.small-pack, .small-card)::after {
+  :is([data-of="egg"], [data-of="ice"]) :is(.small-pack, .small-card)::after {
     content: none;
   }
   .small-card::after {

@@ -371,8 +371,13 @@ export class Awakening {
     const { stage } = this
     if (stage === null) return
     stage.stir()
-    const { stir } = styles[stage.style].cues
-    if (stir !== null) this.player.play(stir)
+    this.strain(stage, 0)
+  }
+
+  /** What it sounds like when somebody moves in it, `trim` dB louder than it is at first. */
+  private strain({ style }: Stage, trim: number): void {
+    const { stir } = styles[style].cues
+    if (stir !== null) this.player.play(stir, { trim })
   }
 
   /** Remembers that an NFT is awake, and tells the page the first time. */
@@ -405,6 +410,7 @@ export class Awakening {
     await stage.wake({
       eyes: () => void player.play("eyes"),
       turn: () => void player.play("turn"),
+      split: (trim) => this.strain(stage, trim),
       burst: () => {
         player.play("reveal")
         const { burst } = styles[stage.style].cues

@@ -17,6 +17,10 @@ const takes: Readonly<Record<Cue, ReadonlyArray<readonly [recording: Recording, 
   shell: [["shell", -4]],
   knock: [["knock", -13]],
   shatter: [["shatter", -6]],
+  frost: [["frost", -21]],
+  melt: [["melt", -5]],
+  creak: [["creak1", -14], ["creak2", -17]],
+  smash: [["smash", -6]],
   land: [["land", -9]],
   build: [["build", -1.5]],
   eyes: [["eyes", -14]],
@@ -64,6 +68,26 @@ interface PlayOptions {
   readonly take?: number
 }
 
+/** What gives way under a moving hand: many short pieces of a recording. */
+type Rubbed = Extract<Cue, "tear" | "frost">
+
+interface Grain {
+  /** Seconds, and how much longer it can be. */
+  readonly length: readonly [least: number, more: number]
+  /** Milliseconds until the next one, for a hand that is fast, and how much longer that is for one that is slow. */
+  readonly gap: readonly [fast: number, slow: number]
+  /** How much they differ in dB, and how much louder a fast hand is. */
+  readonly uneven: number
+  readonly push: number
+}
+
+const grains: Readonly<Record<Rubbed, Grain>> = {
+  // Foil crackles.
+  tear: { length: [0.02, 0.045], gap: [6, 34], uneven: 8, push: 10 },
+  // Frost squeaks and scrapes, so its pieces run into each other.
+  frost: { length: [0.09, 0.08], gap: [26, 30], uneven: 4, push: 10 }
+}
+
 interface Desk {
   readonly context: AudioContext
   readonly master: GainNode
@@ -81,10 +105,10 @@ export class Player {
   private readonly outlet: Outlet
   private sound: Resolved["sound"]
   isMuted = false
-  private tearSpeed = 0
-  private tearLast = 0
-  private tearTimer: ReturnType<typeof setTimeout> | undefined
-  private tearAt = 0
+  private rubSpeed = 0
+  private rubLast = 0
+  private rubTimer: ReturnType<typeof setTimeout> | undefined
+  private rubAt = 0
 
   constructor(sound: Resolved["sound"], outlet: Outlet) {
     this.sound = sound
@@ -177,33 +201,34 @@ export class Player {
     }
   }
 
-  /** Foil giving way at `speed`, about 0 to 1.5. It goes quiet when the hand stops. */
-  tear(speed: number): void {
-    this.tearSpeed = Math.min(1.5, speed)
-    this.tearLast = performance.now()
-    if (this.tearTimer === undefined) this.crackle()
+  /** Foil or frost giving way at `speed`, about 0 to 1.5. It goes quiet when the hand stops. */
+  rub(cue: Rubbed, speed: number): void {
+    this.rubSpeed = Math.min(1.5, speed)
+    this.rubLast = performance.now()
+    if (this.rubTimer === undefined) this.crackle(cue)
   }
 
   close(): void {
-    clearTimeout(this.tearTimer)
-    this.tearTimer = undefined
+    clearTimeout(this.rubTimer)
+    this.rubTimer = undefined
     this.desk = null
   }
 
-  private crackle(): void {
-    if (performance.now() - this.tearLast > 90 || this.tearSpeed < 0.02) {
-      this.tearTimer = undefined
+  private crackle(cue: Rubbed): void {
+    if (performance.now() - this.rubLast > 90 || this.rubSpeed < 0.02) {
+      this.rubTimer = undefined
       return
     }
-    const push = Math.min(1, this.tearSpeed)
-    this.tearAt += 0.05 + Math.random() * 0.11
-    this.play("tear", {
-      offset: this.tearAt,
+    const { gap: [fast, slow], length: [least, more], push: louder, uneven } = grains[cue]
+    const push = Math.min(1, this.rubSpeed)
+    this.rubAt += 0.05 + Math.random() * 0.11
+    this.play(cue, {
+      offset: this.rubAt,
       rate: 0.9 + Math.random() * 0.24 + push * 0.08,
-      trim: push * 10 + (Math.random() - 0.5) * 8,
-      length: 0.02 + Math.random() * 0.045
+      trim: push * louder + (Math.random() - 0.5) * uneven,
+      length: least + Math.random() * more
     })
-    this.tearTimer = setTimeout(() => this.crackle(), 6 + (1 - push) * 34 * Math.random() + Math.random() * 14)
+    this.rubTimer = setTimeout(() => this.crackle(cue), fast + (1 - push) * slow * Math.random() + Math.random() * 14)
   }
 
   private level(): void {

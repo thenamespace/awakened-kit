@@ -58,6 +58,8 @@ export const english = {
   crackTitle: "Tap to crack it open",
   crackAgain: "Again",
   crackLast: "One more",
+  // The block of ice
+  rubTitle: "Rub the frost off",
   asleepTitle: "{nft} is asleep",
   /** Before it is woken. Its agent's file is made from what it shows now. */
   unrevealed: "It isn't revealed yet. Its agent keeps this picture until you change it.",
@@ -88,6 +90,9 @@ export const english = {
   /** The same for the egg. */
   shellHint: "Write it on the shell.",
   shellTap: "Tap the shell and write it.",
+  /** And for the ice. */
+  frostHint: "Write it in the frost.",
+  frostTap: "Tap the frost and write it.",
   nameLabel: "Name",
   nameIt: "Name it {name}",
   nameTaken: "{name} is taken. Try another.",
@@ -97,6 +102,7 @@ export const english = {
   another: "Wake another",
   flip: "Turn the card over",
   shellFlip: "Turn the shell around",
+  iceFlip: "Turn the ice around",
   copied: "Copied",
   // The menu to share it
   share: "Share",
@@ -117,10 +123,11 @@ export const english = {
   soundOff: "Turn sound off",
   tear: "Tear open {nft}",
   crack: "Crack open {nft}",
+  rub: "Rub the frost off {nft}",
   waking: "Waking up.",
   noGraphicsTitle: "This browser can't show it",
   noGraphicsText: "Update it, turn on hardware acceleration, or try another browser.",
-  // The back of the card or the shell
+  // The back of the card, the shell or the ice
   factName: "Name",
   factAgent: "Agent",
   factWallet: "Wallet",

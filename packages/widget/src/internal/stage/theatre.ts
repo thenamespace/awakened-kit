@@ -9,6 +9,7 @@ import { Painter } from "../gpu/painter.ts"
 import type { Look } from "../look/look.ts"
 import { createBackdrop } from "./backdrop.ts"
 import { liftOf, type Size, unitOf } from "./layout.ts"
+import { createPace } from "./pace.ts"
 import { createParticles } from "./particles.ts"
 import { type Studio, studioOf } from "./studio.ts"
 
@@ -29,6 +30,8 @@ export abstract class Theatre {
   protected readonly isCalm: boolean
   protected look: Look | null = null
   private size: Size = { w: 0, h: 0 }
+  private readonly pace = createPace()
+  private sharpness = 1
   private frame = 0
   private last = 0
   private isRunning = false
@@ -122,15 +125,21 @@ export abstract class Theatre {
     const { h, w } = size
     if (w === 0 || h === 0 || (w === this.size.w && h === this.size.h && size.foot === this.size.foot)) return
     this.size = size
-    // Sharp enough at 2x, and no more than about five million pixels a frame.
-    const sharp = Math.min(window.devicePixelRatio, 2, Math.sqrt(5_200_000 / (w * h)))
-    this.painter.resize(w * sharp, h * sharp)
+    this.sharpen()
     this.lift = liftOf(size)
     this.camera = cameraFor(w, h, this.lift)
     this.wall.mesh.scale.set(w, h + this.lift * 2, 1)
     this.wall.uniforms.uReach.value = Math.hypot(w, h) * 0.6
     this.wall.uniforms.uUnit.value = this.unit
     this.resized()
+  }
+
+  /** Sharp enough at 2x, no more than about five million pixels a frame, and no more than the graphics card keeps up with. */
+  private sharpen(): void {
+    const { h, w } = this.size
+    this.sharpness = this.pace.sharpness
+    const sharp = Math.min(window.devicePixelRatio, 2, Math.sqrt(5_200_000 / (w * h))) * this.sharpness
+    this.painter.resize(w * sharp, h * sharp)
   }
 
   /** The window has another size. */
@@ -165,8 +174,11 @@ export abstract class Theatre {
   private readonly tick = (now: number): void => {
     if (!this.isRunning) return
     this.frame = requestAnimationFrame(this.tick)
-    this.update(this.last === 0 ? 0.016 : Math.min(0.05, (now - this.last) / 1000))
+    const dt = this.last === 0 ? 0.016 : (now - this.last) / 1000
     this.last = now
+    this.update(Math.min(0.05, dt))
+    this.pace.count(dt)
+    if (this.sharpness !== this.pace.sharpness) this.sharpen()
     this.painter.paint(this.scene, this.camera)
   }
 }

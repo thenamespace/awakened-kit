@@ -29,9 +29,6 @@ const renderClosed = (awakening: Awakening, { closed: { h, w, x, y } }: Places, 
       aria-label=${opening.say(awakening.settings.words).label.replaceAll("{nft}", title)}
       style=${place({ x: x - left, y: y - 8, w: w + left + right, h: h + 16 })}
       @pointerdown=${drag.down}
-      @pointermove=${drag.move}
-      @pointerup=${drag.up}
-      @pointercancel=${drag.lose}
       @click=${(event: MouseEvent) => {
     // Pointers are handled as drags. What is left is Enter, Space and assistive tech.
     if (event.detail === 0) byKey()
@@ -161,9 +158,6 @@ const renderTurn = (awakening: Awakening, places: Places, turn: Drag, flip: stri
       class="area"
       style=${place(places.awake)}
       @pointerdown=${turn.down}
-      @pointermove=${turn.move}
-      @pointerup=${turn.up}
-      @pointercancel=${turn.lose}
     ></div>
     ${
     facts.map(({ label, link, value }, i) =>
@@ -177,9 +171,6 @@ const renderTurn = (awakening: Awakening, places: Places, turn: Drag, flip: stri
           draggable="false"
           style=${place(places.fact(i, facts.length))}
           @pointerdown=${turn.down}
-          @pointermove=${turn.move}
-          @pointerup=${turn.up}
-          @pointercancel=${turn.lose}
           @click=${turn.click}
         ></a>`
     )

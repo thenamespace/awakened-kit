@@ -11,16 +11,17 @@ export interface DragPoint {
   readonly stepX: number
   readonly stepY: number
   readonly vx: number
+  readonly vy: number
 }
 
 /** @internal */
 export interface DragHandlers {
   readonly onStart?: (at: Pick<DragPoint, "x" | "y">) => void
   readonly onMove: (at: DragPoint) => void
-  /** `isTap`: it never really moved. `isLost`: the page took the finger to scroll. `on`: what was taken hold of. */
+  /** `isTap`: it never really moved. `isLost`: the page took the finger to scroll, or what it held is gone. `on`: what was taken hold of. */
   readonly onEnd: (
     at: DragPoint,
-    how: { readonly isTap: boolean; readonly isLost: boolean; readonly on: EventTarget | null }
+    how: { readonly isTap: boolean; readonly isLost: boolean; readonly on: Element }
   ) => void
 }
 
@@ -30,13 +31,25 @@ interface Trail {
   readonly t: number
 }
 
-/** @internal */
+interface Held {
+  readonly id: number
+  readonly x: number
+  readonly y: number
+  readonly trail: Array<Trail>
+  readonly on: Element
+  /** Stops following it. */
+  readonly following: AbortController
+}
+
+/**
+ * What was taken hold of can leave the page under the finger, when it opened or somebody pressed Escape. So the window is asked where the
+ * finger is until it lifts. @internal
+ */
 export class Drag {
   private readonly root: () => HTMLElement | null
   private readonly handlers: DragHandlers
   private wasTap = true
-  private held: { readonly id: number; readonly x: number; readonly y: number; readonly trail: Array<Trail> } | null =
-    null
+  private held: Held | null = null
 
   constructor(root: () => HTMLElement | null, handlers: DragHandlers) {
     this.root = root
@@ -45,34 +58,41 @@ export class Drag {
 
   readonly down = (event: PointerEvent): void => {
     const root = this.root()
-    if (root === null || this.held !== null || event.button !== 0) return
+    const on = event.currentTarget
+    if (root === null || !(on instanceof Element) || this.held !== null || event.button !== 0) return
     const box = root.getBoundingClientRect()
     const [x, y] = [event.clientX - box.left, event.clientY - box.top]
-    this.held = { id: event.pointerId, x, y, trail: [{ x, y, t: event.timeStamp }] }
-    if (event.currentTarget instanceof Element) event.currentTarget.setPointerCapture(event.pointerId)
+    const following = new AbortController()
+    this.held = { id: event.pointerId, x, y, trail: [{ x, y, t: event.timeStamp }], on, following }
+    const how = { signal: following.signal, capture: true }
+    window.addEventListener("pointermove", this.move, how)
+    window.addEventListener("pointerup", (up) => this.finish(up, false), how)
+    window.addEventListener("pointercancel", (lost) => this.finish(lost, true), how)
+    on.setPointerCapture(event.pointerId)
     this.handlers.onStart?.({ x, y })
   }
 
-  readonly move = (event: PointerEvent): void => {
+  private readonly move = (event: PointerEvent): void => {
     const at = this.read(event)
     if (at !== null) this.handlers.onMove(at)
   }
-
-  readonly up = (event: PointerEvent): void => this.finish(event, false)
-
-  readonly lose = (event: PointerEvent): void => this.finish(event, true)
 
   /** Letting go of a link after a drag is not a click on it. */
   readonly click = (event: MouseEvent): void => {
     if (!this.wasTap && event.detail > 0) event.preventDefault()
   }
 
-  private finish(event: PointerEvent, isLost: boolean): void {
+  private finish(event: PointerEvent, isTaken: boolean): void {
+    const { held } = this
+    if (held?.id !== event.pointerId) return
     const at = this.read(event)
-    if (at === null) return
+    held.following.abort()
     this.held = null
+    // The whole widget is gone.
+    if (at === null) return
+    const isLost = isTaken || !held.on.isConnected
     this.wasTap = !isLost && Math.hypot(at.dx, at.dy) < 7
-    this.handlers.onEnd(at, { isTap: this.wasTap, isLost, on: event.currentTarget })
+    this.handlers.onEnd(at, { isTap: this.wasTap, isLost, on: held.on })
   }
 
   private read(event: PointerEvent): DragPoint | null {
@@ -94,7 +114,8 @@ export class Drag {
       dy: now.y - held.y,
       stepX: now.x - last.x,
       stepY: now.y - last.y,
-      vx: (now.x - oldest.x) / seconds
+      vx: (now.x - oldest.x) / seconds,
+      vy: (now.y - oldest.y) / seconds
     }
   }
 }

@@ -14,6 +14,7 @@ type Full<A> = { readonly [Key in keyof A]-?: Exclude<A[Key], undefined> }
 /** An appearance with every choice made. @internal */
 export interface Resolved {
   readonly style: Appearance.Style
+  readonly cutout: string | null
   readonly colors: Colors.Colors
   readonly patterns: ReadonlyArray<Pattern.Pattern>
   readonly material: Full<Material.Material>
@@ -30,6 +31,7 @@ export interface Resolved {
 
 const defaults: Omit<Resolved, "colors" | "words"> = {
   style: "card",
+  cutout: null,
   patterns: [{ type: "rays" }],
   material: { type: "foil", shine: null, wrinkles: 1, emboss: 0, on: "all", shineMap: null, embossMap: null },
   print: {
@@ -127,6 +129,7 @@ export const resolve = (appearance: Appearance.Appearance, designed?: Appearance
   return {
     // As JSON it can be anything, and an unknown preset is the default one too.
     style: Appearance.styles.find((style) => style === appearance.style) ?? defaults.style,
+    cutout: appearance.cutout ?? null,
     colors: merge<Colors.Colors>({}, under, appearance.colors),
     patterns: pattern === undefined
       ? defaults.patterns

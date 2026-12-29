@@ -1,5 +1,5 @@
 import { makeCanvas } from "./canvas.ts"
-import { type Lch, toLch } from "./colour.ts"
+import { hexOf, type Lch, toLch } from "./colour.ts"
 import { liftSubject } from "./lift.ts"
 import { findColours } from "./palette.ts"
 import { loadPicture } from "./pictures.ts"
@@ -22,13 +22,15 @@ const small = 72
 
 /** Mostly solid, with the corners cut off. */
 const hasClearCorners = (image: HTMLImageElement): boolean => {
-  const { context } = makeCanvas(32, 32)
-  context.drawImage(image, 0, 0, 32, 32)
-  const { data } = context.getImageData(0, 0, 32, 32)
+  // Fine enough to see corners that are cut off by a few pixels.
+  const side = 128
+  const { context } = makeCanvas(side, side)
+  context.drawImage(image, 0, 0, side, side)
+  const { data } = context.getImageData(0, 0, side, side)
   let clear = 0
   for (let i = 3; i < data.length; i += 4) if ((data[i] ?? 0) < 250) clear++
 
-  return clear > 0 && clear < 60
+  return clear > 0 && clear < side * side * 0.06
 }
 
 /** Draws it whole on a square. A wide or tall piece keeps its shape, on a mount. */
@@ -58,6 +60,27 @@ const draw = (image: HTMLImageElement, side: number, mount: string) => {
   context.shadowColor = "transparent"
 
   return { canvas, context, isSquare }
+}
+
+/** Whoever a site cut out itself, standing on the lower edge like the ones we lift out. `null` when nothing is clear around them. @internal */
+export const standAlone = (image: HTMLImageElement, { behind, figure }: Artwork): Artwork["figure"] => {
+  const { canvas, context } = makeCanvas(size, size, { willReadFrequently: true })
+  const w = image.naturalWidth || size
+  const h = image.naturalHeight || size
+  const scale = size / Math.max(w, h)
+  context.imageSmoothingEnabled = Math.max(w, h) >= 200
+  context.imageSmoothingQuality = "high"
+  context.drawImage(image, (size - w * scale) / 2, size - h * scale, w * scale, h * scale)
+  const { data } = context.getImageData(0, 0, size, size)
+  let clear = 0
+  for (let i = 3; i < data.length; i += 4) if ((data[i] ?? 0) < 128) clear++
+  // A picture that is only wide or tall is clear above it, and is still a whole picture.
+  if (clear - (1 - (Math.min(w, h) * scale) / size) * size * size < size * size * 0.03) return null
+  const wall = makeCanvas(1, 1)
+  wall.context.fillStyle = hexOf(behind)
+  wall.context.fillRect(0, 0, 1, 1)
+
+  return { self: canvas, room: figure?.room ?? wall.canvas }
 }
 
 const middle = (pixels: Uint8ClampedArray, isWanted: (i: number) => boolean): Lch => {

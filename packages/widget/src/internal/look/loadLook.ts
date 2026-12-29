@@ -1,11 +1,15 @@
 import type { Appearance } from "../../Appearance.ts"
 import type { OwnedNft } from "../../OwnedNft.ts"
+import { standAlone } from "./artwork.ts"
 import { artworkOf, dress, type Look } from "./look.ts"
 import { loadPicture } from "./pictures.ts"
 import { resolve, type Resolved } from "./resolve.ts"
 
-const pictureLinks = ({ card, eyes, light, material, patterns, print, share }: Resolved): ReadonlyArray<string> =>
+const pictureLinks = (
+  { card, cutout, eyes, light, material, patterns, print, share }: Resolved
+): ReadonlyArray<string> =>
   [
+    cutout,
     ...patterns.map((pattern) => pattern.type === "image" ? pattern.url : null),
     print.logo,
     print.wrap,
@@ -34,10 +38,13 @@ export const loadLook = async (nft: OwnedNft, appearance: Appearance): Promise<L
   const loaded = await Promise.all(
     pictureLinks(resolved).map((link) => loadPicture(link).then((image) => [link, image] as const))
   )
+  const pictures = new Map(loaded.filter((entry): entry is [string, HTMLImageElement] => entry[1] !== null))
+  const alone = resolved.cutout === null ? undefined : pictures.get(resolved.cutout)
+  const figure = alone === undefined ? null : standAlone(alone, artwork)
 
   return {
-    ...dress(nft, artwork, resolved),
-    pictures: new Map(loaded.filter((entry): entry is [string, HTMLImageElement] => entry[1] !== null)),
+    ...dress(nft, figure === null ? artwork : { ...artwork, figure }, resolved),
+    pictures,
     unreadable: loaded.filter(([, image]) => image === null).map(([link]) => link)
   }
 }

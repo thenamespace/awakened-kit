@@ -385,6 +385,11 @@ export interface Shared {
   readonly preset?: Preset.Name | "auto" | undefined
   /** What `auto` likes, learned with `Design.learn`. */
   readonly taste?: Design.Taste | undefined
+  /**
+   * A picture of whoever is in the NFT, with nothing behind them: a PNG or WebP that is clear around them, framed like the NFT's own picture.
+   * The widget cuts most characters out itself, so this is for those it cannot. Make `appearance` a function to give each NFT its own.
+   */
+  readonly cutout?: string | null | undefined
   readonly colors?: Colors.Colors | undefined
   /** One pattern, several on top of each other, or `null` for none. */
   readonly pattern?: Pattern.Pattern | ReadonlyArray<Pattern.Pattern> | null | undefined

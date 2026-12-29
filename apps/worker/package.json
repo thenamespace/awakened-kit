@@ -18,7 +18,7 @@
     "viem": "catalog:"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261217.1",
+    "@cloudflare/workers-types": "5.20261223.1",
     "@effect/vitest": "4.2.1",
     "msw": "catalog:",
     "typescript": "catalog:",

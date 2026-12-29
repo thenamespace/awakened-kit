@@ -10,7 +10,9 @@ import { useSettings } from "../playground/useSettings.ts"
 import { StickerList } from "./StickerList.tsx"
 
 export const PrintPanel = () => {
-  const isEgg = usePlayground().look.style === "egg"
+  const { style = "card" } = usePlayground().look
+  // Nothing else is printed on the others.
+  const isPack = style === "card"
   const [print, change] = useSettings("print")
   const {
     align = "left",
@@ -36,12 +38,12 @@ export const PrintPanel = () => {
       <Group title="Texts">
         <Text
           label="Brand"
-          hint={isEgg ? "On the picture that is shared." : undefined}
+          hint={isPack ? undefined : "On the picture that is shared."}
           value={brand ?? ""}
           placeholder="None"
           onChange={(value) => change({ brand: orNull(value) })}
         />
-        {isEgg ? null : (
+        {!isPack ? null : (
           <>
             <Text
               label="Title"
@@ -66,7 +68,7 @@ export const PrintPanel = () => {
         )}
       </Group>
       <Group title="Type">
-        {isEgg ? null : (
+        {!isPack ? null : (
           <>
             <Choice
               label="Side"
@@ -107,7 +109,7 @@ export const PrintPanel = () => {
           onChange={(value) => change({ font: orNull(value) })}
         />
       </Group>
-      {isEgg ? null : (
+      {!isPack ? null : (
         <>
           <Group title="Tear strip">
             <Text
@@ -143,7 +145,7 @@ export const PrintPanel = () => {
       )}
       <Group title="Your own pictures">
         <File label="Logo" hint="In place of the brand name." value={logo} onChange={(url) => change({ logo: url })} />
-        {isEgg ? null : (
+        {!isPack ? null : (
           <>
             <File
               label="Your picture over the whole pack"

@@ -6,6 +6,7 @@ import { Hint } from "../controls/Field.tsx"
 import { Group } from "../controls/Group.tsx"
 import { PackGrid } from "../controls/PackGrid.tsx"
 import { titleOf } from "../nfts/words.ts"
+import type { Look } from "../playground/looks.ts"
 import { usePlayground } from "../playground/Playground.tsx"
 import { Button } from "../ui/Button.tsx"
 import { labelOf } from "./choices.ts"
@@ -13,8 +14,9 @@ import { useSuggestions } from "./useSuggestions.ts"
 
 const count = 12
 
-/** Its pattern and its material, which is what somebody sees first. */
-const nameOf = ({ marks }: Design.Design): string => {
+/** Its pattern, which is what somebody sees first. Ice has none. */
+const nameOf = ({ appearance, marks }: Design.Design): string => {
+  if (appearance.style === "ice") return labelOf(appearance.ice?.type ?? "clear")
   const part = (kind: string) => Object.keys(marks).find((mark) => mark.startsWith(`${kind}:`))?.slice(kind.length + 1)
 
   return labelOf(part("motif") ?? "design")
@@ -66,13 +68,19 @@ const Pair = ({ designs }: { readonly designs: ReadonlyArray<Design.Design> }) =
 /** Looks that were designed for this NFT, and a way to teach the designer. */
 export const AutoPanel = () => {
   const { designAll, learned: { taste }, look, nft, setScope, startFrom } = usePlayground()
-  const designs = useSuggestions(nft, taste, count)
-  const choices = designs.map((design, i) => ({
-    key: String(i),
-    label: nameOf(design),
-    appearance: design.appearance,
-    isUsed: look.pattern === design.appearance.pattern && look.colors === design.appearance.colors
-  }))
+  const { style = "card" } = look
+  const designs = useSuggestions(nft, style, taste, count)
+  const choices = designs.map((design, i) => {
+    const appearance: Look = design.appearance
+
+    return {
+      key: String(i),
+      label: nameOf(design),
+      appearance,
+      isUsed: look.pattern === appearance.pattern && look.colors === appearance.colors &&
+        look.light === appearance.light
+    }
+  })
 
   return (
     <>

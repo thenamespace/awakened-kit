@@ -1,7 +1,7 @@
 import type { Look } from "./looks.ts"
 import { usePlayground } from "./Playground.tsx"
 
-type Part = "card" | "egg" | "colors" | "eyes" | "light" | "print" | "button" | "page" | "sound" | "share"
+type Part = "card" | "egg" | "ice" | "colors" | "eyes" | "light" | "print" | "button" | "page" | "sound" | "share"
 type Settings<P extends Part> = NonNullable<Look[P]>
 
 /** One part of the look with what the preset sets in it, and a way to change it. */

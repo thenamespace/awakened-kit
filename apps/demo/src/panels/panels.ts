@@ -12,6 +12,7 @@ import {
   Palette,
   Shapes,
   Share2,
+  Snowflake,
   Sparkles,
   Sun,
   SwatchBook,
@@ -29,6 +30,7 @@ import { CardPanel } from "./CardPanel.tsx"
 import { ColorsPanel } from "./ColorsPanel.tsx"
 import { EggPanel } from "./EggPanel.tsx"
 import { EyesPanel } from "./EyesPanel.tsx"
+import { IcePanel } from "./IcePanel.tsx"
 import { LightPanel } from "./LightPanel.tsx"
 import { MaterialPanel } from "./MaterialPanel.tsx"
 import { PagePanel } from "./PagePanel.tsx"
@@ -53,8 +55,8 @@ export interface Panel {
   readonly part: Exclude<keyof Look, "preset" | "taste"> | null
   /** Whose settings they are: an NFT can have its own, or there is one for the site. */
   readonly of: "look" | "site" | "demo"
-  /** The style it belongs to. Without one it is for every style. */
-  readonly style?: Appearance.Style
+  /** The styles that have it. Without any it is for every style. */
+  readonly styles?: ReadonlyArray<Appearance.Style>
 }
 
 export const panels: ReadonlyArray<Panel> = [
@@ -62,8 +64,24 @@ export const panels: ReadonlyArray<Panel> = [
   { name: "Auto", Icon: Sparkles, Fields: AutoPanel, views: ["sealed", "asleep"], part: null, of: "look" },
   { name: "Presets", Icon: LayoutGrid, Fields: PresetPanel, views: [], part: null, of: "look" },
   { name: "Colours", Icon: Palette, Fields: ColorsPanel, views: [], part: "colors", of: "look" },
-  { name: "Pattern", Icon: Shapes, Fields: PatternPanel, views: ["sealed", "asleep"], part: "pattern", of: "look" },
-  { name: "Material", Icon: Layers, Fields: MaterialPanel, views: ["sealed"], part: "material", of: "look" },
+  {
+    name: "Pattern",
+    Icon: Shapes,
+    Fields: PatternPanel,
+    views: ["sealed", "asleep"],
+    part: "pattern",
+    of: "look",
+    styles: ["card", "egg"]
+  },
+  {
+    name: "Material",
+    Icon: Layers,
+    Fields: MaterialPanel,
+    views: ["sealed"],
+    part: "material",
+    of: "look",
+    styles: ["card", "egg"]
+  },
   { name: "Print", Icon: Type, Fields: PrintPanel, views: ["sealed"], part: "print", of: "look" },
   { name: "Eyes", Icon: Eye, Fields: EyesPanel, views: ["sealed", "asleep"], part: "eyes", of: "look" },
   {
@@ -73,9 +91,10 @@ export const panels: ReadonlyArray<Panel> = [
     views: ["awake", "naming"],
     part: "card",
     of: "look",
-    style: "card"
+    styles: ["card"]
   },
-  { name: "Egg", Icon: Egg, Fields: EggPanel, views: ["awake", "naming"], part: "egg", of: "look", style: "egg" },
+  { name: "Egg", Icon: Egg, Fields: EggPanel, views: ["awake", "naming"], part: "egg", of: "look", styles: ["egg"] },
+  { name: "Ice", Icon: Snowflake, Fields: IcePanel, views: ["sealed"], part: "ice", of: "look", styles: ["ice"] },
   { name: "Light", Icon: Sun, Fields: LightPanel, views: ["awake", "naming", "waking"], part: "light", of: "look" },
   { name: "Page", Icon: AppWindow, Fields: PagePanel, views: [], part: "page", of: "look" },
   { name: "Sound", Icon: Volume2, Fields: SoundPanel, views: [], part: "sound", of: "look" },

@@ -11,33 +11,34 @@ import { eyes } from "./choices.ts"
 
 export const EyesPanel = () => {
   const { look, nft } = usePlayground()
-  const isEgg = look.style === "egg"
+  const { style: worn = "card" } = look
+  const isPack = worn === "card"
   const [{ awakeImage = null, band, eye, image = null, size = 1, style = "visor" }, change] = useSettings("eyes")
 
   return (
     <>
-      {isEgg
+      {isPack
         ? (
-          <Choice
-            label="In the dark of the egg"
-            of={["bare", "pixel", "none"] as const}
-            value={style === "pixel" || style === "none" ? style : "bare"}
-            labelOf={(value) => ({ bare: "Round", pixel: "Pixels", none: "None" })[value]}
-            onChange={(value) => change({ style: value })}
-          />
-        )
-        : (
           <PackGrid
             choices={eyes}
             nft={nft}
             value={style}
             onChoose={({ key }) => change({ style: key as NonNullable<Appearance.Eyes["style"]> })}
           />
+        )
+        : (
+          <Choice
+            label={worn === "egg" ? "In the dark of the egg" : "In the ice"}
+            of={["bare", "pixel", "none"] as const}
+            value={style === "pixel" || style === "none" ? style : "bare"}
+            labelOf={(value) => ({ bare: "Round", pixel: "Pixels", none: "None" })[value]}
+            onChange={(value) => change({ style: value })}
+          />
         )}
       <div className="grid gap-2">
-        {isEgg
-          ? null
-          : <Color label="Band" value={band ?? null} onChange={(value) => change({ band: value ?? undefined })} />}
+        {isPack
+          ? <Color label="Band" value={band ?? null} onChange={(value) => change({ band: value ?? undefined })} />
+          : null}
         <Color label="Eyes" value={eye ?? null} onChange={(value) => change({ eye: value })} />
       </div>
       <Slider label="Size" min={0.5} max={1.5} value={size} onChange={(value) => change({ size: value })} />

@@ -71,7 +71,7 @@ export const Inspector = (
 ) => {
   const { change, look } = usePlayground()
   const { style: worn = "card" } = look
-  const shown = panels.filter(({ style = worn }) => style === worn)
+  const shown = panels.filter(({ styles }) => styles?.includes(worn) ?? true)
   // Another NFT can be in another style, which has other settings.
   const panel = shown.find((each) => each === asked) ?? shown[0] ?? asked
   const { Fields, name, of, part } = panel

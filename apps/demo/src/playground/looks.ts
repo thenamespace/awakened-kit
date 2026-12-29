@@ -5,21 +5,18 @@ import { idOf } from "../nfts/idOf.ts"
 /** A look while it is made. The settings of a style stay when somebody tries another one. */
 export interface Look extends Omit<Appearance.CardAppearance, "style"> {
   readonly style?: Appearance.Style | undefined
-  readonly egg?: Appearance.Egg | undefined
   readonly ice?: Appearance.Ice | undefined
 }
 
 /** What the widget takes: only the settings of the style that is chosen. */
 export const forStyle = (
-  { card, egg, ice, material, pattern, print, style = "card", ...look }: Look
+  { card, ice, material, pattern, print, style = "card", ...look }: Look
 ): Appearance.Appearance => {
   if (style === "card") return { ...look, card, material, pattern, print }
   const { brand, font, letters, logo, weight } = print ?? {}
   const words = { brand, font, letters, logo, weight }
 
-  return style === "egg"
-    ? { ...look, style, egg, material, pattern, print: words }
-    : { ...look, style, ice, print: words }
+  return { ...look, style, ice, print: words }
 }
 
 /** Every look somebody made here. */

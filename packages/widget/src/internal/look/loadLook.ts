@@ -6,7 +6,7 @@ import { loadPicture } from "./pictures.ts"
 import { resolve, type Resolved } from "./resolve.ts"
 
 const pictureLinks = (
-  { card, cutout, egg, eyes, light, material, patterns, print, share }: Resolved
+  { card, cutout, eyes, light, material, patterns, print, share }: Resolved
 ): ReadonlyArray<string> =>
   [
     cutout,
@@ -17,7 +17,6 @@ const pictureLinks = (
     eyes.style === "image" ? eyes.image : null,
     eyes.style === "image" ? eyes.awakeImage : null,
     card.back,
-    egg.wrap,
     material.shineMap,
     material.embossMap,
     light.particleImage,

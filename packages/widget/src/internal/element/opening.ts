@@ -129,47 +129,6 @@ const tearing: Create = (root, awakening) => {
   }
 }
 
-/** An egg needs this many taps. */
-const taps = 3
-/** Between the taps of somebody with a keyboard, in seconds. */
-const beat = 0.42
-
-/** It cracks under each tap, wherever that is, and the last one breaks it open. */
-const cracking: Create = (root, awakening) => {
-  const tap = (at: { readonly x: number; readonly y: number } | null): void => {
-    const { player } = awakening
-    const stage = stageIn(awakening, "egg")
-    // The last tap opens it, and that has to wait until it stands still.
-    if (stage === null || awakening.isOpened || (stage.taps === taps - 1 && awakening.isBusy)) return
-    const count = stage.crack(at)
-    player.play("crack", { take: count - 1 })
-    if (count < taps) return awakening.changed()
-    void awakening.open(() => stage.open({ fall: () => void player.play("shell") }))
-  }
-
-  const byKey = async (): Promise<void> => {
-    while (stageIn(awakening, "egg") !== null && !awakening.isOpened && !awakening.isLeaving) {
-      tap(null)
-      await wait(beat)
-    }
-  }
-
-  return {
-    drag: new Drag(root, { onStart: tap, onMove: () => undefined, onEnd: () => undefined }),
-    byKey: () => void byKey(),
-    reach: { left: 8, right: 8 },
-    cursor: "pointer",
-    say: ({ crack: label, crackAgain, crackLast, crackTitle, sealedText, shellFlip, shellHint, shellTap }) => ({
-      label,
-      title: [crackTitle, crackAgain, crackLast][stageIn(awakening, "egg")?.taps ?? 0] ?? crackLast,
-      text: sealedText,
-      write: shellHint,
-      tap: shellTap,
-      flip: shellFlip
-    })
-  }
-}
-
 /** The frost comes off where the finger goes. Once enough of it is gone, the rest melts. */
 const rubbing: Create = (root, awakening) => {
   let isSweeping = false
@@ -234,4 +193,4 @@ const rubbing: Create = (root, awakening) => {
 }
 
 /** @internal */
-export const openings: Readonly<Record<Style, Create>> = { card: tearing, egg: cracking, ice: rubbing }
+export const openings: Readonly<Record<Style, Create>> = { card: tearing, ice: rubbing }

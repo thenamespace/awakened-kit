@@ -28,7 +28,7 @@ export const EyesPanel = () => {
         )
         : (
           <Choice
-            label={worn === "egg" ? "In the dark of the egg" : "In the ice"}
+            label="In the ice"
             of={["bare", "pixel", "none"] as const}
             value={style === "pixel" || style === "none" ? style : "bare"}
             labelOf={(value) => ({ bare: "Round", pixel: "Pixels", none: "None" })[value]}

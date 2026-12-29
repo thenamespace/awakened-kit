@@ -2,16 +2,7 @@
  * Designs a pack for an NFT. It reads what the picture is like, tries every combination of colours, pattern, material and light on paper,
  * prints the best few, and ranks them by how they came out. The same NFT always gets the same design.
  */
-import type {
-  Appearance,
-  CardAppearance,
-  EggAppearance,
-  Eyes,
-  Ice,
-  IceAppearance,
-  Print,
-  Printed
-} from "../../Appearance.ts"
+import type { Appearance, CardAppearance, Eyes, Ice, IceAppearance, Print } from "../../Appearance.ts"
 import type { OwnedNft } from "../../OwnedNft.ts"
 import type { Artwork } from "../look/artwork.ts"
 import { makeCanvas } from "../look/canvas.ts"
@@ -116,13 +107,6 @@ const compose = (recipe: Recipe, art: Art, chance: number): CardAppearance => {
   }
 }
 
-/** The same for an egg, which has none of what is printed on a pack and no card. */
-const asEgg = ({ card: _, print, style: __, ...rest }: CardAppearance): EggAppearance => ({
-  ...rest,
-  style: "egg",
-  print: { font: print?.font, letters: print?.letters, weight: print?.weight }
-})
-
 const ices: Readonly<Record<Theme, Ice>> = {
   classic: { type: "clear", crystals: "ferns" },
   pop: { type: "tinted", crystals: "stars" },
@@ -142,14 +126,11 @@ const asIce = ({ colors, eyes, light, print }: CardAppearance, theme: Theme): Ic
   ice: ices[theme]
 })
 
-const inStyle = (style: Appearance["style"], appearance: CardAppearance, recipe: Recipe): Appearance => {
-  if (style === "egg") return asEgg(appearance)
-
-  return style === "ice" ? asIce(appearance, leading(recipe)) : appearance
-}
+const inStyle = (style: Appearance["style"], appearance: CardAppearance, recipe: Recipe): Appearance =>
+  style === "ice" ? asIce(appearance, leading(recipe)) : appearance
 
 /** What the site decided itself is not up for change. */
-const partsFor = ({ colors, material, pattern }: Printed) => {
+const partsFor = ({ colors, material, pattern }: Pick<CardAppearance, "colors" | "material" | "pattern">) => {
   const own = { name: "own", themes: [], suits: {} }
 
   return {

@@ -132,43 +132,6 @@ it("goes from the wallet to the list to the pack that was picked", async () => {
   await expect.element(page.getByRole("button", { name: "Tear open Toad #2" })).toBeVisible()
 })
 
-describe("with an egg", () => {
-  const crack = "Crack open Toad #7"
-  const awaken = () => page.getByRole("button", { name: "Awaken" })
-  let site: ReturnType<typeof put>
-
-  beforeEach(async () => {
-    site = put({ nft, appearance: { style: "egg" }, actions: { awaken: async () => ({ agentId: "12" }) } })
-    const step = site.told("step")
-    await press(/wake/iu)
-    await step
-  })
-  afterEach(() => site[Symbol.dispose]())
-
-  it("opens at the third tap, and the NFT wakes up in its shell", async () => {
-    const awake = site.told<{ readonly agentId: string }>("awake")
-
-    await press(crack)
-    await press(crack)
-    await expect.element(page.getByText("One more")).toBeVisible()
-    assert.isNull(awaken().query())
-    await press(crack)
-    await press("Awaken")
-
-    assert.strictEqual((await awake).agentId, "12")
-    await expect.element(page.getByRole("button", { name: "Turn the shell around" })).toBeVisible()
-  })
-
-  it("opens with one press of a key", async () => {
-    const egg = page.getByRole("button", { name: crack })
-    await expect.element(egg).toBeVisible()
-    egg.element().focus()
-    await userEvent.keyboard("{Enter}")
-
-    await expect.element(awaken()).toBeVisible()
-  })
-})
-
 describe("with a block of ice", () => {
   const rub = "Rub the frost off Toad #7"
   const awaken = () => page.getByRole("button", { name: "Awaken" })
@@ -244,7 +207,7 @@ it("shows the newest style when the site changes it while the first one is being
     look()
   })
 
-  site.button.appearance = { style: "egg" }
+  site.button.appearance = { style: "ice" }
 
-  await expect.element(page.getByRole("button", { name: "Crack open Toad #7" })).toBeVisible()
+  await expect.element(page.getByRole("button", { name: "Rub the frost off Toad #7" })).toBeVisible()
 })

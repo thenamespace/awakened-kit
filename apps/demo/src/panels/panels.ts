@@ -2,7 +2,6 @@ import type { Appearance, AwakenButton } from "@awakened-fun/widget"
 import {
   AppWindow,
   CreditCard,
-  Egg,
   Eye,
   Layers,
   LayoutGrid,
@@ -28,7 +27,6 @@ import { AutoPanel } from "./AutoPanel.tsx"
 import { ButtonPanel } from "./ButtonPanel.tsx"
 import { CardPanel } from "./CardPanel.tsx"
 import { ColorsPanel } from "./ColorsPanel.tsx"
-import { EggPanel } from "./EggPanel.tsx"
 import { EyesPanel } from "./EyesPanel.tsx"
 import { IcePanel } from "./IcePanel.tsx"
 import { LightPanel } from "./LightPanel.tsx"
@@ -71,7 +69,7 @@ export const panels: ReadonlyArray<Panel> = [
     views: ["sealed", "asleep"],
     part: "pattern",
     of: "look",
-    styles: ["card", "egg"]
+    styles: ["card"]
   },
   {
     name: "Material",
@@ -80,7 +78,7 @@ export const panels: ReadonlyArray<Panel> = [
     views: ["sealed"],
     part: "material",
     of: "look",
-    styles: ["card", "egg"]
+    styles: ["card"]
   },
   { name: "Print", Icon: Type, Fields: PrintPanel, views: ["sealed"], part: "print", of: "look" },
   { name: "Eyes", Icon: Eye, Fields: EyesPanel, views: ["sealed", "asleep"], part: "eyes", of: "look" },
@@ -93,7 +91,6 @@ export const panels: ReadonlyArray<Panel> = [
     of: "look",
     styles: ["card"]
   },
-  { name: "Egg", Icon: Egg, Fields: EggPanel, views: ["awake", "naming"], part: "egg", of: "look", styles: ["egg"] },
   { name: "Ice", Icon: Snowflake, Fields: IcePanel, views: ["sealed"], part: "ice", of: "look", styles: ["ice"] },
   { name: "Light", Icon: Sun, Fields: LightPanel, views: ["awake", "naming", "waking"], part: "light", of: "look" },
   { name: "Page", Icon: AppWindow, Fields: PagePanel, views: [], part: "page", of: "look" },

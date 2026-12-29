@@ -91,13 +91,13 @@ export const frameStyles = css`
       repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.22) 0 1px, transparent 1px 4px) bottom / 100% 4% no-repeat,
       linear-gradient(100deg, rgb(255 255 255 / 0.3), transparent 24% 68%, rgb(0 0 0 / 0.24));
   }
-  /* An egg and a block of ice bring their own light, and their shape is in the picture. */
-  .standin:is([data-of="egg"], [data-of="ice"]) {
+  /* A block of ice brings its own light, and its shape is in the picture. */
+  .standin[data-of="ice"] {
     overflow: visible;
     box-shadow: none;
     filter: drop-shadow(0 14px 18px rgb(0 0 0 / 0.4));
   }
-  .standin:is([data-of="egg"], [data-of="ice"])::after {
+  .standin[data-of="ice"]::after {
     content: none;
   }
   .icon {

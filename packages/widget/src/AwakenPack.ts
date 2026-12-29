@@ -1,5 +1,5 @@
 /**
- * The `<awakened-pack>` custom element: a picture of an NFT's pack, egg or block of ice, for a list or a page of your own.
+ * The `<awakened-pack>` custom element: a picture of an NFT's pack or block of ice, for a list or a page of your own.
  *
  * **Details**
  *
@@ -69,10 +69,6 @@ export class AwakenPack extends LitElement {
       margin: 9% 11% 0 15%;
       border-radius: 3px;
       background: rgb(128 128 140 / 0.18);
-    }
-    .waiting[data-of="egg"] {
-      margin: 8% 9%;
-      border-radius: 50% / 60% 60% 40% 40%;
     }
     .waiting[data-of="ice"] {
       height: 74%;

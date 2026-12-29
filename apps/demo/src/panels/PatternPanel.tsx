@@ -30,7 +30,7 @@ const nameOf = (layer: Pattern.Pattern | undefined): string =>
 const useLayers = (): ReadonlyArray<Pattern.Pattern> => {
   const { look, under } = usePlayground()
   const shown = look.pattern === undefined ? under.pattern : look.pattern
-  if (shown === undefined) return look.style === "egg" ? [{ type: "dots", scale: 2.3 }] : [{ type: "rays" }]
+  if (shown === undefined) return [{ type: "rays" }]
 
   return shown === null ? [] : [shown].flat()
 }

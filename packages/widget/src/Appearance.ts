@@ -352,44 +352,6 @@ export interface Page {
 }
 
 /**
- * The egg, and what is left of it once somebody woke up in it.
- *
- * @stability unstable
- * @category models
- * @since 0.1.0
- */
-export interface Egg {
-  /** A picture over the whole shell instead of colours and patterns. 25 wide by 28 high, with the front in the middle. */
-  readonly wrap?: string | null | undefined
-  /**
-   * The colour of the shell on the inside, and where it breaks.
-   *
-   * @default "#efe4d2"
-   */
-  readonly inside?: string | undefined
-  /**
-   * The colour of the labels with the name and the facts.
-   *
-   * @default "#fffaf0"
-   */
-  readonly paper?: string | undefined
-  /** The colour of the text on them. By default dark, or white on a dark label. */
-  readonly ink?: string | null | undefined
-  /**
-   * Cuts whoever is in the picture out of it. Otherwise the whole picture is in the egg, in an oval frame.
-   *
-   * @default true
-   */
-  readonly isLifted?: boolean | undefined
-  /**
-   * What the back says once it is awake. Each line links to where it can be looked up: ENS, 8004scan, the chain's explorer and OpenSea.
-   *
-   * @default ["name", "agent", "wallet", "nft"]
-   */
-  readonly facts?: ReadonlyArray<Fact> | undefined
-}
-
-/**
  * The block of ice, and the slab that is left of it once somebody woke up in it. The whole picture is in it, so it suits every NFT.
  *
  * @stability unstable
@@ -457,14 +419,13 @@ export const iceShapes = ["block", "chunk"] as const
 export const crystals = ["ferns", "stars", "plain"] as const
 
 /**
- * The styles: what an NFT wakes up in. `card` is a pack that is torn open, with a card inside. `egg` is an egg that is cracked with a few
- * taps, and whoever is in it hatches. `ice` is a block of ice: the frost on it is rubbed off, and it breaks.
+ * The styles: what an NFT wakes up in. `card` is a pack that is torn open, with a card inside. `ice` is a block of ice: the frost on it is rubbed off, and it breaks.
  *
  * @stability unstable
  * @category constants
  * @since 0.1.0
  */
-export const styles = ["card", "egg", "ice"] as const
+export const styles = ["card", "ice"] as const
 
 /**
  * What an NFT wakes up in.
@@ -507,49 +468,24 @@ export interface Shared {
 }
 
 /**
- * The settings of what is printed: the pack and the egg.
- *
- * @stability unstable
- * @category models
- * @since 0.1.0
- */
-export interface Printed extends Shared {
-  /** One pattern, several on top of each other, or `null` for none. */
-  readonly pattern?: Pattern.Pattern | ReadonlyArray<Pattern.Pattern> | null | undefined
-  readonly material?: Material.Name | Material.Material | undefined
-}
-
-/**
  * The settings of the pack and its card.
  *
  * @stability unstable
  * @category models
  * @since 0.1.0
  */
-export interface CardAppearance extends Printed {
+export interface CardAppearance extends Shared {
   /**
    * What the NFT wakes up in.
    *
    * @default "card"
    */
   readonly style?: "card" | undefined
+  /** One pattern, several on top of each other, or `null` for none. */
+  readonly pattern?: Pattern.Pattern | ReadonlyArray<Pattern.Pattern> | null | undefined
+  readonly material?: Material.Name | Material.Material | undefined
   readonly print?: Print | undefined
   readonly card?: Card | undefined
-}
-
-/**
- * The settings of the egg.
- *
- * @stability unstable
- * @category models
- * @since 0.1.0
- */
-export interface EggAppearance extends Printed {
-  /** What the NFT wakes up in. */
-  readonly style: "egg"
-  /** The font of the labels, and the brand on a picture that is shared. */
-  readonly print?: Pick<Print, "brand" | "font" | "letters" | "logo" | "weight"> | undefined
-  readonly egg?: Egg | undefined
 }
 
 /**
@@ -570,20 +506,6 @@ export interface IceAppearance extends Shared {
 /**
  * How the widget looks and sounds. Its `style` says which settings there are besides the shared ones.
  *
- * **Example** (An egg)
- *
- * ```ts import.meta.vitest
- * import type { Appearance } from "@awakened-fun/widget"
- *
- * const appearance: Appearance.Appearance = {
- *   style: "egg",
- *   pattern: { type: "dots" },
- *   egg: { inside: "#ffe9f0" }
- * }
- *
- * appearance.style // => "egg"
- * ```
- *
  * **Example** (A block of ice)
  *
  * ```ts import.meta.vitest
@@ -601,4 +523,4 @@ export interface IceAppearance extends Shared {
  * @category models
  * @since 0.1.0
  */
-export type Appearance = CardAppearance | EggAppearance | IceAppearance
+export type Appearance = CardAppearance | IceAppearance

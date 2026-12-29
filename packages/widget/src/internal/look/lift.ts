@@ -1,5 +1,5 @@
 /**
- * Lifts whoever is drawn off a plain background, so they can stand clear of the card or sit in their egg. Most collections draw one figure on
+ * Lifts whoever is drawn off a plain background, so they can stand clear of the card. Most collections draw one figure on
  * a flat or graded wall. Anything else, a scene or a generative piece, is left alone.
  */
 import { makeCanvas } from "./canvas.ts"

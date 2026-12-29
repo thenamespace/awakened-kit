@@ -22,7 +22,7 @@ that match the task.
   `src/internal/element/awakening.ts` holds the steps, and the site's `Actions` do what needs a wallet or a server.
   Load as little as possible, as late as possible: `AwakenButton.ts` is the button, the dialog and the stand-in picture (`poster.ts`), and imports
   `src/internal/element/flow.ts` and everything behind it when it is needed. `Loading.browser.test.ts` guards that.
-  A `Style` is what an NFT wakes up from. Each is an entry in `src/internal/style/styles.ts` with a folder of its own beside it (`style/card`, `style/egg`, `style/ice`), and its settings are a type of its own in `Appearance.ts`.
+  A `Style` is what an NFT wakes up from. Each is an entry in `src/internal/style/styles.ts` with a folder of its own beside it (`style/card`, `style/ice`), and its settings are a type of its own in `Appearance.ts`.
   What a finger does to it is in `src/internal/element/opening.ts`. No style imports another.
   Each has a flat picture (`cover.ts`) that has to match its 3D one, because the one fades into the other.
   `src/internal/gpu` is the renderer: small, in WGSL, and it knows nothing of packs. `src/internal/stage` is what every style draws and moves with (`scene.ts`). There is no

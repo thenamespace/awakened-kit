@@ -7,7 +7,7 @@ import { nftOf, put } from "./site.ts"
 const loaded = (which: RegExp): ReadonlyArray<string> =>
   performance.getEntriesByType("resource").flatMap(({ name }) => which.exec(name)?.[1] ?? [])
 
-const parts = /internal\/(element\/flow|style\/(?:card|egg|ice)\/stage|agent\/actions)\.ts/u
+const parts = /internal\/(element\/flow|style\/(?:card|ice)\/stage|agent\/actions)\.ts/u
 
 // The order matters: what a page has loaded stays loaded.
 describe("a site that wakes an NFT itself", () => {
@@ -44,8 +44,8 @@ describe("a site that wakes an NFT itself", () => {
       // One voice of eight, and no keys or stamp on a site that gives no names.
       assert.strictEqual(new Set(loaded(/sounds\/v-([a-z]+)\d\.mp3/u)).size, 1)
       assert.deepStrictEqual(loaded(/sounds\/(key|stamp)/u), [])
-      // The sounds of the other styles.
-      assert.deepStrictEqual(loaded(/sounds\/(crack|shell|knock|shatter|frost|melt|creak|smash)/u), [])
+      // The sounds of another style.
+      assert.deepStrictEqual(loaded(/sounds\/(frost|melt|creak|smash)/u), [])
     })
   })
 })

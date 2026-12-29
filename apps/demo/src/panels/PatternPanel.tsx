@@ -30,7 +30,7 @@ const nameOf = (layer: Pattern.Pattern | undefined): string =>
 const useLayers = (): ReadonlyArray<Pattern.Pattern> => {
   const { look, under } = usePlayground()
   const shown = look.pattern === undefined ? under.pattern : look.pattern
-  if (shown === undefined) return [{ type: "rays" }]
+  if (shown === undefined) return look.style === "egg" ? [{ type: "dots", scale: 2.3 }] : [{ type: "rays" }]
 
   return shown === null ? [] : [shown].flat()
 }
@@ -105,7 +105,7 @@ export const PatternPanel = () => {
               </Tooltip>
             )}
         </div>
-        <Hint>Up to three here, on top of each other. Without any, the pack is one colour.</Hint>
+        <Hint>Up to three here, on top of each other. Without any, it is one colour.</Hint>
         <div className="grid grid-cols-3 gap-1.5">
           {special.map(({ Icon, label, make, type }) => (
             <Button

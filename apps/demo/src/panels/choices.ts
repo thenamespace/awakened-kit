@@ -1,6 +1,7 @@
 import { Appearance, Material, Pattern, Preset } from "@awakened-fun/widget"
 
 import type { PackChoice } from "../controls/PackGrid.tsx"
+import type { Look } from "../playground/looks.ts"
 
 export const labelOf = (name: string): string => {
   const words = name.replaceAll("-", " ")
@@ -10,9 +11,11 @@ export const labelOf = (name: string): string => {
 
 const choicesOf = <A extends string>(
   names: ReadonlyArray<A>,
-  appearanceOf: (name: A) => Appearance.Appearance
+  appearanceOf: (name: A) => Look
 ): ReadonlyArray<PackChoice & { readonly key: A }> =>
   names.map((name) => ({ key: name, label: labelOf(name), appearance: appearanceOf(name) }))
+
+export const styles = choicesOf(Appearance.styles, (style) => ({ style }))
 
 export const presets = choicesOf(Preset.names, (preset) => ({ preset }))
 

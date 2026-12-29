@@ -5,10 +5,12 @@ import { Group } from "../controls/Group.tsx"
 import { Slider } from "../controls/Slider.tsx"
 import { Text } from "../controls/Text.tsx"
 import { Toggle } from "../controls/Toggle.tsx"
+import { usePlayground } from "../playground/Playground.tsx"
 import { useSettings } from "../playground/useSettings.ts"
 import { StickerList } from "./StickerList.tsx"
 
 export const PrintPanel = () => {
+  const isEgg = usePlayground().look.style === "egg"
   const [print, change] = useSettings("print")
   const {
     align = "left",
@@ -34,45 +36,54 @@ export const PrintPanel = () => {
       <Group title="Texts">
         <Text
           label="Brand"
+          hint={isEgg ? "On the picture that is shared." : undefined}
           value={brand ?? ""}
           placeholder="None"
           onChange={(value) => change({ brand: orNull(value) })}
         />
-        <Text
-          label="Title"
-          hint="{nft} is the name, {collection} the collection and {id} the number."
-          value={title ?? ""}
-          placeholder="None"
-          onChange={(value) => change({ title: orNull(value) })}
-        />
-        <Text
-          label="Line under it"
-          value={subtitle ?? ""}
-          placeholder="None"
-          onChange={(value) => change({ subtitle: orNull(value) })}
-        />
-        <Text
-          label="Top right"
-          value={edition ?? ""}
-          placeholder="Such as {id}"
-          onChange={(value) => change({ edition: orNull(value) })}
-        />
+        {isEgg ? null : (
+          <>
+            <Text
+              label="Title"
+              hint="{nft} is the name, {collection} the collection and {id} the number."
+              value={title ?? ""}
+              placeholder="None"
+              onChange={(value) => change({ title: orNull(value) })}
+            />
+            <Text
+              label="Line under it"
+              value={subtitle ?? ""}
+              placeholder="None"
+              onChange={(value) => change({ subtitle: orNull(value) })}
+            />
+            <Text
+              label="Top right"
+              value={edition ?? ""}
+              placeholder="Such as {id}"
+              onChange={(value) => change({ edition: orNull(value) })}
+            />
+          </>
+        )}
       </Group>
       <Group title="Type">
-        <Choice
-          label="Side"
-          of={["left", "center"] as const}
-          value={align}
-          onChange={(value) => change({ align: value })}
-        />
-        <Choice
-          label="Behind the title"
-          hint="Auto puts a plate there only where the pattern would make the text hard to read."
-          of={[null, "none", "plate", "band"] as const}
-          value={label}
-          labelOf={(value) => value === null ? "Auto" : { none: "Nothing", plate: "Plate", band: "Band" }[value]}
-          onChange={(value) => change({ label: value })}
-        />
+        {isEgg ? null : (
+          <>
+            <Choice
+              label="Side"
+              of={["left", "center"] as const}
+              value={align}
+              onChange={(value) => change({ align: value })}
+            />
+            <Choice
+              label="Behind the title"
+              hint="Auto puts a plate there only where the pattern would make the text hard to read."
+              of={[null, "none", "plate", "band"] as const}
+              value={label}
+              labelOf={(value) => value === null ? "Auto" : { none: "Nothing", plate: "Plate", band: "Band" }[value]}
+              onChange={(value) => change({ label: value })}
+            />
+          </>
+        )}
         <Choice
           label="Letters"
           of={["none", "upper", "lower"] as const}
@@ -96,44 +107,52 @@ export const PrintPanel = () => {
           onChange={(value) => change({ font: orNull(value) })}
         />
       </Group>
-      <Group title="Tear strip">
-        <Text
-          label="Text on the tear strip"
-          value={strip.text ?? ""}
-          placeholder="Pull to open"
-          onChange={(value) => change({ strip: { ...strip, text: orNull(value) ?? undefined } })}
-        />
-        <div className="grid gap-2">
-          <Color
-            label="Tear strip"
-            value={strip.color ?? null}
-            onChange={(value) => change({ strip: { ...strip, color: value } })}
-          />
-          <Color
-            label="Its text"
-            value={strip.ink ?? null}
-            onChange={(value) => change({ strip: { ...strip, ink: value } })}
-          />
-        </div>
-      </Group>
-      <Group title="Pack">
-        <Choice
-          label="Ends of the pack"
-          of={["zigzag", "straight", "wave"] as const}
-          value={edge}
-          onChange={(value) => change({ edge: value })}
-        />
-        <Toggle label="Barcode" value={barcode} onChange={(value) => change({ barcode: value })} />
-      </Group>
-      <StickerList stickers={stickers} onChange={(value) => change({ stickers: value })} />
+      {isEgg ? null : (
+        <>
+          <Group title="Tear strip">
+            <Text
+              label="Text on the tear strip"
+              value={strip.text ?? ""}
+              placeholder="Pull to open"
+              onChange={(value) => change({ strip: { ...strip, text: orNull(value) ?? undefined } })}
+            />
+            <div className="grid gap-2">
+              <Color
+                label="Tear strip"
+                value={strip.color ?? null}
+                onChange={(value) => change({ strip: { ...strip, color: value } })}
+              />
+              <Color
+                label="Its text"
+                value={strip.ink ?? null}
+                onChange={(value) => change({ strip: { ...strip, ink: value } })}
+              />
+            </div>
+          </Group>
+          <Group title="Pack">
+            <Choice
+              label="Ends of the pack"
+              of={["zigzag", "straight", "wave"] as const}
+              value={edge}
+              onChange={(value) => change({ edge: value })}
+            />
+            <Toggle label="Barcode" value={barcode} onChange={(value) => change({ barcode: value })} />
+          </Group>
+          <StickerList stickers={stickers} onChange={(value) => change({ stickers: value })} />
+        </>
+      )}
       <Group title="Your own pictures">
         <File label="Logo" hint="In place of the brand name." value={logo} onChange={(url) => change({ logo: url })} />
-        <File
-          label="Your picture over the whole pack"
-          hint="2 wide by 3 high, at best 768 by 1152. It replaces the colours and the patterns."
-          value={wrap}
-          onChange={(url) => change({ wrap: url })}
-        />
+        {isEgg ? null : (
+          <>
+            <File
+              label="Your picture over the whole pack"
+              hint="2 wide by 3 high, at best 768 by 1152. It replaces the colours and the patterns."
+              value={wrap}
+              onChange={(url) => change({ wrap: url })}
+            />
+          </>
+        )}
       </Group>
     </>
   )

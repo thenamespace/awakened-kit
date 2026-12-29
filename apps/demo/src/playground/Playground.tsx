@@ -1,9 +1,9 @@
-import { type Actions, type Appearance, Design, type OwnedNft, Preset } from "@awakened-fun/widget"
+import { type Actions, Design, type OwnedNft, Preset } from "@awakened-fun/widget"
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react"
 
 import { idOf } from "../nfts/idOf.ts"
 import { popular } from "../nfts/popular.ts"
-import { appearanceOf, changeLook, forgetLook, lookOf, type Looks, replaceLook } from "./looks.ts"
+import { appearanceOf, changeLook, forgetLook, forStyle, type Look, lookOf, type Looks, replaceLook } from "./looks.ts"
 import { type Answers, pretendActions } from "./pretendActions.ts"
 import { type Learned, useTaste } from "./useTaste.ts"
 
@@ -16,15 +16,15 @@ interface Playground {
   readonly appearance: ReturnType<typeof appearanceOf>
   readonly looks: Looks
   /** The look that is being changed: this NFT's, or everyone's. */
-  readonly look: Appearance.Appearance
+  readonly look: Look
   /** What that look starts from: its preset, or the design that was made for this NFT. */
-  readonly under: Appearance.Appearance
+  readonly under: Look
   readonly scope: "one" | "all"
   readonly setScope: (scope: "one" | "all") => void
-  readonly change: (over: Appearance.Appearance) => void
-  /** Starts again from a preset or a design. The button, the page, the sound, the words and how to share stay as they are. */
-  readonly startFrom: (look: Appearance.Appearance) => void
-  readonly replace: (look: Appearance.Appearance) => void
+  readonly change: (over: Look) => void
+  /** Starts again from a preset or a design. The style, the button, the page, the sound, the words and how to share stay as they are. */
+  readonly startFrom: (look: Look) => void
+  readonly replace: (look: Look) => void
   readonly hasOwn: (nft: OwnedNft.OwnedNft) => boolean
   readonly forgetOwn: () => void
   /** Gives everyone the look of this NFT. */
@@ -50,14 +50,14 @@ interface Playground {
 const Context = createContext<Playground | null>(null)
 
 /** The design an `auto` look has for an NFT, once it is made. */
-const useDesigned = (nft: OwnedNft.OwnedNft, look: Appearance.Appearance): Appearance.Appearance | null => {
-  const [made, setMade] = useState<{ readonly id: string; readonly appearance: Appearance.Appearance } | null>(null)
+const useDesigned = (nft: OwnedNft.OwnedNft, look: Look): Look | null => {
+  const [made, setMade] = useState<{ readonly id: string; readonly appearance: Look } | null>(null)
   const id = idOf(nft)
 
   useEffect(() => {
     if (look.preset !== "auto") return
     let isWanted = true
-    void Design.suggest(nft, { count: 1, appearance: look }).then(([best]) => {
+    void Design.suggest(nft, { count: 1, appearance: forStyle(look) }).then(([best]) => {
       if (isWanted && best !== undefined) setMade({ id, appearance: best.appearance })
     })
 
@@ -107,17 +107,17 @@ export const PlaygroundProvider = ({ children }: { readonly children: ReactNode 
       change: (over) => setLooks((before) => changeLook(before, whose, over)),
       startFrom: (next) =>
         setLooks((before) => {
-          const { button, page, share, sound, words } = lookOf(before, whose)
+          const { button, page, share, sound, style, words } = lookOf(before, whose)
 
-          return replaceLook(before, whose, { ...next, button, page, share, sound, words })
+          return replaceLook(before, whose, { ...next, button, page, share, sound, style, words })
         }),
       replace: (next) => setLooks((before) => replaceLook(before, whose, next)),
       hasOwn: (one) => looks.own[idOf(one)] !== undefined,
       forgetOwn: () => setLooks((before) => forgetLook(before, id)),
       useForAll: () => setLooks((before) => ({ site: lookOf(before, id), own: {} })),
       designAll: () =>
-        setLooks(({ site: { button, page, share, sound, words } }) => ({
-          site: { preset: "auto", taste: learned.taste, button, page, share, sound, words },
+        setLooks(({ site: { button, page, share, sound, style, words } }) => ({
+          site: { preset: "auto", taste: learned.taste, button, page, share, sound, style, words },
           own: {}
         })),
       nfts,

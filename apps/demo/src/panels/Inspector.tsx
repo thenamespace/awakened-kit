@@ -67,9 +67,13 @@ const Scope = () => {
 }
 
 export const Inspector = (
-  { onOpen, panel }: { readonly panel: Panel; readonly onOpen: (panel: Panel) => void }
+  { onOpen, panel: asked }: { readonly panel: Panel; readonly onOpen: (panel: Panel) => void }
 ) => {
   const { change, look } = usePlayground()
+  const { style: worn = "card" } = look
+  const shown = panels.filter(({ style = worn }) => style === worn)
+  // Another NFT can be in another style, which has other settings.
+  const panel = shown.find((each) => each === asked) ?? shown[0] ?? asked
   const { Fields, name, of, part } = panel
 
   return (
@@ -81,7 +85,7 @@ export const Inspector = (
         aria-label="Settings"
         className="flex shrink-0 gap-0.5 overflow-auto border-line p-2 [scrollbar-width:none] stacked:border-b beside:w-29 beside:flex-col beside:border-r"
       >
-        {panels.map((each) => (
+        {shown.map((each) => (
           <button
             key={each.name}
             type="button"

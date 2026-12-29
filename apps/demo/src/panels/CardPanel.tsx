@@ -6,13 +6,7 @@ import { File } from "../controls/File.tsx"
 import { Slider } from "../controls/Slider.tsx"
 import { Toggle } from "../controls/Toggle.tsx"
 import { useSettings } from "../playground/useSettings.ts"
-
-const facts = [
-  { key: "name", label: "Name" },
-  { key: "agent", label: "Agent number" },
-  { key: "wallet", label: "Wallet" },
-  { key: "nft", label: "The NFT it was" }
-] as const
+import { FactChoice } from "./FactChoice.tsx"
 
 export const CardPanel = () => {
   const [settings, change] = useSettings("card")
@@ -20,7 +14,7 @@ export const CardPanel = () => {
     back = null,
     border = null,
     corners = 0.4,
-    facts: shown = facts.map(({ key }) => key),
+    facts,
     holo = "rainbow",
     holoStrength = 1,
     ink = null,
@@ -65,20 +59,7 @@ export const CardPanel = () => {
       />
       <Toggle label="The pattern on the back" value={pattern} onChange={(value) => change({ pattern: value })} />
       <File label="Your own back" hint="63 wide by 88 high." value={back} onChange={(url) => change({ back: url })} />
-      <div className="grid gap-2">
-        <div className="text-[13px] font-medium text-zinc-200">On the back once it is awake</div>
-        {facts.map(({ key, label }) => (
-          <Toggle
-            key={key}
-            label={label}
-            value={shown.includes(key)}
-            onChange={(isOn) =>
-              change({
-                facts: facts.map((fact) => fact.key).filter((each) => each === key ? isOn : shown.includes(each))
-              })}
-          />
-        ))}
-      </div>
+      <FactChoice value={facts} onChange={(value) => change({ facts: value })} />
     </>
   )
 }

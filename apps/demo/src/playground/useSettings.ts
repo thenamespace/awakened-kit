@@ -1,9 +1,8 @@
-import type { Appearance } from "@awakened-fun/widget"
-
+import type { Look } from "./looks.ts"
 import { usePlayground } from "./Playground.tsx"
 
-type Part = "card" | "colors" | "eyes" | "light" | "print" | "button" | "page" | "sound" | "share"
-type Settings<P extends Part> = NonNullable<Appearance.Appearance[P]>
+type Part = "card" | "egg" | "colors" | "eyes" | "light" | "print" | "button" | "page" | "sound" | "share"
+type Settings<P extends Part> = NonNullable<Look[P]>
 
 /** One part of the look with what the preset sets in it, and a way to change it. */
 export const useSettings = <P extends Part>(

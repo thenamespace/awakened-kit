@@ -1,4 +1,4 @@
-import type { Looks } from "./looks.ts"
+import { forStyle, type Looks } from "./looks.ts"
 
 const isPlain = (value: unknown): value is object => typeof value === "object" && value !== null
 
@@ -28,7 +28,7 @@ export const toCode = (value: unknown, indent = ""): string => {
 
 /** One look, or one for each NFT that has its own. */
 const appearanceCode = ({ own, site }: Looks): string => {
-  if (Object.keys(own).length === 0) return `button.appearance = ${toCode(site)}`
+  if (Object.keys(own).length === 0) return `button.appearance = ${toCode(forStyle(site))}`
   // An NFT's own look replaces the site's, except for what belongs to the site.
   const shared = (["button", "share", "words"] as const)
     .filter((part) => !isUnset(site[part]))
@@ -37,9 +37,9 @@ const appearanceCode = ({ own, site }: Looks): string => {
 
   return `
 // What each NFT without a look of its own gets.
-const site = ${toCode(site)}
+const site = ${toCode(forStyle(site))}
 
-const looks = ${toCode(own)}
+const looks = ${toCode(Object.fromEntries(Object.entries(own).map(([id, look]) => [id, forStyle(look)])))}
 
 button.appearance = (nft) => {
   const own = nft === null ? undefined : ${look}

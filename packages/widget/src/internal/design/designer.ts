@@ -2,7 +2,7 @@
  * Designs a pack for an NFT. It reads what the picture is like, tries every combination of colours, pattern, material and light on paper,
  * prints the best few, and ranks them by how they came out. The same NFT always gets the same design.
  */
-import type { Appearance, CardAppearance, Eyes, Print } from "../../Appearance.ts"
+import type { Appearance, CardAppearance, EggAppearance, Eyes, Print } from "../../Appearance.ts"
 import type { OwnedNft } from "../../OwnedNft.ts"
 import type { Artwork } from "../look/artwork.ts"
 import { makeCanvas } from "../look/canvas.ts"
@@ -106,6 +106,13 @@ const compose = (recipe: Recipe, art: Art, chance: number): CardAppearance => {
     }
   }
 }
+
+/** The same for an egg, which has none of what is printed on a pack and no card. */
+const asEgg = ({ card: _, print, style: __, ...rest }: CardAppearance): EggAppearance => ({
+  ...rest,
+  style: "egg",
+  print: { font: print?.font, letters: print?.letters, weight: print?.weight }
+})
 
 /** What the site decided itself is not up for change. */
 const partsFor = ({ colors, material, pattern }: Appearance) => {
@@ -265,6 +272,10 @@ export const design = (nft: OwnedNft, artwork: Artwork, site: Appearance, count:
     const { data } = context.getImageData(0, 0, proof.w, proof.h)
     const marks = { ...recipe.marks, ...markPrint(data, art) }
 
-    return { appearance, marks, score: total(marks, site.taste ?? {}) }
+    return {
+      appearance: site.style === "egg" ? asEgg(appearance) : appearance,
+      marks,
+      score: total(marks, site.taste ?? {})
+    }
   }).sort((a, b) => b.score - a.score).slice(0, count)
 }

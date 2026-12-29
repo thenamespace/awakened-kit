@@ -352,13 +352,52 @@ export interface Page {
 }
 
 /**
- * The styles: what an NFT wakes up in. `card` is a pack that is torn open, with a card inside.
+ * The egg, and what is left of it once somebody woke up in it.
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export interface Egg {
+  /** A picture over the whole shell instead of colours and patterns. 25 wide by 28 high, with the front in the middle. */
+  readonly wrap?: string | null | undefined
+  /**
+   * The colour of the shell on the inside, and where it breaks.
+   *
+   * @default "#efe4d2"
+   */
+  readonly inside?: string | undefined
+  /**
+   * The colour of the labels with the name and the facts.
+   *
+   * @default "#fffaf0"
+   */
+  readonly paper?: string | undefined
+  /** The colour of the text on them. By default dark, or white on a dark label. */
+  readonly ink?: string | null | undefined
+  /**
+   * Cuts whoever is in the picture out of it. Otherwise the whole picture is in the egg, in an oval frame.
+   *
+   * @default true
+   */
+  readonly isLifted?: boolean | undefined
+  /**
+   * What the back says once it is awake. Each line links to where it can be looked up: ENS, 8004scan, the chain's explorer and OpenSea.
+   *
+   * @default ["name", "agent", "wallet", "nft"]
+   */
+  readonly facts?: ReadonlyArray<Fact> | undefined
+}
+
+/**
+ * The styles: what an NFT wakes up in. `card` is a pack that is torn open, with a card inside. `egg` is an egg that is cracked with a few
+ * taps, and whoever is in it hatches.
  *
  * @stability unstable
  * @category constants
  * @since 0.1.0
  */
-export const styles = ["card"] as const
+export const styles = ["card", "egg"] as const
 
 /**
  * What an NFT wakes up in.
@@ -422,14 +461,39 @@ export interface CardAppearance extends Shared {
 }
 
 /**
- * How the widget looks and sounds. Its `style` says which settings there are besides the shared ones.
- *
- * **Details**
- *
- * There is one style now. More will come as new members of this union, so a site that sets no `style` keeps the card.
+ * The settings of the egg.
  *
  * @stability unstable
  * @category models
  * @since 0.1.0
  */
-export type Appearance = CardAppearance
+export interface EggAppearance extends Shared {
+  /** What the NFT wakes up in. */
+  readonly style: "egg"
+  /** The font of the labels, and the brand on a picture that is shared. */
+  readonly print?: Pick<Print, "brand" | "font" | "letters" | "logo" | "weight"> | undefined
+  readonly egg?: Egg | undefined
+}
+
+/**
+ * How the widget looks and sounds. Its `style` says which settings there are besides the shared ones.
+ *
+ * **Example** (An egg)
+ *
+ * ```ts import.meta.vitest
+ * import type { Appearance } from "@awakened-fun/widget"
+ *
+ * const appearance: Appearance.Appearance = {
+ *   style: "egg",
+ *   pattern: { type: "dots" },
+ *   egg: { inside: "#ffe9f0" }
+ * }
+ *
+ * appearance.style // => "egg"
+ * ```
+ *
+ * @stability unstable
+ * @category models
+ * @since 0.1.0
+ */
+export type Appearance = CardAppearance | EggAppearance

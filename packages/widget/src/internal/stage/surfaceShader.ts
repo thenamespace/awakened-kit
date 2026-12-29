@@ -6,8 +6,8 @@
  */
 import { lastLevel } from "../gpu/room.ts"
 
-/** @internal */
-export const surfaceShader = /* wgsl */ `
+/** `shaded` is a point of a sheet in the light of the room. `u` has the numbers of `createSurface`. @internal */
+export const surfaceLight = /* wgsl */ `
 const PI = 3.14159265;
 fn schlick(f0: vec3f, facing: f32) -> vec3f { return f0 + (1. - f0) * exp2((-5.55473 * facing - 6.98316) * facing); }
 fn lit(v: vec3f, n: vec3f, rough: f32) -> vec3f {
@@ -79,19 +79,15 @@ fn written(c: vec3f) -> vec3f {
   return select(1.055 * pow(max(c, vec3f(0.)), vec3f(1. / 2.4)) - .055, c * 12.92, c <= vec3f(.0031308));
 }
 
-@fragment fn paint(in: Seen, @builtin(front_facing) isFront: bool) -> @location(0) vec4f {
-  let print = textureSample(uPrint, sheet, in.uv);
-  let relief = textureSample(uRelief, sheet, in.uv).xyz;
-  let mask = textureSample(uMask, sheet, in.uv).r;
-  let colour = print.rgb * u.uTint;
-  let v = normalize(vec3f(0., 0., frame.distance) - in.at);
-  let flat_ = normalize(in.normal) * select(-1., 1., isFront);
+// relief is what is pressed out of it there, and on is how much of the material shows.
+fn shaded(colour: vec3f, relief: vec3f, on: f32, uv: vec2f, at: vec3f, flat_: vec3f) -> vec3f {
+  let v = normalize(vec3f(0., 0., frame.distance) - at);
 
   // The directions of the picture on the sheet. Down is positive here, and up is in the picture.
-  let q0 = dpdx(in.at);
-  let q1 = -dpdy(in.at);
-  let s0 = dpdx(in.uv);
-  let s1 = -dpdy(in.uv);
+  let q0 = dpdx(at);
+  let q1 = -dpdy(at);
+  let s0 = dpdx(uv);
+  let s1 = -dpdy(uv);
   let p1 = cross(q1, flat_);
   let p0 = cross(flat_, q0);
   let t = p1 * s0.x + p0 * s1.x;
@@ -101,8 +97,6 @@ fn written(c: vec3f) -> vec3f {
   let bump = relief * 2. - 1.;
   let n = normalize(t * scale * bump.x * u.uFolds + b * scale * bump.y * u.uFolds + flat_ * bump.z);
 
-  // Without a mask it shines everywhere. With one, what is left out is dull ink.
-  let on = mix(1., mask, u.uIsMasked);
   let metal = u.uMetal * on;
   let turn = max(abs(dpdx(flat_)), abs(dpdy(flat_)));
   let bent = max(turn.x, max(turn.y, turn.z));
@@ -136,11 +130,11 @@ fn written(c: vec3f) -> vec3f {
     // Dark ink stays dark, so eyes and text can be read.
     let rich = saturate(metal * 1.4) * mix(.14, 1., smoothstep(.01, .2, dot(colour, vec3f(.3, .59, .11))));
     let swing = dot(n.xy, vec2f(1.5, 1.1)) + dot(v.xy, vec2f(1.6, 1.1));
-    let place = dot(in.uv, vec2f(1.1, .8));
+    let place = dot(uv, vec2f(1.1, .8));
     let bow = .5 + .5 * cos(6.28318 * (place * 1.2 + swing * .8 + vec3f(0., .33, .67)));
     let band = pow(.5 + .5 * cos(6.28318 * (place * .8 + swing * .55)), 2.);
     glow += u.uHolo * rich * bow * (.1 + .5 * band) * u.uLevel;
-    var q = fract(floor(in.uv * vec2f(170., 255.)) * vec2f(.1234, .4562));
+    var q = fract(floor(uv * vec2f(170., 255.)) * vec2f(.1234, .4562));
     q += dot(q, q + 45.32);
     let h = fract(q.x * q.y * 91.7);
     let twinkle = pow(.5 + .5 * cos(h * 97. + swing * (9. + h * 16.)), 14.) * step(.5, fract(h * 7.3));
@@ -151,6 +145,18 @@ fn written(c: vec3f) -> vec3f {
   let lacquer = tableAt(coatRough, over);
   var c = body + gloss + glow;
   c = c * (1. - coat * schlick(vec3f(.04), over)) + lit(v, flat_, coatRough) * (.04 * lacquer.x + lacquer.y) * coat;
-  return vec4f(written(developed(c)), print.a);
+  return written(developed(c));
+}
+`
+
+/** @internal */
+export const surfaceShader = /* wgsl */ `${surfaceLight}
+@fragment fn paint(in: Seen, @builtin(front_facing) isFront: bool) -> @location(0) vec4f {
+  let print = textureSample(uPrint, sheet, in.uv);
+  let relief = textureSample(uRelief, sheet, in.uv).xyz;
+  // Without a mask it shines everywhere. With one, what is left out is dull ink.
+  let on = mix(1., textureSample(uMask, sheet, in.uv).r, u.uIsMasked);
+  let flat_ = normalize(in.normal) * select(-1., 1., isFront);
+  return vec4f(shaded(print.rgb * u.uTint, relief, on, in.uv, in.at, flat_), print.a);
 }
 `

@@ -3,7 +3,7 @@
  *
  * **Details**
  *
- * - It shows every step: connecting, choosing, tearing the pack, waking and naming. With a `config` the SDK does the work on the chain.
+ * - It shows every step: connecting, choosing, opening the pack or the egg, waking and naming. With a `config` the SDK does the work on the chain.
  *   Without one the site does it, with `actions`.
  * - Importing the module registers nothing. Call `define` once.
  * - The page loads the button and nothing else. What opening needs, such as the 3D, the pictures and the sounds, loads when the page is
@@ -167,7 +167,7 @@ export class AwakenButton extends LitElement {
   declare parent: string
   /**
    * When to load what opening needs, the visitor's NFTs included: `idle` once the page has nothing better to do, and `near` when the pointer or the keyboard is on the
-   * button. Either way a click opens it at once: until the rest is there, it shows a picture of the pack.
+   * button. Either way a click opens it at once: until the rest is there, it shows a picture of the pack or the egg.
    */
   declare preload: "idle" | "near"
 
@@ -196,7 +196,7 @@ export class AwakenButton extends LitElement {
   private asked = 0
   private look: Look | null = null
   private cover: Cover | null = null
-  private small: HTMLCanvasElement | null = null
+  private small: { readonly closed: HTMLCanvasElement; readonly awake: HTMLCanvasElement } | null = null
   private unlock: () => void = () => undefined
   private sizes: ResizeObserver | null = null
 
@@ -616,17 +616,19 @@ export class AwakenButton extends LitElement {
     else if (this.dialog.value?.open === false) this.dialog.value.showModal()
   }
 
-  /** Draws the small pack in the button. */
+  /** Draws what sticks out of the button. */
   private async dress(): Promise<void> {
     const { looks } = this
     const look = await looks.of(this.shown ?? (this.nfts ?? this.flow?.holdings.nfts)?.[0] ?? standIn(7))
     const { cover } = await styles[look.appearance.style].cover()
     if (looks !== this.looks) return
-    const { canvas, context } = makeCanvas(132, 198)
-    cover.printSmall(context, look)
+    const { h, w } = cover.small
+    const [closed, awake] = [makeCanvas(w, h), makeCanvas(w, h)]
+    cover.printSmall(closed.context, look)
+    cover.printAwake(awake.context, look)
     this.cover = cover
     this.look = look
-    this.small = canvas
+    this.small = { closed: closed.canvas, awake: awake.canvas }
     this.requestUpdate()
   }
 

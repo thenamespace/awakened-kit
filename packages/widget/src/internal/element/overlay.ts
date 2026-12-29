@@ -18,13 +18,14 @@ const place = ({ h, w, x, y }: Box) => styleMap({ left: `${x}px`, top: `${y}px`,
 
 /** What is still closed, to take hold of. It shows focus itself, by coming forward. */
 const renderClosed = (awakening: Awakening, { closed: { h, w, x, y } }: Places, title: string, opening: Opening) => {
-  const { byKey, drag, reach: { left, right } } = opening
+  const { byKey, cursor, drag, reach: { left, right } } = opening
 
   return html`
     <button
       type="button"
       class="area"
       data-main
+      data-cursor=${cursor}
       aria-label=${opening.say(awakening.settings.words).label.replaceAll("{nft}", title)}
       style=${place({ x: x - left, y: y - 8, w: w + left + right, h: h + 16 })}
       @pointerdown=${drag.down}
@@ -84,7 +85,7 @@ const renderAsleep = (awakening: Awakening) => {
   `
 }
 
-const renderNaming = (awakening: Awakening) => {
+const renderNaming = (awakening: Awakening, { tap, write }: ReturnType<Opening["say"]>) => {
   const { name, problem: trouble, request, settings: { words } } = awakening
   if (request === "asking") {
     return html`<div class="rise"><p class="text">${words.confirm}</p>
@@ -101,9 +102,7 @@ const renderNaming = (awakening: Awakening) => {
     : null
   if (problem !== null) return keyed("problem", html`<div class="rise"><p class="text">${problem}</p></div>`)
   if (labelOf(name) === "") {
-    return html`<div class="rise" style="--delay: 600ms"><p class="text">${
-      hasMouse() ? words.nameHint : words.nameTap
-    }</p></div>`
+    return html`<div class="rise" style="--delay: 600ms"><p class="text">${hasMouse() ? write : tap}</p></div>`
   }
 
   return keyed(
@@ -153,8 +152,8 @@ const renderAwake = ({ awakening, onDone, sharing }: Overlay) => {
 }
 
 /** Who woke, to turn with a finger. The button on its edge does the same for a keyboard. */
-const renderTurn = (awakening: Awakening, places: Places, turn: Drag) => {
-  const { face: { facts }, settings: { words }, stage } = awakening
+const renderTurn = (awakening: Awakening, places: Places, turn: Drag, flip: string) => {
+  const { face: { facts }, stage } = awakening
   const isTurned = stage?.isTurned === true
 
   return html`
@@ -176,7 +175,7 @@ const renderTurn = (awakening: Awakening, places: Places, turn: Drag) => {
           rel="noopener noreferrer"
           aria-label="${label}: ${value}"
           draggable="false"
-          style=${place(places.fact(i))}
+          style=${place(places.fact(i, facts.length))}
           @pointerdown=${turn.down}
           @pointermove=${turn.move}
           @pointerup=${turn.up}
@@ -189,7 +188,7 @@ const renderTurn = (awakening: Awakening, places: Places, turn: Drag) => {
       type="button"
       class="touch"
       style="left: ${places.flip.x}px; top: ${places.flip.y}px"
-      aria-label=${words.flip}
+      aria-label=${flip}
       aria-pressed=${isTurned}
       @click=${() => turnOver(awakening)}
     ></button>
@@ -206,7 +205,7 @@ export const renderStage = (overlay: Overlay): TemplateResult => {
 
   return html`
     ${step !== "sealed" ? nothing : renderClosed(awakening, places, title, opening)}
-    ${step !== "awake" ? nothing : renderTurn(awakening, places, turn)}
+    ${step !== "awake" ? nothing : renderTurn(awakening, places, turn, said.flip)}
     ${step === "naming" && isAsking && request !== "asking" ? field.render(words.nameLabel) : nothing}
     <div class="words" style="top: ${step === "sealed" ? places.underClosed : places.underAwake}px">
       ${step === "sealed" && !isOpened ? renderWords(said.title, said.text.replaceAll("{nft}", title)) : nothing}
@@ -218,7 +217,7 @@ export const renderStage = (overlay: Overlay): TemplateResult => {
         speech.text.slice(speech.said)
       }</span></span></p>`
   }
-      ${step === "naming" && isAsking ? renderNaming(awakening) : nothing}
+      ${step === "naming" && isAsking ? renderNaming(awakening, said) : nothing}
       ${step === "awake" ? renderAwake(overlay) : nothing}
     </div>
     ${step === "awake" ? sharing.render() : nothing}

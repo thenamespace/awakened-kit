@@ -12,6 +12,11 @@ const takes: Readonly<Record<Cue, ReadonlyArray<readonly [recording: Recording, 
   rip: [["rip1", -2], ["rip2", -1]],
   slide: [["slide", -7]],
   drop: [["drop", -9]],
+  // Each is duller than the one before.
+  crack: [["crack1", -5], ["crack2", -4], ["crack3", -3]],
+  shell: [["shell", -4]],
+  knock: [["knock", -13]],
+  shatter: [["shatter", -6]],
   land: [["land", -9]],
   build: [["build", -1.5]],
   eyes: [["eyes", -14]],
@@ -55,6 +60,8 @@ interface PlayOptions {
   readonly trim?: number
   /** Seconds. By default to its end. */
   readonly length?: number
+  /** Which of its takes, from 0. By default any of them. */
+  readonly take?: number
 }
 
 interface Desk {
@@ -142,7 +149,7 @@ export class Player {
     const own = this.sound.cues[cue]
     if (own === null) return () => undefined
     const all = takes[cue]
-    const [recording, level] = all[Math.floor(Math.random() * all.length)] ?? ["tap1", -14]
+    const [recording, level] = all[options.take ?? Math.floor(Math.random() * all.length)] ?? ["tap1", -14]
     const trim = level + (options.trim ?? 0)
     if (own !== undefined) return this.start(own, { ...options, trim }, cue)
     // Several takes at slightly different speeds, so a repeated sound never repeats exactly.

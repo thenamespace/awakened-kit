@@ -1,4 +1,4 @@
-/** The part that is always on the page. A small pack sticks out of the button, and once that has been opened, the card does. */
+/** The part that is always on the page. A small pack sticks out of the button, and once that has been opened, what is left of it does. */
 import { html, nothing, type TemplateResult } from "lit"
 
 import type { Look } from "../look/look.ts"
@@ -14,7 +14,8 @@ export interface Launcher {
   readonly name: string | null
   /** The site gives names. */
   readonly canName: boolean
-  readonly small: HTMLCanvasElement | null
+  /** What it looks like in the button, before and after. */
+  readonly small: { readonly closed: HTMLCanvasElement; readonly awake: HTMLCanvasElement } | null
   /** What sticks out of the button is on the stage. */
   readonly isOut: boolean
   /** The awakening covers the page. */
@@ -63,11 +64,11 @@ export const renderLauncher = (
     if ((event.currentTarget as HTMLElement).matches(":focus-visible")) onNear()
   }}
     >
-      <span class="thing" ?data-out=${isOut} aria-hidden="true">
+      <span class="thing" data-of=${look?.appearance.style ?? "card"} ?data-out=${isOut} aria-hidden="true">
         <span class="tilt">
-          <span class=${name === null ? "small-pack" : "small-card"}>
-            ${name === null || look === null ? small : look.artwork.picture}
-          </span>
+          <span class=${name === null ? "small-pack" : "small-card"}>${
+    name === null ? small?.closed : small?.awake
+  }</span>
         </span>
       </span>
       ${

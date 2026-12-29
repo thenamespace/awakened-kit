@@ -54,6 +54,10 @@ export const english = {
   // The pack
   sealedTitle: "Pull the tab to open",
   sealedText: "{nft} is asleep inside.",
+  // The egg, before each of its taps
+  crackTitle: "Tap to crack it open",
+  crackAgain: "Again",
+  crackLast: "One more",
   asleepTitle: "{nft} is asleep",
   /** Before it is woken. Its agent's file is made from what it shows now. */
   unrevealed: "It isn't revealed yet. Its agent keeps this picture until you change it.",
@@ -81,6 +85,9 @@ export const english = {
   nameHint: "Write it on the card.",
   /** On a touch screen, where a tap brings up the keyboard. */
   nameTap: "Tap the card and write it.",
+  /** The same for the egg. */
+  shellHint: "Write it on the shell.",
+  shellTap: "Tap the shell and write it.",
   nameLabel: "Name",
   nameIt: "Name it {name}",
   nameTaken: "{name} is taken. Try another.",
@@ -89,6 +96,7 @@ export const english = {
   done: "Done",
   another: "Wake another",
   flip: "Turn the card over",
+  shellFlip: "Turn the shell around",
   copied: "Copied",
   // The menu to share it
   share: "Share",
@@ -108,10 +116,11 @@ export const english = {
   soundOn: "Turn sound on",
   soundOff: "Turn sound off",
   tear: "Tear open {nft}",
+  crack: "Crack open {nft}",
   waking: "Waking up.",
-  noGraphicsTitle: "This browser can't draw the pack",
+  noGraphicsTitle: "This browser can't show it",
   noGraphicsText: "Update it, turn on hardware acceleration, or try another browser.",
-  // The back of the card
+  // The back of the card or the shell
   factName: "Name",
   factAgent: "Agent",
   factWallet: "Wallet",

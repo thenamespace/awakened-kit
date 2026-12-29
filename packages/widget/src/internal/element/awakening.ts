@@ -12,7 +12,7 @@ import type { Values } from "../share/template.ts"
 import type { Act, Places, Spot } from "../stage/layout.ts"
 import { wait } from "../stage/timeline.ts"
 import { beats } from "../stage/wakeScore.ts"
-import type { Stage } from "../style/styles.ts"
+import { type Stage, styles } from "../style/styles.ts"
 import { Backstage } from "./backstage.ts"
 import { factsOf, valuesOf } from "./facts.ts"
 import { labelOf } from "./label.ts"
@@ -335,7 +335,7 @@ export class Awakening {
     this.request = "asking"
     this.progress = "confirm"
     const asked = this.asked += 1
-    stage.stir()
+    this.stir()
     void this.refresh()
     const onProgress = (progress: Progress): void => {
       if (asked !== this.asked || progress === this.progress) return
@@ -362,9 +362,17 @@ export class Awakening {
   /** A sign of life for as long as the chain takes. */
   private async keepStirring(asked: number): Promise<void> {
     while (asked === this.asked && this.request === "asking") {
-      this.stage?.stir()
+      this.stir()
       await wait(pulse)
     }
+  }
+
+  private stir(): void {
+    const { stage } = this
+    if (stage === null) return
+    stage.stir()
+    const { stir } = styles[stage.style].cues
+    if (stir !== null) this.player.play(stir)
   }
 
   /** Remembers that an NFT is awake, and tells the page the first time. */
@@ -397,7 +405,11 @@ export class Awakening {
     await stage.wake({
       eyes: () => void player.play("eyes"),
       turn: () => void player.play("turn"),
-      burst: () => void player.play("reveal"),
+      burst: () => {
+        player.play("reveal")
+        const { burst } = styles[stage.style].cues
+        if (burst !== null) player.play(burst)
+      },
       gaze: () => void this.say(hello)
     })
     if (run !== this.run) return
@@ -506,20 +518,32 @@ export class Awakening {
   async restyle(): Promise<void> {
     this.player.configure(this.settings.sound)
     const { nft, run } = this
-    if (nft === null) return
+    // What is still on its way to the stage looks for the newest look itself.
+    if (nft === null || (!this.isReady && !this.isBroken)) return
     const looks = this.host.looks()
     const look = await looks.typeset(nft)
     if (run !== this.run || looks !== this.host.looks()) return
     this.look = look
     this.player.configure(look.appearance.sound)
     void this.backstage.hear(look)
+    if (this.stage !== null && this.stage.style !== look.appearance.style) return this.restage(nft)
     this.stage?.setLook(look)
     this.stage?.print(this.face)
     await this.refresh()
   }
 
-  /** The other side of the card shows, or is about to. */
-  turned(): void {
+  /** Another style is another stage, so what was going on in this one is over. */
+  private async restage(nft: OwnedNft): Promise<void> {
+    const { step } = this
+    if (step === null || step === "connect" || step === "choose") return
+    this.run += 1
+    this.isReady = false
+    this.isBusy = false
+    await this.show(nft, step === "waking" ? "asleep" : step)
+  }
+
+  /** Something else shows of what is on the stage: more cracks, or its other side. */
+  changed(): void {
     void this.refresh()
   }
 
@@ -628,7 +652,8 @@ export class Awakening {
    */
   private async show(nft: OwnedNft, act: Act, landed: Promise<unknown> | null = null): Promise<Stage | null> {
     const { run } = this
-    const look = await this.host.looks().typeset(nft)
+    const looks = this.host.looks()
+    const look = await looks.typeset(nft)
     if (run !== this.run) return null
     this.nft = nft
     this.look = look
@@ -654,6 +679,8 @@ export class Awakening {
     await stage.warm()
     await landed
     if (run !== this.run) return null
+    // The site changed how it looks in the meantime.
+    if (looks !== this.host.looks()) return this.show(nft, act)
     stage.start()
     this.isReady = true
     this.host.tell("step", { step: act, nft })

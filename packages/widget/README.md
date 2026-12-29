@@ -5,7 +5,7 @@ A button any website can embed to turn a visitor's NFT into an Agent NFT.
 The widget is in development and not on npm yet.
 
 It is a custom element built with [Lit](https://lit.dev), so it works on any site, with or without a framework. Its
-styles live in a shadow root, so the site's CSS and the widget's never touch. The pack is drawn with WebGPU, without a 3D
+styles live in a shadow root, so the site's CSS and the widget's never touch. It is drawn with WebGPU, without a 3D
 library, and the chain calls go through [`@awakened-fun/sdk`](../sdk/README.md).
 
 ## Put it on a page
@@ -29,7 +29,7 @@ button.account = account // null when nobody is connected
 document.body.append(button)
 ```
 
-The visitor connects, picks one of their NFTs, tears its pack open and approves in their own wallet. It wakes up once the
+The visitor connects, picks one of their NFTs, opens its pack or cracks its egg, and approves in their own wallet. It wakes up once the
 chain has confirmed it. Registering an agent cannot be undone, and an NFT that is an agent already is never registered again.
 
 - Make `config` once. Another object makes the widget look for the visitor's NFTs again, which is what you want after a mint.
@@ -41,16 +41,17 @@ chain has confirmed it. Registering an agent cannot be undone, and an NFT that i
 
 | When                                          | What                                                                                         |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| With the page                                 | The button: about 38 kB of JavaScript, and its font (57 kB)                                  |
-| When the page is idle                         | The steps and the 3D (86 kB), the visitor's NFTs, and the sounds it can play. One voice of 8 |
-| When the pointer or keyboard is on the button | The pack, drawn in 3D where nobody sees it                                                   |
+| With the page                                 | The button: about 39 kB of JavaScript, and its font (57 kB)                                  |
+| When the page is idle                         | The steps and the 3D (90 kB), the visitor's NFTs, and the sounds it can play. One voice of 8 |
+| When the pointer or keyboard is on the button | The first scene, drawn where nobody sees it                                                  |
 
-A click opens it at once in any case. Until the 3D is there, a picture of the pack flies out of the button and stands in for it.
+A click opens it at once in any case. Until the 3D is there, a picture of the pack or the egg flies out of the button and
+stands in for it. A site loads the code and the sounds of its own style only.
 `preload="near"` loads nothing but the button until somebody comes near it. A `config` brings the SDK and your client with it.
 
 ### Browsers it needs
 
-The pack needs [WebGPU](https://caniuse.com/webgpu): Chrome and Edge 113, Safari 26 and iOS 26, Firefox 141 on Windows and 147 on
+It needs [WebGPU](https://caniuse.com/webgpu): Chrome and Edge 113, Safari 26 and iOS 26, Firefox 141 on Windows and 147 on
 Macs with Apple silicon, or later. The page has to be on `https`, or on `localhost`. Any other browser shows the button, and opening
 it says so before anybody connects a wallet. The element then sends a `failed` event.
 
@@ -73,8 +74,8 @@ and the `awake` event has an `error`. A feature is a plain object, so you can wr
 
 `file` changes what the agent's file says, and `upload` puts it on your server, which saves the visitor gas.
 
-Once it is awake, the card turns over. Its back has the name, the agent, the wallet and the token, and each one opens its page:
-the ENS app, 8004scan, the chain's explorer and OpenSea. Without `name` nobody is asked for one: the card keeps the NFT's own
+Once it is awake, the card or the shell turns around. The back has the name, the agent, the wallet and the token, and each one opens its page:
+the ENS app, 8004scan, the chain's explorer and OpenSea. Without `name` nobody is asked for one: the front keeps the NFT's own
 name, and the back has no name line.
 
 ### An NFT that is not revealed yet
@@ -141,8 +142,14 @@ widget sends nothing by itself.
 
 `appearance` starts from one of 16 presets and lets you change every part. What you set wins over the preset.
 
-`style` is what the NFT wakes up from. There is one so far, `"card"`: a card in a sealed pack. It is the default, and `print` and
-`card` are its settings.
+`style` is what the NFT wakes up from:
+
+| `style`               | The visitor                                                    | Its own settings |
+| --------------------- | -------------------------------------------------------------- | ---------------- |
+| `"card"`, the default | Tears a sealed pack open. The NFT rises out of it as a card    | `print`, `card`  |
+| `"egg"`               | Cracks an egg with three taps. The character hatches out of it | `egg`            |
+
+Colours, patterns, materials, eyes, light and sounds work with both.
 
 ```ts
 button.appearance = {
@@ -155,6 +162,14 @@ button.appearance = {
   light: { field: "aurora", particles: "petals" }
 }
 ```
+
+```ts
+button.appearance = { style: "egg", preset: "auto", egg: { paper: "#fffaf0", inside: "#efe4d2" } }
+```
+
+The character is cut out of the NFT's picture in the browser. That works when it stands in front of a plain or a softly shaded
+background, as in most collections of characters. Any other picture stays whole: a card shows all of it, and an egg has it in an oval
+frame. For those you can give a picture of your own, clear around the character: `cutout: "/cutouts/7.webp"`.
 
 `preset: "auto"` designs one for each NFT: it reads the picture, tries thousands of combinations and takes the best.
 `Design.suggest` gives you several to choose from, and `Design.learn` remembers which ones you like.
@@ -186,7 +201,7 @@ const { items, cursor, failures } = await NftSource.list(awakened, {
 | `awakened({ url })`         | Any NFT on Ethereum, Base and Robinhood Chain                      | [Our Worker]   |
 | `fromPromise({ id, list })` | What your own API answers. `make` is the same for an Effect `list` | Your API       |
 
-The pack is drawn from the NFT's picture, so the picture's server has to let other sites read it. OpenSea's does. Alchemy's
+The colours and the character come from the NFT's picture, so the picture's server has to let other sites read it. OpenSea's does. Alchemy's
 often does not, and then the widget tries the original link, which can be slow, and draws the token's number when that fails too.
 `awakened` has neither problem: its server sends the picture itself when nobody else lets the page read it.
 

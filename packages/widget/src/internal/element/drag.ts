@@ -15,7 +15,7 @@ export interface DragPoint {
 
 /** @internal */
 export interface DragHandlers {
-  readonly onStart?: () => void
+  readonly onStart?: (at: Pick<DragPoint, "x" | "y">) => void
   readonly onMove: (at: DragPoint) => void
   /** `isTap`: it never really moved. `isLost`: the page took the finger to scroll. `on`: what was taken hold of. */
   readonly onEnd: (
@@ -50,7 +50,7 @@ export class Drag {
     const [x, y] = [event.clientX - box.left, event.clientY - box.top]
     this.held = { id: event.pointerId, x, y, trail: [{ x, y, t: event.timeStamp }] }
     if (event.currentTarget instanceof Element) event.currentTarget.setPointerCapture(event.pointerId)
-    this.handlers.onStart?.()
+    this.handlers.onStart?.({ x, y })
   }
 
   readonly move = (event: PointerEvent): void => {

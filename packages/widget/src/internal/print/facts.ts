@@ -1,7 +1,7 @@
 import type { Look } from "../look/look.ts"
 import { begin, type Face, type PrintedFact } from "./card.ts"
 import { card } from "./measures.ts"
-import { typeOf } from "./type.ts"
+import { type Type, typeOf } from "./type.ts"
 
 type Context = CanvasRenderingContext2D
 
@@ -10,9 +10,6 @@ export const factLine = { x: 48, base: 560, step: 80, over: 52 } as const
 
 /** The least space between a label and its value. */
 const gap = 40
-const left = 72
-const right = card.w - 72
-const sizes = { most: 36, least: 22 } as const
 
 /** The small arrow that says a line goes somewhere. */
 const arrow = { size: 14, gap: 14, base: 5 } as const
@@ -31,14 +28,25 @@ const drawArrow = (context: Context, x: number, y: number): void => {
   context.stroke()
 }
 
+/** Where lines are set, and how large they may be. @internal */
+export interface FactLines {
+  readonly left: number
+  readonly right: number
+  /** The first line, and from each to the next. */
+  readonly base: number
+  readonly step: number
+  readonly size: { readonly most: number; readonly least: number }
+}
+
 /** Where a value ends: before its arrow, when it has one. */
-const endOf = (link: string | null): number => link === null ? right : right - arrow.size - arrow.gap
+const endOf = (link: string | null, right: number): number => link === null ? right : right - arrow.size - arrow.gap
 
 /** The largest size at which every line has its gap. All lines share it, so one long value makes them all smaller. */
 const sizeOf = (
   context: Context,
   facts: ReadonlyArray<PrintedFact>,
-  font: (weight: number, size: number) => string
+  font: (weight: number, size: number) => string,
+  { left, right, size: sizes }: FactLines
 ): number => {
   const isTight = (size: number) =>
     facts.some(({ label, link, value }) => {
@@ -46,7 +54,7 @@ const sizeOf = (
       const start = left + context.measureText(label).width + gap
       context.font = font(600, size)
 
-      return start + context.measureText(value).width > endOf(link)
+      return start + context.measureText(value).width > endOf(link, right)
     })
   let size: number = sizes.most
   while (size > sizes.least && isTight(size)) size--
@@ -66,10 +74,37 @@ const shorten = (context: Context, text: string, width: number): string => {
   return text
 }
 
+/** Sets the facts in lines: what each is on the left, and its value on the right. @internal */
+export const setFacts = (
+  context: Context,
+  { font }: Type,
+  facts: ReadonlyArray<PrintedFact>,
+  ink: string,
+  lines: FactLines
+): void => {
+  const { left, right } = lines
+  context.fillStyle = ink
+  context.strokeStyle = ink
+  const size = sizeOf(context, facts, font, lines)
+  for (const [index, { label, link, value }] of facts.entries()) {
+    const y = lines.base + index * lines.step
+    context.textAlign = "left"
+    context.globalAlpha = 0.75
+    context.font = font(500, size)
+    context.fillText(label, left, y)
+    const start = left + context.measureText(label).width + gap
+    if (link !== null) drawArrow(context, right, y - arrow.base)
+    context.globalAlpha = 1
+    context.textAlign = "right"
+    context.font = font(600, size)
+    const end = endOf(link, right)
+    context.fillText(shorten(context, value, end - start), end, y)
+  }
+}
+
 /** The small print, for the back of a card that is awake. @internal */
 export const printFacts = (context: Context, look: Look, { facts }: Face): void => {
   const { appearance: { card: { back } }, palette } = look
-  const { font } = typeOf(look)
   begin(context, card.h)
   // Small print cannot be read on a loud pattern, so it gets a quiet ground.
   if (
@@ -81,21 +116,11 @@ export const printFacts = (context: Context, look: Look, { facts }: Face): void 
     context.roundRect(factLine.x, 494, card.w - factLine.x * 2, facts.length * factLine.step + 26, 22)
     context.fill()
   }
-  context.fillStyle = palette.ink
-  context.strokeStyle = palette.ink
-  const size = sizeOf(context, facts, font)
-  for (const [index, { label, link, value }] of facts.entries()) {
-    const y = factLine.base + index * factLine.step
-    context.textAlign = "left"
-    context.globalAlpha = 0.75
-    context.font = font(500, size)
-    context.fillText(label, left, y)
-    const start = left + context.measureText(label).width + gap
-    if (link !== null) drawArrow(context, right, y - arrow.base)
-    context.globalAlpha = 1
-    context.textAlign = "right"
-    context.font = font(600, size)
-    const end = endOf(link)
-    context.fillText(shorten(context, value, end - start), end, y)
-  }
+  setFacts(context, typeOf(look), facts, palette.ink, {
+    left: 72,
+    right: card.w - 72,
+    base: factLine.base,
+    step: factLine.step,
+    size: { most: 36, least: 22 }
+  })
 }

@@ -23,7 +23,7 @@ export abstract class Theatre {
   private painter: Painter
   private studio: Promise<Studio>
   private readonly scene = new Node()
-  private camera: Camera = cameraFor(1, 1)
+  protected camera: Camera = cameraFor(1, 1)
   protected readonly wall = createBackdrop()
   protected readonly bits = createParticles()
   protected readonly isCalm: boolean

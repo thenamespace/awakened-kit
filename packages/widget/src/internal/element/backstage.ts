@@ -1,4 +1,5 @@
 /** What opening needs, got ready before somebody opens it: then nothing is blank, and no sound comes late. */
+import type { Style } from "../../Appearance.ts"
 import type { OwnedNft } from "../../OwnedNft.ts"
 import type { Cue } from "../../Sound.ts"
 import type { Player } from "../audio/player.ts"
@@ -46,7 +47,7 @@ export class Backstage {
   private isTaken = false
   /** Somebody waits for it to open, so what comes after that has to wait. */
   private isHurried = false
-  private raising: Promise<Stage | null> | null = null
+  private raising: { readonly style: Style; readonly stage: Promise<Stage | null> } | null = null
   private priming: Promise<void> | null = null
   /** What everything was got ready for. */
   private readyFor: { readonly looks: Looks; readonly nft: OwnedNft | null; readonly step: Step } | null = null
@@ -92,13 +93,15 @@ export class Backstage {
   async hear(look: Look | null): Promise<void> {
     const { player } = this.needs
     const { share, style } = look?.appearance ?? this.needs.settings()
-    await player.prepare(["tap", "slide", "land", ...styles[style].cues])
+    const { burst, open, stir } = styles[style].cues
+    await player.prepare(["tap", "slide", "land", ...open])
     const voice = look === null ? null : voiceFor(look)
     const naming: ReadonlyArray<Cue> = this.needs.site().actions.name === undefined ? [] : ["key", "stamp"]
+    const own = [stir, burst].filter((cue) => cue !== null)
     const sharing: ReadonlyArray<Cue> = share.isOn ? ["copy"] : []
     await Promise.all([
       voice === null ? null : learn(player, voice),
-      player.prepare(["build", "eyes", "turn", "reveal", "close", "cancel", ...naming, ...sharing])
+      player.prepare(["build", "eyes", "turn", "reveal", "close", "cancel", ...own, ...naming, ...sharing])
     ])
   }
 
@@ -149,30 +152,37 @@ export class Backstage {
   clear(): void {
     this.readyFor = null
     this.priming = null
-    this.raising = null
     this.isTaken = false
+    this.strike()
+  }
+
+  private strike(): void {
+    this.raising = null
     this.stage?.destroy()
     this.stage = null
     this.canvas = document.createElement("canvas")
   }
 
-  /** Builds the stage, unless there is one. `null` when the browser cannot draw it. */
+  /** Builds the stage, unless there is one of this style. `null` when the browser cannot draw it. */
   private raise({ appearance: { style } }: Look): Promise<Stage | null> {
+    if (this.raising?.style === style) return this.raising.stage
+    this.strike()
     const { canvas } = this
     const failed = (error: unknown) => {
       if (canvas === this.canvas) this.needs.broke(error)
 
       return null
     }
-    this.raising ??= styles[style].stage().then(({ stageOn }) => stageOn(canvas, isCalm(), failed)).then((stage) => {
+    const stage = styles[style].stage().then(({ stageOn }) => stageOn(canvas, isCalm(), failed)).then((built) => {
       // Everything was put away in the meantime.
-      if (canvas === this.canvas) return this.stage = stage
-      stage.destroy()
+      if (canvas === this.canvas) return this.stage = built
+      built.destroy()
 
       return null
     }, failed)
+    this.raising = { style, stage }
 
-    return this.raising
+    return stage
   }
 
   private async rehearse(): Promise<void> {

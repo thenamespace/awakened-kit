@@ -49,8 +49,8 @@ export interface Places {
   /** The part with the name, so a real field can be on it. */
   readonly plate: Box
   readonly writing: (look: Look, name: string) => Writing
-  /** A line on the back, counted from the first. */
-  readonly fact: (index: number) => Box
+  /** A line on the back, counted from the first of so many. */
+  readonly fact: (index: number, count: number) => Box
   /** The point that turns it round. */
   readonly flip: { readonly x: number; readonly y: number }
   /** Where words go, down from the top. */

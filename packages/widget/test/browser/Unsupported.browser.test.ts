@@ -10,7 +10,7 @@ it("tells somebody whose browser has no WebGPU, before they connect a wallet", a
 
   await page.getByRole("button", { name: /wake/iu }).click()
 
-  await expect.element(page.getByText("This browser can't draw the pack")).toBeVisible()
+  await expect.element(page.getByText("This browser can't show it")).toBeVisible()
   await expect.element(page.getByRole("button", { name: /connect/iu })).not.toBeInTheDocument()
   assert.isDefined(await failed)
 })

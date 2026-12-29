@@ -31,6 +31,7 @@ export class Poster {
     const { canvas, context } = makeCanvas(Math.round(w * sharp), Math.round(h * sharp))
     this.print = () => cover.print(context, look)
     this.element.className = "standin"
+    this.element.dataset["of"] = look.appearance.style
     this.element.ariaHidden = "true"
     Object.assign(this.element.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` })
     this.element.append(canvas)

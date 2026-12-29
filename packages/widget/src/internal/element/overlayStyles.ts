@@ -26,6 +26,9 @@ export const overlayStyles = css`
   .area:active {
     cursor: grabbing;
   }
+  .area[data-cursor="pointer"] {
+    cursor: pointer;
+  }
   .fingertip {
     position: absolute;
     top: 0;
@@ -180,7 +183,7 @@ export const overlayStyles = css`
     touch-action: none;
     -webkit-tap-highlight-color: transparent;
   }
-  /* A point to touch, on the card's corner. It is out of the way while the card moves under it. */
+  /* A point to touch, on the edge of what can be turned. It is out of the way while that moves under it. */
   .touch {
     position: absolute;
     width: 44px;

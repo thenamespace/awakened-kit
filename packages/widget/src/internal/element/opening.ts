@@ -13,8 +13,20 @@ export interface Opening {
   readonly byKey: () => void
   /** How far past its sides it can be taken hold of, in pixels. */
   readonly reach: { readonly left: number; readonly right: number }
-  /** What is said about it. `{nft}` is its title. */
-  readonly say: (words: Words) => { readonly label: string; readonly title: string; readonly text: string }
+  /** The pointer over it. */
+  readonly cursor: "grab" | "pointer"
+  readonly say: (words: Words) => Said
+}
+
+/** What is said about it. `{nft}` is its title. */
+interface Said {
+  readonly label: string
+  readonly title: string
+  readonly text: string
+  /** How to write a name on it, with a keyboard and on a touch screen. */
+  readonly write: string
+  readonly tap: string
+  readonly flip: string
 }
 
 type Create = (root: () => HTMLElement | null, awakening: Awakening) => Opening
@@ -105,9 +117,58 @@ const tearing: Create = (root, awakening) => {
     drag,
     byKey: () => void byKey(),
     reach: { left: 48, right: 8 },
-    say: ({ sealedText, sealedTitle, tear: label }) => ({ label, title: sealedTitle, text: sealedText })
+    cursor: "grab",
+    say: ({ flip, nameHint, nameTap, sealedText, sealedTitle, tear: label }) => ({
+      label,
+      title: sealedTitle,
+      text: sealedText,
+      write: nameHint,
+      tap: nameTap,
+      flip
+    })
+  }
+}
+
+/** An egg needs this many taps. */
+const taps = 3
+/** Between the taps of somebody with a keyboard, in seconds. */
+const beat = 0.42
+
+/** It cracks under each tap, wherever that is, and the last one breaks it open. */
+const cracking: Create = (root, awakening) => {
+  const tap = (at: { readonly x: number; readonly y: number } | null): void => {
+    const { player } = awakening
+    const stage = stageIn(awakening, "egg")
+    // The last tap opens it, and that has to wait until it stands still.
+    if (stage === null || awakening.isOpened || (stage.taps === taps - 1 && awakening.isBusy)) return
+    const count = stage.crack(at)
+    player.play("crack", { take: count - 1 })
+    if (count < taps) return awakening.changed()
+    void awakening.open(() => stage.open({ fall: () => void player.play("shell") }))
+  }
+
+  const byKey = async (): Promise<void> => {
+    while (stageIn(awakening, "egg") !== null && !awakening.isOpened && !awakening.isLeaving) {
+      tap(null)
+      await wait(beat)
+    }
+  }
+
+  return {
+    drag: new Drag(root, { onStart: tap, onMove: () => undefined, onEnd: () => undefined }),
+    byKey: () => void byKey(),
+    reach: { left: 8, right: 8 },
+    cursor: "pointer",
+    say: ({ crack: label, crackAgain, crackLast, crackTitle, sealedText, shellFlip, shellHint, shellTap }) => ({
+      label,
+      title: [crackTitle, crackAgain, crackLast][stageIn(awakening, "egg")?.taps ?? 0] ?? crackLast,
+      text: sealedText,
+      write: shellHint,
+      tap: shellTap,
+      flip: shellFlip
+    })
   }
 }
 
 /** @internal */
-export const openings: Readonly<Record<Style, Create>> = { card: tearing }
+export const openings: Readonly<Record<Style, Create>> = { card: tearing, egg: cracking }

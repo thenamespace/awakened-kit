@@ -6,7 +6,7 @@ import { Drag } from "./drag.ts"
 export const turnOver = (awakening: Awakening): void => {
   awakening.player.play("slide")
   awakening.stage?.turnOver()
-  awakening.turned()
+  awakening.changed()
 }
 
 /** It turns with the finger, and carries on to a side when let go. @internal */
@@ -18,6 +18,6 @@ export const createTurn = (root: () => HTMLElement | null, awakening: Awakening)
       if (isTap && on instanceof HTMLAnchorElement) return
       if (isTap) return turnOver(awakening)
       awakening.stage?.release(vx)
-      awakening.turned()
+      awakening.changed()
     }
   })

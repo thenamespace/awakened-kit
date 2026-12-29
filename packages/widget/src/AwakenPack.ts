@@ -1,5 +1,5 @@
 /**
- * The `<awakened-pack>` custom element: a picture of an NFT's pack, for a list or a page of your own.
+ * The `<awakened-pack>` custom element: a picture of an NFT's pack or egg, for a list or a page of your own.
  *
  * **Details**
  *
@@ -70,6 +70,10 @@ export class AwakenPack extends LitElement {
       border-radius: 3px;
       background: rgb(128 128 140 / 0.18);
     }
+    .waiting[data-of="egg"] {
+      margin: 8% 9%;
+      border-radius: 50% / 60% 60% 40% 40%;
+    }
     @media (prefers-reduced-motion: no-preference) {
       canvas {
         animation: appear 220ms ease-out;
@@ -125,7 +129,9 @@ export class AwakenPack extends LitElement {
 
   /** @internal */
   protected override render(): TemplateResult {
-    return html`${this.picture ?? html`<div class="waiting"></div>`}`
+    const { style = "card" } = this.looks?.general ?? this.appearance
+
+    return html`${this.picture ?? html`<div class="waiting" data-of=${style}></div>`}`
   }
 
   private async draw(): Promise<void> {

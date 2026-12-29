@@ -125,7 +125,8 @@ export const launcherStyles = css`
     background: var(--key);
     box-shadow: 0 5px 10px -2px rgb(0 0 0 / 0.55);
   }
-  .small-pack canvas {
+  .small-pack canvas,
+  .small-card canvas {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -143,17 +144,28 @@ export const launcherStyles = css`
   .small-card {
     border-radius: 5px;
   }
+  /* An egg brings its own light, and its shape is in the picture. */
+  .thing[data-of="egg"] {
+    width: 51px;
+  }
+  [data-style="pill"] .thing[data-of="egg"] {
+    width: 42px;
+  }
+  [data-of="egg"] :is(.small-pack, .small-card) {
+    overflow: visible;
+    background: none;
+    box-shadow: none;
+    filter: drop-shadow(0 4px 5px rgb(0 0 0 / 0.45));
+  }
+  [data-of="egg"] :is(.small-pack, .small-card)::after {
+    content: none;
+  }
   .small-card::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
-  }
-  .small-card canvas {
-    display: block;
-    width: 100%;
-    aspect-ratio: 1;
   }
   .label {
     min-width: 0;

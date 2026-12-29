@@ -94,7 +94,7 @@ const linksOf = (
 export const factsOf = (
   nft: OwnedNft,
   known: Known,
-  { card: { facts }, words }: Resolved,
+  { facts, words }: Resolved,
   canName: boolean
 ): ReadonlyArray<PrintedFact> => {
   const { agentId, name, wallet } = known

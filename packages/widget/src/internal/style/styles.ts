@@ -6,8 +6,9 @@ import type { Style } from "../../Appearance.ts"
 import type { Cue } from "../../Sound.ts"
 import type { Look } from "../look/look.ts"
 import type { Box, Size } from "../stage/layout.ts"
-import type * as Snapshot from "../stage/snapshot.ts"
-import type * as Stage from "../stage/stage.ts"
+import type * as Portrait from "./card/portrait.ts"
+import type * as Snapshot from "./card/snapshot.ts"
+import type { CardStage } from "./card/stage.ts"
 
 /** What it looks like before it is opened, drawn flat. Both pictures are 2 wide by 3 high. @internal */
 export interface Cover {
@@ -19,12 +20,19 @@ export interface Cover {
   readonly boxIn: (size: Size) => Box
 }
 
+/** The scene. `style` tells which one it is. @internal */
+export type Stage = CardStage
+
+/** Fails in a browser without WebGPU. `onBroken` hears of it when that happens later. */
+type StageOn = (canvas: HTMLCanvasElement, isCalm: boolean, onBroken: (error: unknown) => void) => Promise<Stage>
+
 interface Parts {
   readonly cover: () => Promise<{ readonly cover: Cover }>
-  /** The scene. */
-  readonly stage: () => Promise<Pick<typeof Stage, "stageOn">>
-  /** Still pictures of it, for lists. */
-  readonly snapshot: () => Promise<Pick<typeof Snapshot, "drawPack">>
+  readonly stage: () => Promise<{ readonly stageOn: StageOn }>
+  /** Still pictures of it before it is opened, for lists. */
+  readonly snapshot: () => Promise<Pick<typeof Snapshot, "drawClosed">>
+  /** A still picture of it awake, to share. */
+  readonly portrait: () => Promise<Pick<typeof Portrait, "drawPortrait">>
   /** The sounds of opening it. */
   readonly cues: ReadonlyArray<Cue>
 }
@@ -32,9 +40,10 @@ interface Parts {
 /** @internal */
 export const styles: Readonly<Record<Style, Parts>> = {
   card: {
-    cover: () => import("./cardCover.ts"),
-    stage: () => import("../stage/stage.ts"),
-    snapshot: () => import("../stage/snapshot.ts"),
+    cover: () => import("./card/cover.ts"),
+    stage: () => import("./card/stage.ts"),
+    snapshot: () => import("./card/snapshot.ts"),
+    portrait: () => import("./card/portrait.ts"),
     cues: ["grab", "tear", "rip", "drop"]
   }
 }

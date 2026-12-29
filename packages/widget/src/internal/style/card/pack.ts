@@ -2,18 +2,18 @@
  * The foil pack. Its top strip is a separate sheet whose columns bend around the point the tear has reached, so the foil peels off under
  * the finger.
  */
-import type { Print } from "../../Appearance.ts"
-import { Mesh } from "../gpu/mesh.ts"
-import { Node } from "../gpu/node.ts"
-import { faceOut, type Shape, sheetShape, stride } from "../gpu/shape.ts"
-import { textureOf } from "../gpu/texture.ts"
-import { makeCanvas } from "../look/canvas.ts"
-import type { Look } from "../look/look.ts"
-import { pack } from "../print/measures.ts"
-import { printPack, printShine, printTab } from "../print/pack.ts"
+import type { Print } from "../../../Appearance.ts"
+import { Mesh } from "../../gpu/mesh.ts"
+import { Node } from "../../gpu/node.ts"
+import { faceOut, type Shape, sheetShape, stride } from "../../gpu/shape.ts"
+import { textureOf } from "../../gpu/texture.ts"
+import { makeCanvas } from "../../look/canvas.ts"
+import type { Look } from "../../look/look.ts"
+import { pack } from "../../print/measures.ts"
+import { printPack, printShine, printTab } from "../../print/pack.ts"
+import { mix, smooth } from "../../stage/spring.ts"
+import { createSurface } from "../../stage/surface.ts"
 import { createRelief } from "./relief.ts"
-import { mix, smooth } from "./spring.ts"
-import { createSurface } from "./surface.ts"
 
 type Edge = NonNullable<Print["edge"]>
 type Side = 1 | -1

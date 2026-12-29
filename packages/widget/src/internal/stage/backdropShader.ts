@@ -143,7 +143,7 @@ fn halo(p: vec2f, grain: f32) -> vec4f {
   var c = vec4f(vec3f(.008, .008, .012) * dark, dark);
   var s = p - u.uShadowAt;
   s.x /= max(.12, u.uShadowTurn);
-  let far = roundBox(s - vec2f(0., -26.) * u.uUnit, u.uShadowHalf * .96, 20.);
+  let far = roundBox(s - vec2f(0., -26.) * u.uUnit, u.uShadowHalf * .96, u.uShadowRound);
   let shade = (1. - smoothstep(-50. * u.uUnit, 64. * u.uUnit, far)) * .6 * u.uShadow * u.uHalo;
   var lights = vec4f(0.);
   if (u.uField < 6.5) {

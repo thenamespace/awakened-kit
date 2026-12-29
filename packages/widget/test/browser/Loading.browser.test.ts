@@ -7,7 +7,7 @@ import { nftOf, put } from "./site.ts"
 const loaded = (which: RegExp): ReadonlyArray<string> =>
   performance.getEntriesByType("resource").flatMap(({ name }) => which.exec(name)?.[1] ?? [])
 
-const parts = /internal\/(element\/flow|stage\/stage|agent\/actions)\.ts/u
+const parts = /internal\/(element\/flow|style\/card\/stage|agent\/actions)\.ts/u
 
 // The order matters: what a page has loaded stays loaded.
 describe("a site that wakes an NFT itself", () => {
@@ -40,7 +40,7 @@ describe("a site that wakes an NFT itself", () => {
       await expect.element(page.getByRole("button", { name: "Done" })).toBeVisible()
 
       // The site wakes it, so the SDK is not needed.
-      assert.sameMembers([...loaded(parts)], ["element/flow", "stage/stage"])
+      assert.sameMembers([...loaded(parts)], ["element/flow", "style/card/stage"])
       // One voice of eight, and no keys or stamp on a site that gives no names.
       assert.strictEqual(new Set(loaded(/sounds\/v-([a-z]+)\d\.mp3/u)).size, 1)
       assert.deepStrictEqual(loaded(/sounds\/(key|stamp)/u), [])

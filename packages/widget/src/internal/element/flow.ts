@@ -3,19 +3,21 @@ import { type CSSResult, html, nothing, type TemplateResult } from "lit"
 import { createRef, ref } from "lit/directives/ref.js"
 
 import type { Actions } from "../../Actions.ts"
+import type { Style } from "../../Appearance.ts"
 import * as AwakenPack from "../../AwakenPack.ts"
 import type { Config } from "../../Config.ts"
 import type { OwnedNft } from "../../OwnedNft.ts"
 import type { Way } from "../../Share.ts"
 import { actionsOf } from "../agent/lazily.ts"
 import { namingOf } from "../agent/naming.ts"
-import type { Spot } from "../stage/stage.ts"
+import type { Spot } from "../stage/layout.ts"
 import { wait } from "../stage/timeline.ts"
 import { Awakening, type Entrance, type Host, type Site } from "./awakening.ts"
 import { renderCorners } from "./frame.ts"
-import { createTear, createTurn } from "./gestures.ts"
+import { createTurn } from "./gestures.ts"
 import { Holdings } from "./holdings.ts"
 import { NameField } from "./nameField.ts"
+import { type Opening, openings } from "./opening.ts"
 import { renderStage } from "./overlay.ts"
 import { overlayStyles } from "./overlayStyles.ts"
 import { renderConnect, renderPicker } from "./picker.ts"
@@ -65,8 +67,8 @@ export class Flow {
   private readonly field: NameField
   private readonly mark = createRef<HTMLElement>()
   private readonly sharing: Sharing
-  private readonly tear
   private readonly turn
+  private way: { readonly style: Style; readonly opening: Opening } | null = null
   /** What the SDK does. */
   private chain: Actions = {}
   private search = ""
@@ -95,7 +97,6 @@ export class Flow {
       update: () => void owner.update(),
       tell: (way: Way) => owner.tell("shared", { nft: this.awakening.nft, way })
     })
-    this.tear = createTear(owner.root, this.awakening)
     this.turn = createTurn(owner.root, this.awakening)
     this.configure()
   }
@@ -120,6 +121,16 @@ export class Flow {
       actions: { ...this.chain, ...actions },
       parent: (config === null ? undefined : namingOf(config)?.issuer.parent) ?? parent
     }
+  }
+
+  /** How the style on the stage is opened. */
+  private get opening(): Opening {
+    const { style } = this.awakening.settings
+    if (this.way?.style !== style) {
+      this.way = { style, opening: openings[style](this.owner.root, this.awakening) }
+    }
+
+    return this.way.opening
   }
 
   /** Loads what opening needs, and builds nothing yet. */
@@ -198,7 +209,7 @@ export class Flow {
         ? renderStage({
           awakening,
           field: this.field,
-          tear: this.tear,
+          opening: this.opening,
           turn: this.turn,
           sharing: this.sharing,
           onDone: owner.isInline() ? null : owner.close

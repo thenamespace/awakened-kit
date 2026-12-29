@@ -1,47 +1,39 @@
-/** The scene over the page. One transparent canvas covers the stage, in CSS pixels, so a finger's position needs only an offset. */
-import { type Camera, cameraFor } from "../gpu/camera.ts"
-import { type Gpu, gpuOf } from "../gpu/device.ts"
-import { Node } from "../gpu/node.ts"
-import { Painter } from "../gpu/painter.ts"
+/** What every style can do: come in and go out, breathe, turn over and let its light go. A style puts its own objects in and says how they move. */
 import { clamp, type Rgb, toRgb } from "../look/colour.ts"
-import type { Look } from "../look/look.ts"
 import type { Face } from "../print/card.ts"
-import { card, pack } from "../print/measures.ts"
-import { createBackdrop } from "./backdrop.ts"
-import { createCard } from "./card.ts"
-import { type Act, liftOf, packUnitOf, packY, poses, type Size, unitOf } from "./layout.ts"
-import { createPack, tearY } from "./pack.ts"
-import { createParticles, flights } from "./particles.ts"
-import { createSeam, seamSize } from "./seam.ts"
-import { smooth, Spring } from "./spring.ts"
-import { type Studio, studioOf } from "./studio.ts"
-import type { Timeline } from "./timeline.ts"
+import type { Act, Spot } from "./layout.ts"
+import { flights } from "./particles.ts"
+import { mix, Spring } from "./spring.ts"
+import { type Offset, Theatre } from "./theatre.ts"
+import { animate, bezier, easeOut, type Timeline, wait } from "./timeline.ts"
 
-/** The colours shaders read are written as they are, so they match the page around them. */
-const white: Rgb = [1, 1, 1]
+/** The colours shaders read are written as they are, so they match the page around them. @internal */
+export const white: Rgb = [1, 1, 1]
 
-/** How the tear is shown to somebody who does nothing: seconds until it starts, and for one round. */
-const hint = { rest: 0.7, length: 3.3 } as const
+const leaving = bezier(0.5, 0, 0.2, 1)
 
-/** Everything on the stage and how it is drawn. What happens to it is in stage.ts. @internal */
-export class Scene {
-  private painter: Painter
-  private studio: Promise<Studio>
-  private readonly scene = new Node()
-  private camera: Camera = cameraFor(1, 1)
-  protected readonly wall = createBackdrop()
-  protected readonly pack = createPack()
-  protected readonly card = createCard()
-  protected readonly bits = createParticles()
-  protected readonly seam = createSeam(5)
-  protected readonly isCalm: boolean
-  protected look: Look | null = null
+/** What the light behind it falls on. @internal */
+export interface Shadow {
+  readonly at: Offset
+  readonly half: { readonly w: number; readonly h: number }
+  /** 1 seen from the front, 0 from its edge. */
+  readonly turn: number
+  /** How round its corners are. */
+  readonly round: number
+}
+
+/** What comes out of the button and goes back in: where it is, and how large. `full` is how tall it is at a size of 1. @internal */
+export interface Held {
+  readonly x: Spring
+  readonly y: Spring
+  readonly size: Spring
+  readonly full: number
+}
+
+/** @internal */
+export abstract class Scene extends Theatre {
   protected act: Act = "sealed"
-  private size: Size = { w: 0, h: 0 }
-  private frame = 0
-  private last = 0
-  private time = 0
-  private isRunning = false
+  protected time = 0
 
   // Everything a hand or a step can push goes through a spring.
   protected readonly s = {
@@ -55,228 +47,246 @@ export class Scene {
     lids: new Spring(0, 0.3, 0.8),
     glow: new Spring(0, 0.3, 1),
     thump: new Spring(0, 0.28, 0.42),
-    tear: new Spring(0, 0.09, 1),
-    packX: new Spring(0, 0.5, 0.8),
-    packY: new Spring(0, 0.5, 0.8),
-    // How far the figure stands out of the card.
+    // How far the figure stands out.
     pop: new Spring(0, 0.5, 0.72),
-    // Coming from the button and going back to it: 1 is full size.
-    packSize: new Spring(1, 0.62, 0.72),
     roll: new Spring(0, 0.7, 0.62),
-    // Room light, and the light in the seam.
+    // Room light.
     dim: new Spring(0, 1.1, 1),
-    seam: new Spring(0, 0.16, 1),
     push: new Spring(0, 0.5, 0.86)
   }
   /** Counts what was put on the stage, so a light left over from the last act does not reach into this one. */
   protected showing = 0
+  /** Which showing had its peek. */
+  private peeked = -1
   /** The move is shown only while nobody is making it. */
   protected isOffering = false
-  private hintTime = 0
-  /** Everything is drawn this much higher, in pixels. */
-  private lift = 0
   /** The fingertip that shows the move. */
   mark: HTMLElement | null = null
-  private isGone = false
   protected charge = 0
-  /** 1: the light is drawn into the card. 0: it streams out. -1: it is let go. */
+  /** 1: the light is drawn in. 0: it streams out. -1: it is let go. */
   protected gather = 0
   private flow = 0
   protected lamp = 1
   protected tremble = 0
-  protected quake = { x: 0, y: 0, left: 0, length: 1, power: 0, next: 0 }
-  protected isTearing = false
+  private quake = { x: 0, y: 0, left: 0, length: 1, power: 0, next: 0 }
+  /** A finger is down, and the room dims under it. */
+  protected isHeld = false
   protected isTyping = false
   /** 0 to 1: how much of the burst of colour is left as it closes. */
-  protected halo = 1
+  private halo = 1
   protected isLeaving = false
   protected wakeUp: Timeline | null = null
-  protected stripFlight: { vx: number; vy: number; spin: number; age: number } | null = null
-  /** Which end the tear began at: 1 from the left, -1 from the right. */
-  protected side: 1 | -1 = 1
   protected pointer = { x: 0, y: 0, isOver: false }
 
-  constructor(
-    gpu: Gpu,
-    canvas: HTMLCanvasElement,
-    isCalm: boolean,
-    onBroken: (error: unknown) => void
-  ) {
-    this.isCalm = isCalm
-    this.painter = new Painter(gpu, canvas)
-    this.studio = studioOf(gpu)
-    void this.outlive(gpu).catch(onBroken)
-    this.seam.mesh.scale.set(pack.w * seamSize.w, seamSize.h, 1)
-    this.seam.mesh.position.set(0, tearY, 22)
-    this.pack.group.add(this.seam.mesh)
-    this.scene.add(this.wall.mesh, this.pack.group, this.card.group, this.bits.mesh)
-    this.pack.group.isVisible = false
-    this.card.group.isVisible = false
-  }
+  /** Where things are after `dt` seconds. */
+  protected abstract move(dt: number, shake: Offset): void
+  protected abstract get springs(): ReadonlyArray<Spring>
+  protected abstract get shadow(): Shadow
+  protected abstract get held(): Held
+  /** Settles the scene for an act. `isInstant` skips the springs. */
+  protected abstract pose(act: Act, isInstant?: boolean): void
 
-  /**
-   * Has the graphics card get everything ready, seen or not: the shaders, the textures and one picture. It takes a moment the first time,
-   * so it is done before anybody looks.
-   */
-  async warm(): Promise<void> {
-    await Promise.all([this.furnish(), this.painter.prepare(this.scene)])
-    if (this.isGone) return
-    const groups = [this.pack.group, this.card.group]
-    const seen = groups.map(({ isVisible }) => isVisible)
-    for (const group of groups) group.isVisible = true
-    this.painter.paint(this.scene, this.camera)
-    for (const [i, group] of groups.entries()) group.isVisible = seen[i] ?? false
-    await this.painter.done()
-  }
-
-  /** Puts the room of the look around everything. */
-  private async furnish(): Promise<void> {
-    const studio = await this.studio
-    if (this.look !== null) this.painter.setRoom(studio(this.look))
-  }
-
-  /** Goes on where it was when the browser takes the graphics card back. A phone does that while somebody signs in their wallet's app. */
-  private async outlive(gpu: Gpu): Promise<void> {
-    await gpu.lost
-    // Nothing can be drawn until there is another.
-    cancelAnimationFrame(this.frame)
-    if (this.isGone) return
-    const next = await gpuOf()
-    if (this.isGone) return
-    this.studio = studioOf(next)
-    this.painter = new Painter(next, this.painter.canvas)
-    await this.furnish()
-    if (!this.isRunning) return this.outlive(next)
-    cancelAnimationFrame(this.frame)
-    this.frame = requestAnimationFrame(this.tick)
-
-    return this.outlive(next)
-  }
-
-  /** Draws from now on. */
-  start(): void {
-    if (this.isRunning) return
-    this.isRunning = true
-    this.last = 0
-    this.frame = requestAnimationFrame(this.tick)
-  }
-
-  /** Stops drawing, and keeps the last picture. */
-  pause(): void {
-    this.isRunning = false
-    cancelAnimationFrame(this.frame)
-  }
-
-  /** Frees everything it holds on the graphics card. It cannot be used after this. */
-  destroy(): void {
-    this.isGone = true
-    this.pause()
-    this.wakeUp?.stop()
-    this.pack.dispose()
-    this.card.dispose()
-    this.bits.dispose()
-    this.wall.mesh.dispose()
-    this.seam.mesh.dispose()
-    this.painter.dispose()
-  }
-
-  layout(size: Size): void {
-    const { h, w } = size
-    if (w === 0 || h === 0 || (w === this.size.w && h === this.size.h && size.foot === this.size.foot)) return
-    this.size = size
-    // Sharp enough at 2x, and no more than about five million pixels a frame.
-    const sharp = Math.min(window.devicePixelRatio, 2, Math.sqrt(5_200_000 / (w * h)))
-    this.painter.resize(w * sharp, h * sharp)
-    this.lift = liftOf(size)
-    this.camera = cameraFor(w, h, this.lift)
-    this.wall.mesh.scale.set(w, h + this.lift * 2, 1)
-    this.wall.uniforms.uReach.value = Math.hypot(w, h) * 0.6
-    this.wall.uniforms.uUnit.value = this.unit
+  protected override resized(): void {
     if (this.wakeUp === null) this.pose(this.act, true)
   }
 
-  /** Dresses everything in another look. What is happening goes on. */
-  setLook(look: Look): void {
-    if (look === this.look) return
-    const { palette } = look
-    const link = look.appearance.light.particleImage
-    this.bits.setPicture(link === null ? undefined : look.pictures.get(link))
-    this.look = look
-    void this.furnish()
-    this.wall.setLook(look)
-    this.seam.uniforms.uTint.value.set(...toRgb(palette.light))
-    this.card.setLook(look)
-    this.pack.setLook(look)
+  override destroy(): void {
+    this.wakeUp?.stop()
+    super.destroy()
   }
 
   /** Puts an act on the stage, with nothing left over from the last. */
-  show(act: Act, face: Face): void {
+  show(act: Act, _face: Face): void {
     this.showing++
     this.wakeUp?.stop()
     this.wakeUp = null
-    this.stripFlight = null
-    this.side = 1
     this.charge = 0
     this.gather = 0
     this.lamp = 1
     this.tremble = 0
     this.quake.left = 0
-    this.isTearing = false
+    this.isHeld = false
     this.isTyping = false
     this.halo = 1
     this.isLeaving = false
     this.isOffering = false
-    const { strip } = this.pack
-    strip.position.set(0, 0, 0)
-    strip.rotation.set(0, 0, 0)
-    this.s.tear.jump(0)
     this.bits.clear()
     const wall = this.wall.uniforms
     wall.uNight.value = 0
     wall.uDay.value = act === "naming" || act === "awake" ? 1 : 0
     wall.uCharge.value = 0
     wall.uFlash.value = 0
-    this.card.uniforms.uHeat.value = 0
-    this.card.rim.uFull.value = 0
-    this.card.rim.uPower.value = 0
-    this.card.shine.uFlare.value = 0
-    this.card.print(face)
-    this.pose(act, true)
   }
 
-  /** Settles the scene for an act. `isInstant` skips the springs. */
-  protected pose(act: Act, isInstant = false): void {
-    this.act = act
-    const { s, unit } = this
-    const { size, y } = poses[act]
-    const isAwake = act === "naming" || act === "awake"
-    const settle = (spring: Spring, value: number) => {
-      if (isInstant) spring.jump(value)
-      else spring.target = value
+  /** Comes up out of the button that called it, or out of the picture that was picked. With `null` it stands there already. */
+  async enter(from: Spot | null): Promise<void> {
+    if (this.isCalm || from === null) {
+      this.isOffering = !this.isCalm && this.act === "sealed"
+      return
     }
-    settle(s.x, 0)
-    settle(s.y, y * unit)
-    settle(s.size, size * unit)
-    settle(s.z, isAwake ? 40 : 20)
-    settle(s.packX, 0)
-    if (this.stripFlight === null) settle(s.packY, packY * unit)
-    settle(s.pop, isAwake ? 1 : 0)
-    settle(s.packSize, 1)
-    settle(s.lids, isAwake ? 1 : 0)
-    for (const spring of [s.roll, s.dim, s.seam, s.push, s.glow]) settle(spring, 0)
-    if (!isInstant) return
-    s.turn.jump(isAwake ? 0 : Math.PI)
-    this.pack.group.isVisible = act === "sealed"
-    this.card.group.isVisible = act !== "sealed"
-    this.card.setAwake(isAwake)
+    const { held: { full, size, x, y }, s } = this
+    this.isOffering = false
+    const at = this.toWorld(from.x, from.y)
+    const [toY, toSize] = [y.target, size.target]
+    x.jump(at.x)
+    y.jump(at.y)
+    size.jump(from.h / full)
+    x.target = 0
+    y.target = toY
+    size.target = toSize
+    s.roll.jump(0.14)
+    s.roll.target = 0
+    s.tiltX.jump(-0.9)
+    await wait(0.45)
+    this.isOffering = this.act === "sealed"
+  }
+
+  /** Goes back into the button, whatever there is to put away. */
+  async leave(to: Spot): Promise<void> {
+    this.wakeUp?.stop()
+    this.wakeUp = null
+    this.tremble = 0
+    this.charge = 0
+    const { held: { full, size, x, y }, s, wall: { uniforms: { uDay, uNight } } } = this
+    const at = this.toWorld(to.x, to.y)
+    const from = {
+      x: x.value,
+      y: y.value,
+      size: size.value,
+      night: uNight.value,
+      day: uDay.value,
+      turn: s.turn.value
+    }
+    const turn = this.facing + Math.round((from.turn - this.facing) / (Math.PI * 2)) * Math.PI * 2
+    this.isOffering = false
+    this.lamp = 1
+    this.isHeld = false
+    s.dim.target = 0
+    this.isLeaving = true
+    await animate(0, 1, {
+      seconds: this.isCalm ? 0.01 : 0.44,
+      ease: leaving,
+      onUpdate: (t) => {
+        x.jump(mix(from.x, at.x, t))
+        // It hops over the edge of the button instead of sliding under it.
+        y.jump(mix(from.y, at.y, t) + Math.sin(t * Math.PI) * 34 * this.unit)
+        size.jump(mix(from.size, to.h / full, t))
+        s.turn.jump(mix(from.turn, turn, t))
+        uNight.value = from.night * (1 - t)
+        if (from.day > 0) this.halo = 1 - t
+      }
+    })
+  }
+
+  /** How it is turned when it goes back into the button. */
+  protected get facing(): number {
+    return 0
+  }
+
+  /** Reached with the keyboard: it comes forward a little, in place of an outline. */
+  attend(isOn: boolean): void {
+    if (this.act === "sealed") this.s.push.target = isOn ? 0.7 : 0
+  }
+
+  /** Each key: a tap felt through what is written on. */
+  tapKey(): void {
+    if (!this.isCalm) this.s.thump.velocity += 0.4
+  }
+
+  /** It stays as it is, without a name. */
+  settle(): void {
+    this.isTyping = false
+    this.pose("awake")
+  }
+
+  /** Where the pointer is, in the stage's pixels, or `null` when it leaves. */
+  setPointer(at: Offset | null): void {
+    this.pointer.isOver = at !== null
+    if (at === null) return
+    this.pointer.x = clamp(at.x / this.root.w) * 2 - 1
+    this.pointer.y = clamp(at.y / this.root.h) * 2 - 1
+  }
+
+  /** Asked to wake: it stirs, and sleeps on until the wallet answers. */
+  stir(): void {
+    if (!this.isCalm) this.s.thump.velocity -= 3
+  }
+
+  /** Turns with the finger, one to one. */
+  drag(dx: number, dy: number): void {
+    this.s.turn.jump(this.s.turn.value + dx * 0.0115)
+    this.s.tiltX.jump(clamp(this.s.tiltX.value + dy * 0.006, -0.7, 0.7))
+  }
+
+  /** Lets go. A flick carries it to the next side. */
+  release(vx: number): void {
+    const { turn } = this.s
+    const landing = turn.value + vx * 0.0115 * 0.22
+    turn.velocity = vx * 0.0115
+    turn.target = Math.round(landing / Math.PI) * Math.PI
+  }
+
+  turnOver(): void {
+    this.s.turn.target = Math.round(this.s.turn.target / Math.PI) * Math.PI + Math.PI
+  }
+
+  /** The back shows, or is on its way. */
+  get isTurned(): boolean {
+    return Math.cos(this.s.turn.target) < 0
+  }
+
+  /** Turns a little and back, so somebody sees that there is another side. Once for each showing: another size of the window poses it again. */
+  protected async peek(): Promise<void> {
+    const { showing, s: { turn } } = this
+    if (this.peeked === showing) return
+    this.peeked = showing
+    await wait(1.7)
+    if (this.isCalm || showing !== this.showing || turn.target !== 0 || Math.abs(turn.value) > 0.05) return
+    turn.target = -0.75
+    await wait(0.42)
+    // Somebody may have taken over.
+    if (turn.target === -0.75) turn.target = 0
   }
 
   protected jolt(power: number, length: number): void {
     if (!this.isCalm) this.quake = { x: 0, y: 0, left: length, length, power, next: 0 }
   }
 
+  /** Moves a light by itself, unless another act has begun. */
+  protected fade(from: number, to: number, options: Parameters<typeof animate>[2]): void {
+    const { showing } = this
+    void animate(from, to, {
+      ...options,
+      onUpdate: (value) => {
+        if (showing === this.showing) options.onUpdate(value)
+      }
+    })
+  }
+
+  /** Everything that was drawn in goes out at once: the flash, the ring, the bits, and the day behind them. */
+  protected letGo(): void {
+    const { s, wall } = this
+    const { uDay, uFlash } = wall.uniforms
+    const strength = Math.min(1, this.look?.appearance.light.strength ?? 1)
+    this.lamp = 1
+    s.glow.jump(0)
+    this.jolt(5, 0.3)
+    this.confetti(26, 1500)
+    this.sparks(s.x.value, s.y.value, 64, 1700)
+    wall.pulse()
+    // It thins as it goes.
+    this.fade(this.charge, 0, { seconds: 0.6, ease: easeOut, onUpdate: (v) => (this.charge = v) })
+    this.fade(this.gather, -1, { seconds: 0.12, ease: easeOut, onUpdate: (v) => (this.gather = v) })
+    this.fade(0.9 * strength, 0, {
+      seconds: 0.5,
+      ease: bezier(0.1, 0.7, 0.3, 1),
+      onUpdate: (v) => (uFlash.value = v)
+    })
+    this.fade(0, 1, { seconds: 0.7, ease: bezier(0.16, 0.8, 0.3, 1), onUpdate: (v) => (uDay.value = v) })
+  }
+
   /** Streaks of light, all the way round. */
-  protected sparks(x: number, y: number, count: number, power: number): void {
+  private sparks(x: number, y: number, count: number, power: number): void {
     const { unit } = this
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2 + Math.random() * 0.4
@@ -293,7 +303,7 @@ export class Scene {
     }
   }
 
-  /** What the site chose to fly out of the card. */
+  /** What the site chose to fly out. */
   protected confetti(count: number, power: number): void {
     const { look, s, unit } = this
     if (this.isCalm || look === null) return
@@ -336,43 +346,18 @@ export class Scene {
     return this.look?.appearance.light.speed ?? 1
   }
 
-  protected get root(): Size {
-    return this.size
+  protected get isAwake(): boolean {
+    return this.act === "naming" || this.act === "awake"
   }
 
-  protected get unit(): number {
-    return unitOf(this.size)
+  /** It breathes while it sleeps, slowly. Awake it keeps still. */
+  protected get breath(): number {
+    return this.isCalm || this.isAwake ? 0 : Math.sin(this.time * 1.35)
   }
 
-  protected get packUnit(): number {
-    return packUnitOf(this.size)
-  }
-
-  protected toWorld(x: number, y: number): { readonly x: number; readonly y: number } {
-    return { x: x - this.size.w / 2, y: this.size.h / 2 - this.lift - y }
-  }
-
-  protected tearPoint(p: number): { readonly x: number; readonly y: number } {
-    return {
-      x: this.s.packX.value + (p - 0.5) * this.side * pack.w * this.packUnit,
-      y: this.s.packY.target + tearY * this.packUnit
-    }
-  }
-
-  private readonly tick = (now: number): void => {
-    if (!this.isRunning) return
-    this.frame = requestAnimationFrame(this.tick)
-    this.update(this.last === 0 ? 0.016 : Math.min(0.05, (now - this.last) / 1000))
-    this.last = now
-    this.painter.paint(this.scene, this.camera)
-  }
-
-  private update(dt: number): void {
+  protected override update(dt: number): void {
     const { s, time } = this
     this.time += dt
-    const isAwake = this.act === "naming" || this.act === "awake"
-    // Seen from behind, the figure lies back down in its picture.
-    if (isAwake && !this.isLeaving) s.pop.target = Math.cos(s.turn.value) > 0.25 ? 1 : 0
     // It holds still to be written on.
     const ease = this.isTyping ? 0.25 : 1
     const lean = this.pointer.isOver && !this.isCalm ? ease : 0
@@ -380,19 +365,17 @@ export class Scene {
     s.tiltY.target = lean * this.pointer.x * 0.3 + sway * Math.sin(time * 0.72) * 0.09
     s.tiltX.target = lean * this.pointer.y * 0.2 + sway * Math.cos(time * 0.58) * 0.03
     // The dim follows the clock while a finger is down, and lifts twice as fast.
-    if (this.isTearing && !this.isCalm) s.dim.target = 0.55
-    if (!this.isTearing) s.dim.step(dt * 1.4)
-    for (const spring of Object.values(s)) spring.step(dt)
-    const shake = this.shakeBy(dt)
-    this.poseCard(shake)
-    if (this.pack.group.isVisible) this.posePack(dt, shake)
+    if (this.isHeld && !this.isCalm) s.dim.target = 0.55
+    if (!this.isHeld) s.dim.step(dt * 1.4)
+    for (const spring of this.springs) spring.step(dt)
+    this.move(dt, this.shakeBy(dt))
     this.lightWall(dt)
     this.wall.age(dt)
     this.bits.step(dt)
   }
 
   /** A new offset thirty times a second: slower reads as a wobble, faster as a blur. */
-  private shakeBy(dt: number): { readonly x: number; readonly y: number } {
+  private shakeBy(dt: number): Offset {
     const { quake, unit } = this
     quake.left = Math.max(0, quake.left - dt)
     quake.next -= dt
@@ -406,97 +389,13 @@ export class Scene {
     return { x: quake.x * power * 0.7, y: quake.y * power }
   }
 
-  private poseCard(shake: { readonly x: number; readonly y: number }): void {
-    const { s, time, unit } = this
-    const { eyes, figure, group, shine, uniforms } = this.card
-    // Asleep it breathes, slowly. Awake it keeps still.
-    const breath = this.isCalm || this.act === "naming" || this.act === "awake" ? 0 : Math.sin(time * 1.35)
-    const thump = s.thump.value
-    group.position.set(s.x.value + shake.x, s.y.value + shake.y + breath * 2.6 * unit, s.z.value)
-    group.rotation.set(s.tiltX.value, s.tiltY.value + s.turn.value, s.roll.value + shake.x * 0.004 + breath * 0.004)
-    const size = s.size.value
-    group.scale.set(size * (1 - thump * 0.03), size * (1 + thump * 0.13 + breath * 0.004), size)
-
-    const spin = Math.atan2(Math.sin(s.turn.value), Math.cos(s.turn.value))
-    uniforms.uTilt.value.set(s.tiltY.value + spin * 0.7, s.tiltX.value)
-    uniforms.uPop.value = s.pop.value
-    figure.uPop.value = s.pop.value
-    figure.uTilt.value.set(uniforms.uTilt.value.x, uniforms.uTilt.value.y)
-    figure.uHeat.value = uniforms.uHeat.value
-
-    const light = this.lamp * (1 - s.dim.value * 0.4)
-    this.card.setLight(light)
-    this.painter.light = light
-    const glow = Math.max(0, s.glow.value)
-    eyes.uOpen.value = clamp(s.lids.value)
-    eyes.uLit.value = clamp(light * 1.3 + s.glow.value * 2)
-    eyes.uGlow.value = glow
-    shine.uOpen.value = clamp(s.lids.value)
-    shine.uGlow.value = glow
-    shine.uTime.value = time
-  }
-
-  private posePack(dt: number, shake: { readonly x: number; readonly y: number }): void {
-    const { pack: { group, strip }, s, stripFlight: flight, time, unit } = this
-    const breath = this.isCalm ? 0 : Math.sin(time * 1.35)
-    const scale = this.packUnit * s.packSize.value * (1 + s.push.value * 0.045)
-    // The front sheet steps forward so the card can slide out behind it.
-    group.position.set(
-      s.packX.value + shake.x,
-      s.packY.value + shake.y + breath * 2 * unit,
-      Math.min(26, (flight?.age ?? 0) * 170)
-    )
-    group.rotation.set(
-      s.tiltX.value,
-      s.tiltY.value * 1.2,
-      s.roll.value + (flight === null ? s.push.value * s.packX.value * 0.0025 : 0)
-    )
-    group.scale.set(scale * (1 + breath * 0.012), scale * (1 + breath * 0.004), scale * (1 + breath * 0.16))
-    this.pack.setLight(1 - s.dim.value * 0.35)
-    if (flight === null) this.pack.bend(s.tear.value, this.side)
-    else {
-      // The body is falling away, so the strip is moved against it.
-      flight.age += dt
-      flight.vy -= 1500 * dt
-      strip.position.x += ((flight.vx * unit) / scale) * dt
-      strip.position.y += ((flight.vy * unit - s.packY.velocity) / scale) * dt
-      strip.position.z += 210 * dt
-      strip.rotation.z += flight.spin * dt * 0.35
-      if (flight.age > 1.5) group.isVisible = false
-    }
-    this.seam.mesh.scale.x = pack.w * seamSize.w * this.side
-    this.seam.uniforms.uTorn.value = clamp(s.tear.value)
-    this.seam.uniforms.uGlow.value = Math.max(0, s.seam.value)
-    if (flight === null && this.act === "sealed") this.showTear(dt)
-  }
-
-  /** Pulls the tab a little, under a fingertip. It lifts off before the strip springs back. */
-  private showTear(dt: number): void {
-    this.hintTime = this.isOffering ? (this.hintTime + dt) % hint.length : 0
-    const t = this.hintTime - hint.rest
-    const shown = this.isOffering ? smooth(0.3, 1.45, t) * (1 - smooth(1.6, 1.95, t)) : 0
-    if (this.isOffering) this.s.tear.target = shown * 0.3
-    if (this.mark === null) return
-    const from = this.tearPoint(0)
-    const x = this.size.w / 2 + from.x + (shown * 0.3 * pack.w - 13) * this.packUnit
-    const y = this.size.h / 2 - this.lift - from.y - (pack.band / 2) * this.packUnit
-    const seen = this.isOffering ? clamp(t / 0.25) * (1 - clamp((t - 1.5) / 0.2)) : 0
-    const press = smooth(0.12, 0.34, t) * (1 - smooth(1.42, 1.6, t))
-    this.mark.style.opacity = seen.toFixed(3)
-    this.mark.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${
-      (1.3 - press * 0.4).toFixed(3)
-    })`
-  }
-
   private lightWall(dt: number): void {
-    const { s, time } = this
+    const { s, shadow: { at, half, round, turn }, time } = this
     const wall = this.wall.uniforms
-    const isPacked = this.pack.group.isVisible && this.stripFlight === null
-    const packHalf = (this.packUnit * s.packSize.value) / 2
-    if (isPacked) wall.uShadowHalf.value.set(pack.w * packHalf, pack.h * packHalf)
-    else wall.uShadowHalf.value.set((s.size.value * card.w) / card.h / 2, s.size.value / 2)
-    wall.uShadowAt.value.set(isPacked ? s.packX.value : s.x.value, isPacked ? s.packY.value : s.y.value)
-    wall.uShadowTurn.value = isPacked ? 1 : Math.abs(Math.cos(s.turn.value))
+    wall.uShadowAt.value.set(at.x, at.y)
+    wall.uShadowHalf.value.set(half.w, half.h)
+    wall.uShadowTurn.value = turn
+    wall.uShadowRound.value = round
     wall.uFocus.value.set(s.x.value, s.y.value)
     wall.uTime.value = this.isCalm ? 4 : time
     wall.uHalo.value = this.halo

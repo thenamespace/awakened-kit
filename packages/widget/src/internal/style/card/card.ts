@@ -2,24 +2,24 @@
  * The card. Its front is the picture's own backdrop with whoever is in it standing before it, or the whole picture when nobody can be
  * lifted out. Its back is the pack's face again, with eyes that can open.
  */
-import { flat, Mesh } from "../gpu/mesh.ts"
-import { Node } from "../gpu/node.ts"
-import { sheetShape } from "../gpu/shape.ts"
-import { none, type Texture, textureOf } from "../gpu/texture.ts"
-import { makeCanvas } from "../look/canvas.ts"
-import { cssToHex, toLight, toRgb } from "../look/colour.ts"
-import type { Look } from "../look/look.ts"
-import { type Face, printBack, printPlate } from "../print/card.ts"
-import { printFacts } from "../print/facts.ts"
-import { card } from "../print/measures.ts"
-import { artBox, createFront } from "./cardFront.ts"
-import { createEyes } from "./eyes.ts"
+import { flat, Mesh } from "../../gpu/mesh.ts"
+import { Node } from "../../gpu/node.ts"
+import { sheetShape } from "../../gpu/shape.ts"
+import { none, type Texture, textureOf } from "../../gpu/texture.ts"
+import { makeCanvas } from "../../look/canvas.ts"
+import { cssToHex, toLight, toRgb } from "../../look/colour.ts"
+import type { Look } from "../../look/look.ts"
+import { type Face, printBack, printPlate } from "../../print/card.ts"
+import { printFacts } from "../../print/facts.ts"
+import { card } from "../../print/measures.ts"
+import { createEyes } from "../../stage/eyes.ts"
+import { eyeUnit } from "../../stage/eyesShader.ts"
+import { createSurface } from "../../stage/surface.ts"
 import { createEyeshine } from "./eyeshine.ts"
-import { eyeUnit } from "./eyesShader.ts"
 import { createFigure } from "./figure.ts"
+import { artBox, createFront } from "./front.ts"
 import { createRim } from "./rim.ts"
 import { slab } from "./slab.ts"
-import { createSurface } from "./surface.ts"
 
 // The card is 1 high.
 const w = card.w / card.h

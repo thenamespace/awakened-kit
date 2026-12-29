@@ -1,9 +1,9 @@
 /** The line printed around the back of the card, lit: it fills from the foot of the card to the top as it wakes. */
-import { flat, Mesh } from "../gpu/mesh.ts"
-import { sheetShape } from "../gpu/shape.ts"
-import { number, triple } from "../gpu/uniforms.ts"
-import { card } from "../print/measures.ts"
-import { shared } from "./wgsl.ts"
+import { flat, Mesh } from "../../gpu/mesh.ts"
+import { sheetShape } from "../../gpu/shape.ts"
+import { number, triple } from "../../gpu/uniforms.ts"
+import { card } from "../../print/measures.ts"
+import { shared } from "../../stage/wgsl.ts"
 
 /** How much wider and taller than the card the light is drawn, in the card's units, so its glow can fade out past the edge. */
 const past = 120

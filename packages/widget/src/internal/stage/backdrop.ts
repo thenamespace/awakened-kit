@@ -18,6 +18,8 @@ export const createBackdrop = () => {
     uShadowHalf: pair(1, 1),
     uShadow: number(1),
     uShadowTurn: number(1),
+    /** How round the corners of the shadow are. */
+    uShadowRound: number(20),
     uUnit: number(1),
     /** Far enough to pass every corner, in pixels. */
     uReach: number(1),

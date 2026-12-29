@@ -2,13 +2,13 @@
  * The light that comes out of the eyes. It is added up from points along each eye, so it follows their shape: a halo in the air, the foil
  * lit around the band, and slow shafts once they are open.
  */
-import { flat, Mesh } from "../gpu/mesh.ts"
-import { sheetShape } from "../gpu/shape.ts"
-import { number, pair, triple } from "../gpu/uniforms.ts"
-import { fromLch, lchOf, toRgb } from "../look/colour.ts"
-import type { Look } from "../look/look.ts"
-import { eyeShape, eyeStyle, eyeUnit } from "./eyesShader.ts"
-import { shared } from "./wgsl.ts"
+import { flat, Mesh } from "../../gpu/mesh.ts"
+import { sheetShape } from "../../gpu/shape.ts"
+import { number, pair, triple } from "../../gpu/uniforms.ts"
+import { fromLch, lchOf, toRgb } from "../../look/colour.ts"
+import type { Look } from "../../look/look.ts"
+import { eyeShape, eyeStyle, eyeUnit } from "../../stage/eyesShader.ts"
+import { shared } from "../../stage/wgsl.ts"
 
 /** How far it reaches, in the units of the eyes. */
 const span = 120

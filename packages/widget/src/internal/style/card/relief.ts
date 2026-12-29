@@ -2,12 +2,12 @@
  * The shape of the sheet: ribbed seals, soft gathers running out of them, and what is pressed out of it. The graphics card works it out,
  * first how high every point is and then which way it faces.
  */
-import { type Gpu, keep } from "../gpu/device.ts"
-import { emptyTexture, overAll, shrink, type Texture, textureOf } from "../gpu/texture.ts"
-import * as usage from "../gpu/usage.ts"
-import { makeCanvas } from "../look/canvas.ts"
-import type { Look } from "../look/look.ts"
-import { printRelief } from "../print/pack.ts"
+import { type Gpu, keep } from "../../gpu/device.ts"
+import { emptyTexture, overAll, shrink, type Texture, textureOf } from "../../gpu/texture.ts"
+import * as usage from "../../gpu/usage.ts"
+import { makeCanvas } from "../../look/canvas.ts"
+import type { Look } from "../../look/look.ts"
+import { printRelief } from "../../print/pack.ts"
 
 const width = 512
 const height = 768

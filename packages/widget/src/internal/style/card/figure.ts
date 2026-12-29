@@ -2,10 +2,10 @@
  * Whoever was lifted out of the picture, on a sheet of their own in front of the card. Turn the card and they stand clear of it. They
  * never move by themselves.
  */
-import { Mesh } from "../gpu/mesh.ts"
-import { sheetShape } from "../gpu/shape.ts"
-import { none } from "../gpu/texture.ts"
-import { number, pair } from "../gpu/uniforms.ts"
+import { Mesh } from "../../gpu/mesh.ts"
+import { sheetShape } from "../../gpu/shape.ts"
+import { none } from "../../gpu/texture.ts"
+import { number, pair } from "../../gpu/uniforms.ts"
 
 const shader = /* wgsl */ `
 @vertex fn place(p: Point) -> Seen {

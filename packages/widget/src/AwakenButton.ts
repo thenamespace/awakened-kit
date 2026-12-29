@@ -41,7 +41,7 @@ import { makeCanvas } from "./internal/look/canvas.ts"
 import { idOf, type Look, titleOf } from "./internal/look/look.ts"
 import { resolve, type Resolved } from "./internal/look/resolve.ts"
 import { loadFonts } from "./internal/print/type.ts"
-import type { Spot } from "./internal/stage/stage.ts"
+import type { Spot } from "./internal/stage/layout.ts"
 import { type Cover, styles } from "./internal/style/styles.ts"
 import type { OwnedNft } from "./OwnedNft.ts"
 

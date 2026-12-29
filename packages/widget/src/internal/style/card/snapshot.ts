@@ -1,11 +1,11 @@
 /** Pictures of packs, for lists. */
-import { cameraFor } from "../gpu/camera.ts"
-import { gpuOf } from "../gpu/device.ts"
-import { makeCanvas } from "../look/canvas.ts"
-import type { Look } from "../look/look.ts"
-import { pack } from "../print/measures.ts"
-import { printPack } from "../print/pack.ts"
-import { inTurn, take } from "./darkroom.ts"
+import { cameraFor } from "../../gpu/camera.ts"
+import { gpuOf } from "../../gpu/device.ts"
+import { makeCanvas } from "../../look/canvas.ts"
+import type { Look } from "../../look/look.ts"
+import { pack } from "../../print/measures.ts"
+import { printPack } from "../../print/pack.ts"
+import { inTurn, take } from "../../stage/darkroom.ts"
 import { createPack } from "./pack.ts"
 
 /** The picture has room around the pack for its tab. @internal */
@@ -43,7 +43,7 @@ const drawFlat = (look: Look, width: number): HTMLCanvasElement => {
 }
 
 /** Draws the pack of a look, `width` pixels wide. @internal */
-export const drawPack = async (look: Look, width: number): Promise<HTMLCanvasElement> => {
+export const drawClosed = async (look: Look, width: number): Promise<HTMLCanvasElement> => {
   const canDraw = await gpuOf().then(() => true, () => false)
   if (!canDraw) return drawFlat(look, width)
 

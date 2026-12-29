@@ -4,7 +4,7 @@
  */
 import { makeCanvas } from "../look/canvas.ts"
 import type { Look } from "../look/look.ts"
-import type { Spot } from "../stage/stage.ts"
+import type { Spot } from "../stage/layout.ts"
 import { wait } from "../stage/timeline.ts"
 import type { Cover } from "../style/styles.ts"
 

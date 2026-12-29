@@ -5,53 +5,44 @@ import { styleMap } from "lit/directives/style-map.js"
 
 import { titleOf } from "../look/look.ts"
 import { isUnrevealed } from "../look/unrevealed.ts"
-import { factLine } from "../print/facts.ts"
-import { card as printed } from "../print/measures.ts"
-import type { Box } from "../stage/layout.ts"
+import type { Box, Places } from "../stage/layout.ts"
 import type { Awakening } from "./awakening.ts"
 import type { Drag } from "./drag.ts"
 import { turnOver } from "./gestures.ts"
 import { labelOf } from "./label.ts"
 import { hasMouse, type NameField } from "./nameField.ts"
+import type { Opening } from "./opening.ts"
 import type { Sharing } from "./sharing.ts"
-
-/** The tab of the tape sticks out of the pack this far, with room for a finger. */
-const tabReach = 48
 
 const place = ({ h, w, x, y }: Box) => styleMap({ left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` })
 
-/** The pack, to take hold of. It shows focus itself, by coming forward. */
-const renderArea = (
-  awakening: Awakening,
-  { box, drag, label, onKey }: {
-    readonly box: Box
-    readonly label: string
-    readonly drag: Drag
-    readonly onKey: () => void
-  }
-) =>
-  html`
-  <button
-    type="button"
-    class="area"
-    data-main
-    aria-label=${label}
-    style=${place(box)}
-    @pointerdown=${drag.down}
-    @pointermove=${drag.move}
-    @pointerup=${drag.up}
-    @pointercancel=${drag.lose}
-    @click=${(event: MouseEvent) => {
-    // Pointers are handled as drags. What is left is Enter, Space and assistive tech.
-    if (event.detail === 0) onKey()
-  }}
-    @focus=${(event: FocusEvent) =>
-    awakening.stage?.attend((event.currentTarget as HTMLElement).matches(":focus-visible"))}
-    @blur=${() => awakening.stage?.attend(false)}
-  ></button>
-`
+/** What is still closed, to take hold of. It shows focus itself, by coming forward. */
+const renderClosed = (awakening: Awakening, { closed: { h, w, x, y } }: Places, title: string, opening: Opening) => {
+  const { byKey, drag, reach: { left, right } } = opening
 
-/** Two lines: what this is, then what to do. They step aside while a finger tears. */
+  return html`
+    <button
+      type="button"
+      class="area"
+      data-main
+      aria-label=${opening.say(awakening.settings.words).label.replaceAll("{nft}", title)}
+      style=${place({ x: x - left, y: y - 8, w: w + left + right, h: h + 16 })}
+      @pointerdown=${drag.down}
+      @pointermove=${drag.move}
+      @pointerup=${drag.up}
+      @pointercancel=${drag.lose}
+      @click=${(event: MouseEvent) => {
+    // Pointers are handled as drags. What is left is Enter, Space and assistive tech.
+    if (event.detail === 0) byKey()
+  }}
+      @focus=${(event: FocusEvent) =>
+    awakening.stage?.attend((event.currentTarget as HTMLElement).matches(":focus-visible"))}
+      @blur=${() => awakening.stage?.attend(false)}
+    ></button>
+  `
+}
+
+/** Two lines: what this is, then what to do. They step aside while a finger is on it. */
 const renderWords = (title: string, text: unknown = nothing) =>
   html`
   <div class="say">
@@ -129,7 +120,7 @@ const renderNaming = (awakening: Awakening) => {
 export interface Overlay {
   readonly awakening: Awakening
   readonly field: NameField
-  readonly tear: Drag
+  readonly opening: Opening
   readonly turn: Drag
   readonly sharing: Sharing
   /** `null` when it is part of the page, so there is nothing to go back to. */
@@ -161,16 +152,15 @@ const renderAwake = ({ awakening, onDone, sharing }: Overlay) => {
   `
 }
 
-/** The card, to turn with a finger. The button on its edge does the same for a keyboard. */
-const renderCard = (awakening: Awakening, box: Box, turn: Drag) => {
+/** Who woke, to turn with a finger. The button on its edge does the same for a keyboard. */
+const renderTurn = (awakening: Awakening, places: Places, turn: Drag) => {
   const { face: { facts }, settings: { words }, stage } = awakening
-  const k = box.h / printed.h
   const isTurned = stage?.isTurned === true
 
   return html`
     <div
       class="area"
-      style=${place(box)}
+      style=${place(places.awake)}
       @pointerdown=${turn.down}
       @pointermove=${turn.move}
       @pointerup=${turn.up}
@@ -186,14 +176,7 @@ const renderCard = (awakening: Awakening, box: Box, turn: Drag) => {
           rel="noopener noreferrer"
           aria-label="${label}: ${value}"
           draggable="false"
-          style=${
-        place({
-          x: box.x + factLine.x * k,
-          y: box.y + (factLine.base + i * factLine.step - factLine.over) * k,
-          w: box.w - factLine.x * 2 * k,
-          h: factLine.step * k
-        })
-      }
+          style=${place(places.fact(i))}
           @pointerdown=${turn.down}
           @pointermove=${turn.move}
           @pointerup=${turn.up}
@@ -205,7 +188,7 @@ const renderCard = (awakening: Awakening, box: Box, turn: Drag) => {
     <button
       type="button"
       class="touch"
-      style="left: ${box.x + box.w * 0.9}px; top: ${box.y + box.w * 0.1}px"
+      style="left: ${places.flip.x}px; top: ${places.flip.y}px"
       aria-label=${words.flip}
       aria-pressed=${isTurned}
       @click=${() => turnOver(awakening)}
@@ -215,27 +198,18 @@ const renderCard = (awakening: Awakening, box: Box, turn: Drag) => {
 
 /** The live areas and the words of the step that is on the stage. @internal */
 export const renderStage = (overlay: Overlay): TemplateResult => {
-  const { awakening, field, sharing, tear, turn } = overlay
-  const { isAsking, isLeaving, isReady, isTorn, nft, places, request, settings: { words }, speech, step } = awakening
+  const { awakening, field, opening, sharing, turn } = overlay
+  const { isAsking, isLeaving, isReady, isOpened, nft, places, request, settings: { words }, speech, step } = awakening
   if (!isReady || isLeaving || places === null || nft === null) return html``
-  const { card, pack } = places
   const title = titleOf(nft)
+  const said = opening.say(words)
 
   return html`
-    ${
-    step !== "sealed" ? nothing : renderArea(awakening, {
-      box: { x: pack.x - tabReach, y: pack.y - 8, w: pack.w + tabReach + 8, h: pack.h + 16 },
-      label: words.tear.replaceAll("{nft}", title),
-      drag: tear,
-      onKey: () => void awakening.openByTap()
-    })
-  }
-    ${step !== "awake" ? nothing : renderCard(awakening, card, turn)}
+    ${step !== "sealed" ? nothing : renderClosed(awakening, places, title, opening)}
+    ${step !== "awake" ? nothing : renderTurn(awakening, places, turn)}
     ${step === "naming" && isAsking && request !== "asking" ? field.render(words.nameLabel) : nothing}
-    <div class="words" style="top: ${step === "sealed" ? places.underPack : places.underCard}px">
-      ${
-    step === "sealed" && !isTorn ? renderWords(words.sealedTitle, words.sealedText.replaceAll("{nft}", title)) : nothing
-  }
+    <div class="words" style="top: ${step === "sealed" ? places.underClosed : places.underAwake}px">
+      ${step === "sealed" && !isOpened ? renderWords(said.title, said.text.replaceAll("{nft}", title)) : nothing}
       ${step === "asleep" ? renderAsleep(awakening) : nothing}
       ${
     speech === null ?

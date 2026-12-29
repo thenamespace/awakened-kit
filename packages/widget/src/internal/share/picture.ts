@@ -2,7 +2,7 @@
 import type { Look } from "../look/look.ts"
 import type { Face } from "../print/card.ts"
 import { plans, printPoster } from "../print/poster.ts"
-import { drawPortrait } from "../stage/portrait.ts"
+import { styles } from "../style/styles.ts"
 import { fillTemplate, type Values } from "./template.ts"
 
 /** @internal */
@@ -10,6 +10,7 @@ export const makePicture = async (look: Look, face: Face, values: Values): Promi
   const { background, footer, image, shape, text, title } = look.appearance.share.picture
   const { card, height, width } = plans[shape]
   const write = (template: string | null) => template === null ? "" : fillTemplate(template, values)
+  const { drawPortrait } = await styles[look.appearance.style].portrait()
   const portrait = await drawPortrait(look, face, {
     ...card,
     width,

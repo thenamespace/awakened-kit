@@ -49,9 +49,9 @@ export class Looks {
     const known = this.pictures.get(id)
     if (known !== undefined) return known
     const picture = this.typeset(nft).then(async (look) => {
-      const { drawPack } = await styles[look.appearance.style].snapshot()
+      const { drawClosed } = await styles[look.appearance.style].snapshot()
 
-      return drawPack(look, wide)
+      return drawClosed(look, wide)
     })
     this.pictures.set(id, picture)
     const [oldest] = this.pictures.keys()

@@ -2,10 +2,10 @@
  * The light in the tear. It fills only what the finger has opened, with a sharp front edge. When the strip gives, it flares for a frame
  * and thins to a line.
  */
-import { flat, Mesh } from "../gpu/mesh.ts"
-import { sheetShape } from "../gpu/shape.ts"
-import { number, triple } from "../gpu/uniforms.ts"
-import { shared } from "./wgsl.ts"
+import { flat, Mesh } from "../../gpu/mesh.ts"
+import { sheetShape } from "../../gpu/shape.ts"
+import { number, triple } from "../../gpu/uniforms.ts"
+import { shared } from "../../stage/wgsl.ts"
 
 /** Its width, in packs, and its height, in the pack's units. @internal */
 export const seamSize = { w: 2.2, h: 170 } as const

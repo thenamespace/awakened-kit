@@ -22,8 +22,9 @@ that match the task.
   `src/internal/element/awakening.ts` holds the steps, and the site's `Actions` do what needs a wallet or a server.
   Load as little as possible, as late as possible: `AwakenButton.ts` is the button, the dialog and the stand-in picture (`poster.ts`), and imports
   `src/internal/element/flow.ts` and everything behind it when it is needed. `Loading.browser.test.ts` guards that.
-  A `Style` is what an NFT wakes up from. Each is an entry in `src/internal/style/styles.ts`, and its settings are a type of its own in `Appearance.ts`.
-  `src/internal/gpu` is the renderer: small, in WGSL, and it knows nothing of packs. `src/internal/stage` is what it draws. There is no
+  A `Style` is what an NFT wakes up from. Each is an entry in `src/internal/style/styles.ts` with a folder of its own beside it (`style/card`), and its settings are a type of its own in `Appearance.ts`.
+  What a finger does to it is in `src/internal/element/opening.ts`. No style imports another.
+  `src/internal/gpu` is the renderer: small, in WGSL, and it knows nothing of packs. `src/internal/stage` is what every style draws and moves with (`scene.ts`). There is no
   WebGL: a browser without WebGPU is told so before anybody connects. The device can be lost at any time, so nothing holds on to a
   texture or buffer of it but the class that can make it again.
   `src/internal/design` designs a look from an NFT's picture (`preset: "auto"`). A new pattern, material or light goes in `ingredients.ts` too.

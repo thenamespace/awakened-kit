@@ -1,5 +1,5 @@
 /** A flat box with round corners. */
-import { Shape } from "../gpu/shape.ts"
+import { Shape } from "../../gpu/shape.ts"
 
 /** Each corner has this many sides. */
 const steps = 16

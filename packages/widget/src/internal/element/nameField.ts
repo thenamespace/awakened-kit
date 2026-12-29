@@ -3,8 +3,6 @@ import { html, type TemplateResult } from "lit"
 import { createRef, ref } from "lit/directives/ref.js"
 import { styleMap } from "lit/directives/style-map.js"
 
-import { nameLine, nameSize } from "../print/card.ts"
-import { card } from "../print/measures.ts"
 import type { Awakening } from "./awakening.ts"
 
 const longest = 16
@@ -49,17 +47,18 @@ export class NameField {
     const { look, name, places } = this.awakening
     if (places === null || look === null) return html``
     const { plate } = places
-    const k = plate.w / card.w
+    const { align, aside, size, tracking, under } = places.writing(look, name || look.appearance.words.namePlaceholder)
     const style = {
       left: `${plate.x}px`,
       top: `${plate.y}px`,
       width: `${plate.w}px`,
       height: `${plate.h}px`,
-      padding: `0 ${nameLine.x * k}px ${plate.h * 0.36}px`,
-      fontSize: `${Math.max(16, nameSize(look, name || look.appearance.words.namePlaceholder) * k)}px`,
+      padding: `0 ${aside}px ${under}px`,
+      fontSize: `${Math.max(16, size)}px`,
       fontWeight: `${look.appearance.print.weight}`,
       fontStretch: "87.5%",
-      letterSpacing: `${nameLine.tracking * k}px`
+      letterSpacing: `${tracking}px`,
+      textAlign: align
     }
 
     return html`

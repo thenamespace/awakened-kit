@@ -9,11 +9,10 @@ import { idOf, type Look, titleOf } from "../look/look.ts"
 import type { Resolved } from "../look/resolve.ts"
 import type { Face } from "../print/card.ts"
 import type { Values } from "../share/template.ts"
-import type { Act, Places } from "../stage/layout.ts"
-import { placesIn } from "../stage/layout.ts"
-import type { Spot, Stage } from "../stage/stage.ts"
+import type { Act, Places, Spot } from "../stage/layout.ts"
 import { wait } from "../stage/timeline.ts"
 import { beats } from "../stage/wakeScore.ts"
+import type { Stage } from "../style/styles.ts"
 import { Backstage } from "./backstage.ts"
 import { factsOf, valuesOf } from "./facts.ts"
 import { labelOf } from "./label.ts"
@@ -113,7 +112,7 @@ export class Awakening {
   look: Look | null = null
   places: Places | null = null
   isReady = false
-  isTorn = false
+  isOpened = false
   isLeaving = false
   isAsking = false
   /** The browser cannot draw the pack. */
@@ -128,7 +127,7 @@ export class Awakening {
   name = ""
   readonly woken = new Map<string, Woken>()
   private readonly host: Host
-  private isBusy = false
+  isBusy = false
   private isListing = false
   /** What a preview prints on the card. */
   private sample: Woken | null = null
@@ -246,7 +245,7 @@ export class Awakening {
     if (step === "waking" || step === "naming" || step === "awake") this.sample = sample
     this.name = step === "awake" && this.canName ? name : ""
     this.isAsking = step === "naming"
-    this.isTorn = step !== "sealed"
+    this.isOpened = step !== "sealed"
     const stage = await this.show(nft, step === "waking" ? "asleep" : step)
     if (step === "waking" && stage !== null) await this.wake(stage)
   }
@@ -313,39 +312,18 @@ export class Awakening {
     await this.connect()
   }
 
-  async open(): Promise<void> {
-    const { player, stage } = this
+  /** It gives: the words step aside, and whoever is inside is there once `play` is done. */
+  async open(play: (stage: Stage) => Promise<void>): Promise<void> {
+    const { stage } = this
     if (stage === null || this.isBusy) return
     this.isBusy = true
-    this.isTorn = true
+    this.isOpened = true
     void this.refresh()
     const { run } = this
-    await stage.open({
-      snap: () => void player.play("rip"),
-      slide: () => {
-        player.play("drop")
-        player.play("slide")
-      },
-      land: () => {
-        player.play("land")
-        this.move("asleep")
-      }
-    })
-    if (run === this.run) this.isBusy = false
-  }
-
-  /** Tears it for somebody who taps or presses a key. */
-  async openByTap(): Promise<void> {
-    const { player, stage } = this
-    if (stage === null || this.isBusy) return
-    player.play("grab")
-    stage.holdTear()
-    for (let i = 1; i <= 26; i++) {
-      stage.tear((i / 26) ** 1.4, 0.75)
-      player.tear(0.5 + i / 40)
-      await wait(0.016)
-    }
-    await this.open()
+    await play(stage)
+    if (run !== this.run) return
+    this.isBusy = false
+    this.move("asleep")
   }
 
   async awaken(): Promise<void> {
@@ -549,8 +527,8 @@ export class Awakening {
     const root = this.host.root()
     if (root === null) return
     const size = { w: root.clientWidth, h: root.clientHeight, foot: this.host.foot() }
-    this.places = placesIn(size)
     this.stage?.layout(size)
+    this.places = this.stage?.places ?? null
     void this.host.update()
   }
 
@@ -629,7 +607,7 @@ export class Awakening {
     this.isBusy = true
     this.name = woken?.name ?? ""
     const act = woken === undefined ? "sealed" : woken.name === "" && this.canName ? "naming" : "awake"
-    this.isTorn = act !== "sealed"
+    this.isOpened = act !== "sealed"
     const isThere = "landed" in entrance
     const stage = await this.show(nft, act, isThere ? entrance.landed : null)
     if (stage === null) return
@@ -709,7 +687,7 @@ export class Awakening {
     this.stopBuild()
     this.isBusy = false
     this.isReady = false
-    this.isTorn = false
+    this.isOpened = false
     this.isAsking = false
     this.speech = null
     this.request = "idle"

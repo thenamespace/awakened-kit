@@ -1,11 +1,11 @@
 /** The card as it stands in a picture that is shared: awake, turned a little, with its figure out of the frame. */
-import { cameraFor } from "../gpu/camera.ts"
-import { Node } from "../gpu/node.ts"
-import type { Look } from "../look/look.ts"
-import type { Face } from "../print/card.ts"
-import { createBackdrop } from "./backdrop.ts"
+import { cameraFor } from "../../gpu/camera.ts"
+import { Node } from "../../gpu/node.ts"
+import type { Look } from "../../look/look.ts"
+import type { Face } from "../../print/card.ts"
+import { createBackdrop } from "../../stage/backdrop.ts"
+import { inTurn, take } from "../../stage/darkroom.ts"
 import { createCard } from "./card.ts"
-import { inTurn, take } from "./darkroom.ts"
 
 /** @internal */
 export interface Pose {

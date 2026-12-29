@@ -1,12 +1,12 @@
 /** The front of the card: the picture, the part with the name, and the holographic finish over both. */
-import { flat, type Paint } from "../gpu/mesh.ts"
-import { none, type Texture } from "../gpu/texture.ts"
-import { number, pair, triple } from "../gpu/uniforms.ts"
-import { cssToHex, toRgb } from "../look/colour.ts"
-import type { Look } from "../look/look.ts"
-import { plateColours } from "../print/card.ts"
-import { card } from "../print/measures.ts"
-import { shared } from "./wgsl.ts"
+import { flat, type Paint } from "../../gpu/mesh.ts"
+import { none, type Texture } from "../../gpu/texture.ts"
+import { number, pair, triple } from "../../gpu/uniforms.ts"
+import { cssToHex, toRgb } from "../../look/colour.ts"
+import type { Look } from "../../look/look.ts"
+import { plateColours } from "../../print/card.ts"
+import { card } from "../../print/measures.ts"
+import { shared } from "../../stage/wgsl.ts"
 
 /** Where the picture is on the card, from its top left corner, for each layout. @internal */
 export const artBox = {

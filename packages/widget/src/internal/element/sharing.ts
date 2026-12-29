@@ -120,7 +120,7 @@ export class Sharing {
         role="dialog"
         aria-label=${words.share}
         tabindex="-1"
-        style="--foil: ${look.palette.foil}; --end: ${places.underCard - over}px"
+        style="--foil: ${look.palette.foil}; --end: ${places.underAwake - over}px"
         @keydown=${this.key}
       >
         ${this.renderPicture(words)}

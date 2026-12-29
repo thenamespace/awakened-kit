@@ -93,15 +93,15 @@ export class Backstage {
   async hear(look: Look | null): Promise<void> {
     const { player } = this.needs
     const { share, style } = look?.appearance ?? this.needs.settings()
-    const { burst, open, stir } = styles[style].cues
+    const { burst, open, rain, stir, wake } = styles[style].cues
     await player.prepare(["tap", "slide", "land", ...open])
     const voice = look === null ? null : voiceFor(look)
     const naming: ReadonlyArray<Cue> = this.needs.site().actions.name === undefined ? [] : ["key", "stamp"]
-    const own = [stir, burst].filter((cue) => cue !== null)
+    const own = [stir, burst, rain].filter((cue) => cue !== null)
     const sharing: ReadonlyArray<Cue> = share.isOn ? ["copy"] : []
     await Promise.all([
       voice === null ? null : learn(player, voice),
-      player.prepare(["build", "eyes", "turn", "reveal", "close", "cancel", ...own, ...naming, ...sharing])
+      player.prepare(["build", "reveal", "close", "cancel", ...wake, ...own, ...naming, ...sharing])
     ])
   }
 

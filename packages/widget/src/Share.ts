@@ -77,7 +77,7 @@ export const shapes = ["wide", "square", "tall"] as const
 export type Shape = typeof shapes[number]
 
 /**
- * What can be behind the card in the picture.
+ * What can be behind the NFT in the picture.
  *
  * @stability unstable
  * @category constants
@@ -86,7 +86,7 @@ export type Shape = typeof shapes[number]
 export const backgrounds = ["print", "light"] as const
 
 /**
- * What is behind the card in the picture: the pack's colours and pattern, or the look's light in the dark.
+ * What is behind the NFT in the picture: the pack's colours and pattern, or the look's light in the dark. For ice the light is its lake.
  *
  * @stability unstable
  * @category models
@@ -109,7 +109,7 @@ export interface Picture {
    */
   readonly shape?: Shape | undefined
   /**
-   * What is behind the card.
+   * What is behind the NFT. For ice the default is `light`.
    *
    * @default "print"
    */

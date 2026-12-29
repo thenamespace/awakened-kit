@@ -45,7 +45,7 @@ describe("a site that wakes an NFT itself", () => {
       assert.strictEqual(new Set(loaded(/sounds\/v-([a-z]+)\d\.mp3/u)).size, 1)
       assert.deepStrictEqual(loaded(/sounds\/(key|stamp)/u), [])
       // The sounds of another style.
-      assert.deepStrictEqual(loaded(/sounds\/(frost|melt|creak|smash)/u), [])
+      assert.deepStrictEqual(loaded(/sounds\/(frost|melt|creak|smash|rain)/u), [])
     })
   })
 })

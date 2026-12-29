@@ -45,10 +45,14 @@ interface Parts {
   /** The sounds only this style has. */
   readonly cues: {
     readonly open: ReadonlyArray<Cue>
-    /** Somebody stirs in it. */
+    /** It stirs. */
     readonly stir: Cue | null
+    /** While it wakes. */
+    readonly wake: ReadonlyArray<Cue>
     /** It gives way, under the sound of the light. */
     readonly burst: Cue | null
+    /** What hung in the air comes down. */
+    readonly rain: Cue | null
   }
 }
 
@@ -59,13 +63,13 @@ export const styles: Readonly<Record<Style, Parts>> = {
     stage: () => import("./card/stage.ts"),
     snapshot: () => import("./card/snapshot.ts"),
     portrait: () => import("./card/portrait.ts"),
-    cues: { open: ["grab", "tear", "rip", "drop"], stir: null, burst: null }
+    cues: { open: ["grab", "tear", "rip", "drop"], stir: null, wake: ["eyes", "turn"], burst: null, rain: null }
   },
   ice: {
     cover: () => import("./ice/cover.ts"),
     stage: () => import("./ice/stage.ts"),
     snapshot: () => import("./ice/snapshot.ts"),
     portrait: () => import("./ice/portrait.ts"),
-    cues: { open: ["frost", "melt"], stir: "creak", burst: "smash" }
+    cues: { open: ["frost", "melt"], stir: "creak", wake: [], burst: "smash", rain: "rain" }
   }
 }

@@ -108,6 +108,8 @@ interface Every {
   readonly print?: Appearance.Print | undefined
   readonly card?: Appearance.Card | undefined
   readonly ice?: Appearance.Ice | undefined
+  readonly eyes?: Appearance.Eyes | undefined
+  readonly light?: Appearance.CardAppearance["light"]
   readonly pattern?: Appearance.CardAppearance["pattern"]
   readonly material?: Appearance.CardAppearance["material"]
 }
@@ -145,7 +147,7 @@ export const resolve = (appearance: Appearance.Appearance, designed?: Appearance
   const ice = merge(defaults.ice, base.ice, own.ice)
   // A site's own foil is one decision: the preset's text and accent colours were chosen for another one.
   const under = appearance.colors?.foil ? { mood: preset.colors?.mood } : preset.colors
-  const light = merge(defaults.light, preset.light, appearance.light)
+  const light = merge(defaults.light, base.light, own.light)
   const ownsMaterial = materialOf(own.material)
 
   return {
@@ -166,7 +168,8 @@ export const resolve = (appearance: Appearance.Appearance, designed?: Appearance
       ownsMaterial
     ),
     print: { ...print, strip: merge(defaults.print.strip, base.print?.strip, own.print?.strip) },
-    eyes: merge(defaults.eyes, preset.eyes, appearance.eyes),
+    // Nobody opens their eyes in the ice.
+    eyes: style === "ice" ? { ...defaults.eyes, style: "none" } : merge(defaults.eyes, base.eyes, own.eyes),
     card,
     ice: { ...ice, frost: clamp(ice.frost) },
     facts: { card, ice }[style].facts,
@@ -176,7 +179,13 @@ export const resolve = (appearance: Appearance.Appearance, designed?: Appearance
     sound: merge(defaults.sound, preset.sound, appearance.sound),
     share: {
       ...merge(defaults.share, preset.share, appearance.share),
-      picture: merge(defaults.share.picture, preset.share?.picture, appearance.share?.picture)
+      picture: merge(
+        defaults.share.picture,
+        preset.share?.picture,
+        // The ice has a ground of its own: the night it woke up in.
+        style === "ice" ? { background: "light" } : undefined,
+        appearance.share?.picture
+      )
     },
     words: merge(english, preset.words, appearance.words)
   }

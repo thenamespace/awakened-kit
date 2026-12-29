@@ -1,29 +1,31 @@
-/** The ice on the stage: how it hangs and turns, how the light in it moves, and what the cold does around it. What happens to it is in stage.ts. */
+/** The ice on the water: how it floats and turns, how the light in it moves, and what the water does. What happens to it is in stage.ts. */
 import type { Gpu } from "../../gpu/device.ts"
 import { clamp } from "../../look/colour.ts"
 import type { Look } from "../../look/look.ts"
 import type { Face } from "../../print/card.ts"
-import type { Act, Places } from "../../stage/layout.ts"
+import type { Act, Places, Spot as Seat } from "../../stage/layout.ts"
 import { type Held, Scene, type Shadow } from "../../stage/scene.ts"
 import { mix, smooth, Spring } from "../../stage/spring.ts"
 import type { Offset } from "../../stage/theatre.ts"
-import { createIce } from "./block.ts"
-import { front, placesIn, poses } from "./layout.ts"
-import { block, picture, slab } from "./shape.ts"
+import { wait } from "../../stage/timeline.ts"
+import { block, crossing, dot, half, hulls, type Vec } from "./hull.ts"
+import { createIce } from "./ice.ts"
+import { letters, level, placesIn, poses, scale } from "./layout.ts"
+import type { Place } from "./shards.ts"
 import type { Spot } from "./wipe.ts"
 
 /** How the rub is shown to somebody who does nothing: where the finger goes, and when, in seconds. */
 const hint = {
   rest: 1,
   length: 3.8,
-  way: [[-0.36, 0.42], [0.34, 0.3], [-0.24, 0.06], [0.3, -0.02]],
+  way: [[-0.36, 0.32], [0.34, 0.2], [-0.24, -0.04], [0.3, -0.12]],
   from: 0.25,
   to: 1.5
 } as const
 /** It creaks by itself after this many seconds, and at most this much later. */
 const dream = { least: 3, more: 3 } as const
-/** How much mist falls from it at each step. */
-const mists: Readonly<Record<Act, number>> = { sealed: 0.55, asleep: 0.45, waking: 0.2, naming: 0.1, awake: 0.1 }
+/** How many pictures there are across the texture of one. */
+const points = 720
 
 /** @internal */
 export abstract class IceScene extends Scene {
@@ -32,26 +34,35 @@ export abstract class IceScene extends Scene {
     // It gives way under a finger, on the side where that is.
     leanX: new Spring(0, 0.3, 0.7),
     leanY: new Spring(0, 0.3, 0.7),
-    // It is heavy: once it swings it takes a while.
-    swing: new Spring(0, 0.9, 0.22),
-    gazeX: new Spring(0, 0.24, 0.9),
-    gazeY: new Spring(0, 0.24, 0.9),
-    mist: new Spring(0, 1.6, 1),
-    /** Light that shows for a moment in the cracks. */
-    flicker: new Spring(0, 0.7, 1)
+    // It is heavy: once it rocks or bobs it takes a while.
+    swing: new Spring(0, 1.5, 0.16),
+    bob: new Spring(0, 1.15, 0.2),
+    /** Light that shows for a moment in the ice. */
+    flicker: new Spring(0, 0.7, 1),
+    aurora: new Spring(0, 1.6, 1),
+    named: new Spring(0, 0.9, 1)
   }
   private hintTime = 0
   private nextDream: number = dream.least
-  /** How far it has drawn itself in to break. */
-  protected crouch = 1
   /** The light of the wake in the ice. */
   protected heat = 0
+  /** How far the eye has gone around the ice, in radians. */
+  protected orbit = 0
+  /** For how long it has been raining. */
+  protected rain = 0
 
   constructor(gpu: Gpu, canvas: HTMLCanvasElement, isCalm: boolean, onBroken: (error: unknown) => void) {
     super(gpu, canvas, isCalm, onBroken)
-    this.add(this.ice.group, this.ice.mist.mesh)
+    this.add(this.ice.group)
     this.ice.group.isVisible = false
-    this.ice.mist.mesh.isVisible = false
+    // It has a night of its own.
+    this.wall.mesh.isVisible = false
+  }
+
+  protected override resized(): void {
+    super.resized()
+    const { h, w } = this.root
+    this.ice.lake.scale.set(w, h + this.lift * 2, 1)
   }
 
   get places(): Places {
@@ -59,13 +70,12 @@ export abstract class IceScene extends Scene {
   }
 
   protected override seeAll(): () => void {
-    const { eyes, group, mist, shards } = this.ice
-    const nodes = [group, mist.mesh, eyes.mesh, shards.mesh]
-    const seen = nodes.map(({ isVisible }) => isVisible)
-    for (const node of nodes) node.isVisible = true
+    const { group } = this.ice
+    const { isVisible } = group
+    group.isVisible = true
 
     return () => {
-      for (const [i, node] of nodes.entries()) node.isVisible = seen[i] ?? false
+      group.isVisible = isVisible
     }
   }
 
@@ -85,12 +95,9 @@ export abstract class IceScene extends Scene {
   protected dress(): void {
     const { act, ice, isAwake } = this
     ice.reset(isAwake)
-    if (act === "asleep") {
-      ice.uniforms.uMelt.value = 1
-      ice.uniforms.uWet.value = 0.7
-      ice.eyes.mesh.isVisible = true
-      ice.eyes.uniforms.uSeen.value = 1
-    }
+    if (act !== "asleep") return
+    ice.uniforms.uMelt.value = 1
+    ice.uniforms.uWet.value = 0.4
   }
 
   override show(act: Act, face: Face): void {
@@ -98,32 +105,68 @@ export abstract class IceScene extends Scene {
     this.act = act
     this.hintTime = 0
     this.nextDream = dream.least
-    this.crouch = 1
     this.heat = 0
+    this.orbit = 0
+    this.rain = 0
     for (const spring of Object.values(this.p)) spring.jump(0)
     this.ice.group.isVisible = true
-    this.ice.mist.mesh.isVisible = !this.isCalm
+    this.ice.calm()
     this.dress()
     this.ice.print(face)
     this.pose(act, true)
   }
 
+  override async enter(from: Seat | null): Promise<void> {
+    const { showing } = this
+    if (from !== null && !this.isCalm) {
+      // It comes down on the water.
+      void wait(0.3).then(() => {
+        if (showing !== this.showing || this.isLeaving) return
+        this.ice.ring({ x: 0, z: 0 }, 1)
+        this.p.bob.velocity -= 0.5
+      })
+    }
+    await super.enter(from)
+  }
+
+  override leave(to: Seat): Promise<void> {
+    this.ice.calm()
+
+    return super.leave(to)
+  }
+
   protected override pose(act: Act, isInstant = false): void {
     this.act = act
-    const { isAwake, p, s, unit } = this
+    const { isAwake, p, s } = this
     const { size, y } = poses[act]
     const settle = (spring: Spring, value: number) => {
       if (isInstant) spring.jump(value)
       else spring.target = value
     }
     settle(s.x, 0)
-    settle(s.y, y * unit)
-    settle(s.size, size * unit)
-    settle(s.z, front)
-    settle(s.lids, isAwake ? 1 : 0)
-    p.mist.target = mists[act]
-    for (const spring of [s.roll, s.dim, s.push, s.glow, p.leanX, p.leanY]) settle(spring, 0)
+    settle(s.y, y * this.scale)
+    settle(s.size, size * 2 * this.scale)
+    settle(p.aurora, isAwake ? 1 : 0)
+    settle(p.named, isAwake ? 1 : 0)
+    for (const spring of [s.roll, s.dim, s.push, s.z, p.leanX, p.leanY]) settle(spring, 0)
     if (isInstant) s.turn.jump(0)
+  }
+
+  /** Each key is felt through the water the letters stand on. */
+  override tapKey(): void {
+    if (!this.isCalm) this.ice.ring({ x: (Math.random() - 0.5) * 0.8, z: letters.z }, 0.22)
+  }
+
+  /** Pixels to one unit of the lake. */
+  protected get scale(): number {
+    return scale * this.unit
+  }
+
+  /** The middle of the ice, in units of the lake. */
+  protected get middle(): Place {
+    const { x, y } = this.ice.uniforms.uAt.value
+
+    return { x, y, z: 0 }
   }
 
   protected override get springs(): ReadonlyArray<Spring> {
@@ -135,88 +178,85 @@ export abstract class IceScene extends Scene {
   }
 
   protected override get shadow(): Shadow {
-    const { s } = this
-    const { h, w } = this.isAwake ? slab : block
-    const k = s.size.value / 2
-
-    return {
-      at: { x: s.x.value, y: s.y.value },
-      half: { w: w * k, h: h * k },
-      turn: Math.abs(Math.cos(s.turn.value)),
-      round: 0.08 * k
-    }
+    return { at: { x: 0, y: 0 }, half: { w: 0, h: 0 }, turn: 0, round: 0 }
   }
 
   /** The point of its front under a point of the stage. */
   protected spotUnder(at: Offset): Spot {
+    const { uAcross, uAt, uOut, uSize, uUp } = this.ice.uniforms
     const { x, y } = this.toWorld(at.x, at.y)
-    const { position, rotation, scale } = this.ice.group
-    const deep = block.d * scale.z
-    const closer = 1 - (position.z + deep) / this.camera.distance
+    const eye = this.camera.distance / this.scale
+    const turned = (x: number, y: number, z: number): Vec =>
+      [uAcross.value, uUp.value, uOut.value].map((axis) =>
+        dot([axis.x, axis.y, axis.z], [x, y, z]) / uSize.value
+      ) as unknown as Vec
+    const from = turned(-uAt.value.x, -uAt.value.y, eye - uAt.value.z)
+    const way = turned(x / this.scale, y / this.scale, -eye)
+    const hit = crossing(hulls[this.look?.appearance.ice.shape ?? "block"], from, way)
+    // Past its side, it is as far as its front would go.
+    const t = hit?.near ?? (block.d - from[2]) / way[2]
 
-    return {
-      x: (x * closer - position.x) / scale.x - Math.sin(rotation.y) * block.d,
-      y: (y * closer - position.y) / scale.y + Math.sin(rotation.x) * block.d
-    }
+    return { x: from[0] + way[0] * t, y: from[1] + way[1] * t }
   }
 
   protected override move(dt: number, shake: Offset): void {
-    const { breath, crouch, ice, p, s, time, unit } = this
+    const { ice, isAwake, isCalm, p, s, time } = this
+    const { uniforms } = ice
     this.dreamOn(dt)
-    const squash = 1 + s.thump.value * 0.05 + breath * 0.003
-    const k = (s.size.value / 2) * crouch * (1 + s.push.value * 0.03)
-    const { group } = ice
-    // It floats, as cold things do in a dream.
-    const float = this.isCalm || this.isAwake ? 0 : Math.sin(time * 0.9) * 2.4 * unit
-    group.position.set(s.x.value + shake.x, s.y.value + shake.y + float, s.z.value)
-    group.rotation.set(
-      s.tiltX.value + p.leanX.value,
-      s.turn.value + s.tiltY.value * 1.15 + p.leanY.value,
-      s.roll.value + p.swing.value + shake.x * 0.003
-    )
-    group.scale.set(k / Math.sqrt(squash), k * squash, k)
-    this.lightUp()
-    ice.shards.step(dt)
-    ice.wipe.step(dt, !this.isAwake)
-    this.showRub(dt)
-
-    const { eyes, mist, uniforms } = ice
+    const pixels = this.scale
+    const size = (s.size.value / 2 / pixels) * (1 + s.push.value * 0.03)
+    // The block floats deep in the water, and the crystal hangs over it.
+    const swell = isCalm ? 0 : Math.sin(time * 0.95) * (isAwake ? 0.018 : 0.012) + Math.sin(time * 0.61 + 1) * 0.006
+    const at = {
+      x: (s.x.value + shake.x) / pixels,
+      y: (s.y.value + shake.y) / pixels + swell + p.bob.value + s.thump.value * 0.03,
+      z: 0
+    }
+    ice.place(at, size, [
+      s.tiltX.value + p.leanX.value + (isCalm || isAwake ? 0 : Math.sin(time * 0.8 + 2) * 0.012),
+      s.turn.value + s.tiltY.value * 1.1 + p.leanY.value + this.orbit,
+      s.roll.value + p.swing.value + shake.x * 0.003 + (isCalm || isAwake ? 0 : Math.sin(time * 0.7) * 0.014)
+    ], pixels)
+    uniforms.uRays.value = !isAwake ? 1 : window.devicePixelRatio < 1.5 ? 4 : 2
+    uniforms.uTime.value = isCalm ? 3 : time
+    uniforms.uSeen.value = smooth(0.35, 0.95, size / poses[this.act].size)
+    uniforms.uLit.value = 1 - s.dim.value * 0.25
+    uniforms.uAurora.value = p.aurora.value * Math.min(1.4, this.look?.appearance.light.strength ?? 1)
+    uniforms.uNamed.value = p.named.value * smooth(0.7, 1, uniforms.uSeen.value)
+    uniforms.uHeat.value = this.heat + Math.max(0, p.flicker.value) +
+      (this.act === "asleep" ? 0.035 + 0.035 * this.breath : 0)
     // One point of the picture for each on the screen, seen from the front.
-    const sharp = (720 / (picture.half * 2 * k * Math.min(window.devicePixelRatio, 2))) /
-      Math.max(0.3, Math.abs(Math.cos(s.turn.value)))
-    uniforms.uSharp.value = Math.max(0, Math.log2(sharp))
-    eyes.uniforms.uGaze.value.set(p.gazeX.value, p.gazeY.value)
-    eyes.shineUniforms.uTime.value = time
-    mist.uniforms.uTime.value = this.isCalm ? 3 : time
-    mist.uniforms.uMist.value = p.mist.value * clamp(1 - s.dim.value) * (this.isLeaving ? 0 : 1)
-    mist.mesh.position.set(s.x.value, s.y.value - k * 0.32, s.z.value + 40 * unit)
-    mist.mesh.scale.set(k, k, 1)
+    const wide = half[isAwake ? "gem" : "block"] * 2 * size * pixels * Math.min(window.devicePixelRatio, 2)
+    uniforms.uFar.value = Math.max(0, Math.log2(points / wide / Math.max(0.3, Math.abs(Math.cos(s.turn.value)))))
+    ice.age(dt)
+    ice.wipe.step(dt)
+    ice.shards.step(dt, {
+      rain: this.rain,
+      orbit: this.orbit,
+      middle: this.middle,
+      level,
+      onDrop: ice.drops.fall,
+      onSplash: ice.ring
+    })
+    ice.drops.step(dt, level, (at, power) => {
+      // Small ones make no ring that can be seen from here.
+      if (power > 0.3 && at.z > -1) ice.ring(at, power * 0.6)
+    })
+    this.showRub(dt)
   }
 
-  private lightUp(): void {
-    const { heat, ice: { eyes, uniforms }, p, s } = this
-    const light = this.lamp * (1 - s.dim.value * 0.4)
-    uniforms.uLevel.value = light
-    this.setLight(light)
-    const glow = Math.max(0, s.glow.value)
-    uniforms.uHeat.value = heat + Math.max(0, p.flicker.value)
-    eyes.uniforms.uOpen.value = clamp(s.lids.value)
-    // Asleep they glow a little, slowly, like something that is alive.
-    eyes.uniforms.uGlow.value = glow + (this.isAwake ? 0 : 0.16 + 0.05 * this.breath)
-    eyes.uniforms.uLit.value = clamp(light * 1.3 + glow * 2)
-  }
-
-  /** Now and then it creaks, so somebody can see that there is someone in it. */
+  /** Now and then it creaks and rocks, so somebody can see that there is something going on in it. */
   private dreamOn(dt: number): void {
-    const { isCalm, p } = this
-    if (isCalm || this.wakeUp !== null || (this.act !== "sealed" && this.act !== "asleep") || this.isHeld) return
+    const { act, ice, isCalm, p } = this
+    if (isCalm || this.wakeUp !== null || (act !== "sealed" && act !== "asleep") || this.isHeld) return
     this.nextDream -= dt
     if (this.nextDream > 0) return
     this.nextDream = dream.least + Math.random() * dream.more
-    p.swing.velocity += (Math.random() < 0.5 ? -1 : 1) * 0.09
-    this.s.thump.velocity += 0.5
-    this.p.flicker.jump(0.12)
-    this.p.flicker.target = 0
+    p.swing.velocity += (Math.random() < 0.5 ? -1 : 1) * 0.07
+    p.bob.velocity -= 0.05
+    ice.ring({ x: 0, z: 0.2 }, 0.45)
+    if (act === "asleep") p.flicker.jump(0.16)
+    p.flicker.target = 0
   }
 
   /** It was touched, so it need not show that it can be. */
@@ -227,7 +267,7 @@ export abstract class IceScene extends Scene {
 
   /** A fingertip goes over the frost, to and fro. The ice leans under it. */
   private showRub(dt: number): void {
-    const { ice: { group }, mark, p } = this
+    const { ice: { uniforms: { uAt, uSize } }, mark, p } = this
     this.hintTime = this.isOffering ? this.hintTime + dt : 0
     if (this.hintTime > hint.length) this.hintTime = 0
     if (mark === null) return
@@ -243,8 +283,9 @@ export abstract class IceScene extends Scene {
       p.leanX.target = -at.y * 0.06 * seen
     }
     const { h, w } = this.root
-    const x = w / 2 + group.position.x + at.x * group.scale.x * 1.06
-    const y = h / 2 - this.lift - group.position.y - at.y * group.scale.y * 1.06
+    const k = this.scale * 1.05
+    const x = w / 2 + (uAt.value.x + at.x * uSize.value) * k
+    const y = h / 2 - this.lift - (uAt.value.y + at.y * uSize.value) * k
     mark.style.opacity = seen.toFixed(3)
     mark.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${
       (1.25 - smooth(0.1, hint.from, t) * 0.35).toFixed(3)

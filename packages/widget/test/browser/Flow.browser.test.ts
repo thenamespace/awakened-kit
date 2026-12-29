@@ -157,7 +157,7 @@ describe("with a block of ice", () => {
   })
   afterEach(() => site[Symbol.dispose]())
 
-  it("opens once enough of the frost is wiped off, and the NFT wakes up in its ice", async () => {
+  it("opens once enough of the frost is wiped off, and the NFT wakes up in a crystal", async () => {
     const awake = site.told<{ readonly agentId: string }>("awake")
 
     mouse("pointerdown", 0.1, 0.25)
@@ -173,7 +173,7 @@ describe("with a block of ice", () => {
     await press("Awaken")
 
     assert.strictEqual((await awake).agentId, "12")
-    await expect.element(page.getByRole("button", { name: "Turn the ice around" })).toBeVisible()
+    await expect.element(page.getByRole("button", { name: "Turn the crystal around" })).toBeVisible()
   })
 
   it("says that it is asleep to somebody who let go only after it opened", async () => {

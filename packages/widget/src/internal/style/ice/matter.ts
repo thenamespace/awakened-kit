@@ -1,71 +1,79 @@
-/** What the ice is made of: its colours, and those of the snow on it. */
-import { type Rgb, toLight } from "../../look/colour.ts"
+/** What the ice is made of: its colours, those of the frost on it, and those of the light over the water. */
+import { clamp, cssToHex, fromLch, type Rgb, toLch, toLight, toLinear, toRgb } from "../../look/colour.ts"
 import type { Look } from "../../look/look.ts"
+import { apart } from "../../look/palette.ts"
 import { randomFrom } from "../../look/random.ts"
 
 /** @internal */
 export interface Matter {
-  /** Its own colour, what it takes out of the light, and how much of it is mist. */
+  /** What it takes out of the light on the way, and the colour it gives back. */
+  readonly absorb: Rgb
   readonly body: Rgb
-  readonly tint: Rgb
-  readonly haze: number
+  /** How much air is frozen in it. */
+  readonly milk: number
   /** What the cold leaves of the picture's colours. */
   readonly chill: Rgb
   readonly snow: Rgb
-  readonly shade: Rgb
-  /** What is written in the snow. */
-  readonly ink: Rgb
 }
 
-/** @internal */
-export const clear: Matter = {
-  body: [0.1, 0.27, 0.44],
-  tint: [0.5, 0.16, 0.08],
-  haze: 0.9,
-  chill: [0.13, 0.25, 0.38],
-  snow: [0.93, 0.98, 1],
-  shade: [0.1, 0.24, 0.4],
-  ink: [0.012, 0.03, 0.05]
+const clear: Matter = {
+  absorb: [0.5, 0.14, 0.08],
+  body: [0.031, 0.043, 0.052],
+  milk: 0,
+  chill: [0.26, 0.46, 0.66],
+  snow: [0.8, 0.93, 1]
 }
 
-/** @internal */
-export const times = ([r, g, b]: Rgb, k: number): Rgb => [r * k, g * k, b * k]
-const between = (a: Rgb, b: Rgb, t: number): Rgb => [
-  a[0] + (b[0] - a[0]) * t,
-  a[1] + (b[1] - a[1]) * t,
-  a[2] + (b[2] - a[2]) * t
-]
+const times = ([r, g, b]: Rgb, k: number): Rgb => [r * k, g * k, b * k]
 
 /** @internal */
 export const matterOf = ({ appearance: { ice: { type } }, palette }: Look): Matter => {
-  if (type === "cloudy") return { ...clear, body: [0.42, 0.55, 0.66], haze: 5 }
+  if (type === "cloudy") return { ...clear, milk: 1, body: [0.05, 0.065, 0.075] }
   if (type === "black") {
     return {
       ...clear,
-      body: [0.012, 0.018, 0.028],
-      tint: [1.6, 1.3, 1.1],
-      snow: [0.24, 0.29, 0.36],
-      shade: [0.012, 0.02, 0.035],
-      ink: [0.8, 0.88, 0.95]
+      absorb: [1.5, 1.2, 1.05],
+      body: [0.008, 0.01, 0.013],
+      chill: [0.6, 0.72, 0.85],
+      snow: [0.34, 0.4, 0.48]
     }
   }
   if (type === "tinted") {
     const own = toLight(palette.foil)
-    const most = Math.max(...own, 0.05)
-    const hue: Rgb = times(own, 1 / most)
+    const hue = times(own, 1 / Math.max(...own, 0.05))
 
     return {
       ...clear,
-      body: times(hue, 0.42),
-      tint: [1.1 - hue[0], 1.1 - hue[1], 1.1 - hue[2]],
-      haze: 1,
-      chill: between([0.16, 0.3, 0.45], times(hue, 0.6), 0.6),
-      snow: between([0.9, 0.95, 1], hue, 0.32),
-      shade: times(hue, 0.3)
+      absorb: [1.25 - hue[0] * 1.2, 1.25 - hue[1] * 1.2, 1.25 - hue[2] * 1.2],
+      body: times(hue, 0.07),
+      chill: [0.45 + hue[0] * 0.5, 0.45 + hue[1] * 0.5, 0.5 + hue[2] * 0.5],
+      snow: [0.62 + hue[0] * 0.3, 0.68 + hue[1] * 0.3, 0.72 + hue[2] * 0.3]
     }
   }
 
   return clear
+}
+
+/** An aurora is light, so it has to be bright and strong in colour. */
+const shining = (l: number, c: number, h: number): Rgb => {
+  const [r, g, b] = fromLch({ l: clamp(l, 0.7, 0.86), c: Math.max(0.15, c), h })
+
+  return [toLinear(r), toLinear(g), toLinear(b)]
+}
+/** A real one is green, and violet high up. That is what a grey picture gets. */
+const real = { low: 2.85, high: 5.1 } as const
+
+/** The two colours of the aurora: at its foot, and high up. @internal */
+export const auroraOf = ({ appearance: { light }, palette }: Look): { readonly low: Rgb; readonly high: Rgb } => {
+  const [first, second] = light.colors ?? [palette.foil, palette.light]
+  const [high, low] = [toLch(toRgb(cssToHex(first))), toLch(toRgb(cssToHex(second)))]
+  const isGrey = high.c < 0.04 && low.c < 0.04
+  const under = isGrey ? real.low : low.c < 0.04 ? high.h : low.h
+  const over = isGrey ? real.high : high.c < 0.04 ? low.h : high.h
+  // One colour alone looks like smoke, so the other goes a little further round.
+  const isOne = light.colors === null && apart(under, over) < 0.7
+
+  return { low: shining(low.l, low.c, under), high: shining(high.l, high.c, isOne ? under - 0.95 : over) }
 }
 
 /** The frost is one drawing, and each NFT has it another way round. @internal */

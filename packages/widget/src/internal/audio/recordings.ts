@@ -21,6 +21,7 @@ export const recordings = {
   melt: () => new URL("../../../assets/sounds/melt.mp3", import.meta.url).href,
   pop1: () => new URL("../../../assets/sounds/pop1.mp3", import.meta.url).href,
   pop2: () => new URL("../../../assets/sounds/pop2.mp3", import.meta.url).href,
+  rain: () => new URL("../../../assets/sounds/rain.mp3", import.meta.url).href,
   reveal: () => new URL("../../../assets/sounds/reveal.mp3", import.meta.url).href,
   rip1: () => new URL("../../../assets/sounds/rip1.mp3", import.meta.url).href,
   rip2: () => new URL("../../../assets/sounds/rip2.mp3", import.meta.url).href,

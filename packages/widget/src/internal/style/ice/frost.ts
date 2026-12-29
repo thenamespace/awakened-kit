@@ -1,7 +1,7 @@
 /** Frost as it grows on a cold window: feathers from the edges inwards, stars, or only fine grain. Drawn once and shared by every block. */
 import { type Canvas, makeCanvas } from "../../look/canvas.ts"
 import { randomFrom } from "../../look/random.ts"
-import { block } from "./shape.ts"
+import { block } from "./hull.ts"
 
 /** @internal */
 export type Crystals = "ferns" | "stars" | "plain"

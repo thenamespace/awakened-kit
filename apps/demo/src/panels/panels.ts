@@ -81,7 +81,15 @@ export const panels: ReadonlyArray<Panel> = [
     styles: ["card"]
   },
   { name: "Print", Icon: Type, Fields: PrintPanel, views: ["sealed"], part: "print", of: "look" },
-  { name: "Eyes", Icon: Eye, Fields: EyesPanel, views: ["sealed", "asleep"], part: "eyes", of: "look" },
+  {
+    name: "Eyes",
+    Icon: Eye,
+    Fields: EyesPanel,
+    views: ["sealed", "asleep"],
+    part: "eyes",
+    of: "look",
+    styles: ["card"]
+  },
   {
     name: "Card",
     Icon: CreditCard,

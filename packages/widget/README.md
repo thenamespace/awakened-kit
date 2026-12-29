@@ -74,7 +74,7 @@ and the `awake` event has an `error`. A feature is a plain object, so you can wr
 
 `file` changes what the agent's file says, and `upload` puts it on your server, which saves the visitor gas.
 
-Once it is awake, the card or the ice turns around. The back has the name, the agent, the wallet and the token, and each one opens its page:
+Once it is awake, the card or the crystal turns around. The back has the name, the agent, the wallet and the token, and each one opens its page:
 the ENS app, 8004scan, the chain's explorer and OpenSea. Without `name` nobody is asked for one: the front keeps the NFT's own
 name, and the back has no name line.
 
@@ -144,12 +144,13 @@ widget sends nothing by itself.
 
 `style` is what the NFT wakes up from:
 
-| `style`               | The visitor                                                 | Its own settings |
-| --------------------- | ----------------------------------------------------------- | ---------------- |
-| `"card"`, the default | Tears a sealed pack open. The NFT rises out of it as a card | `print`, `card`  |
-| `"ice"`               | Rubs the frost off a block of ice. The NFT wakes up inside  | `ice`            |
+| `style`               | The visitor                                                                                              | Its own settings |
+| --------------------- | -------------------------------------------------------------------------------------------------------- | ---------------- |
+| `"card"`, the default | Tears a sealed pack open. The NFT rises out of it as a card                                              | `print`, `card`  |
+| `"ice"`               | Rubs the frost off a block of ice on a dark lake. It breaks, rains down, and leaves the NFT in a crystal | `ice`            |
 
-Colours, eyes, light and sounds work with both. Patterns and materials are for the card.
+Colours and sounds work with both. Patterns, materials and eyes are for the card. `light` sets the colours, the strength and
+the speed of either.
 
 Ice suits every NFT: it shows the whole picture, whatever is on it.
 

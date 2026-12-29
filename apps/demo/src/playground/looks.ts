@@ -10,13 +10,15 @@ export interface Look extends Omit<Appearance.CardAppearance, "style"> {
 
 /** What the widget takes: only the settings of the style that is chosen. */
 export const forStyle = (
-  { card, ice, material, pattern, print, style = "card", ...look }: Look
+  { card, eyes, ice, light, material, pattern, print, style = "card", ...look }: Look
 ): Appearance.Appearance => {
-  if (style === "card") return { ...look, card, material, pattern, print }
+  if (style === "card") return { ...look, card, eyes, light, material, pattern, print }
   const { brand, font, letters, logo, weight } = print ?? {}
   const words = { brand, font, letters, logo, weight }
 
-  return { ...look, style, ice, print: words }
+  const { colors, speed, strength } = light ?? {}
+
+  return { ...look, style, ice, light: { colors, speed, strength }, print: words }
 }
 
 /** Every look somebody made here. */

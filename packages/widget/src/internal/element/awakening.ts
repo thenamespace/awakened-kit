@@ -416,6 +416,10 @@ export class Awakening {
         const { burst } = styles[stage.style].cues
         if (burst !== null) player.play(burst)
       },
+      rain: () => {
+        const { rain } = styles[stage.style].cues
+        if (rain !== null) player.play(rain)
+      },
       gaze: () => void this.say(hello)
     })
     if (run !== this.run) return

@@ -10,7 +10,7 @@ export const StylePanel = () => {
 
   return (
     <>
-      <Hint>What the NFT wakes up in. Colours, eyes and light work with each of them.</Hint>
+      <Hint>What the NFT wakes up in. Each has its own settings. Colours and light work with both.</Hint>
       <PackGrid
         choices={styles}
         nft={nft}

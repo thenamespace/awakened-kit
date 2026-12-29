@@ -84,8 +84,8 @@ export const english = {
   /** On a touch screen, where a tap brings up the keyboard. */
   nameTap: "Tap the card and write it.",
   /** The same for the ice. */
-  frostHint: "Write it in the frost.",
-  frostTap: "Tap the frost and write it.",
+  iceHint: "Write it on the water.",
+  iceTap: "Tap the water and write it.",
   nameLabel: "Name",
   nameIt: "Name it {name}",
   nameTaken: "{name} is taken. Try another.",
@@ -94,7 +94,7 @@ export const english = {
   done: "Done",
   another: "Wake another",
   flip: "Turn the card over",
-  iceFlip: "Turn the ice around",
+  iceFlip: "Turn the crystal around",
   copied: "Copied",
   // The menu to share it
   share: "Share",
@@ -118,7 +118,7 @@ export const english = {
   waking: "Waking up.",
   noGraphicsTitle: "This browser can't show it",
   noGraphicsText: "Update it, turn on hardware acceleration, or try another browser.",
-  // The back of the card or the ice
+  // The back of the card or the crystal
   factName: "Name",
   factAgent: "Agent",
   factWallet: "Wallet",

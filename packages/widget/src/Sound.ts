@@ -23,6 +23,7 @@ export const cues = [
   "melt",
   "creak",
   "smash",
+  "rain",
   "land",
   "build",
   "eyes",

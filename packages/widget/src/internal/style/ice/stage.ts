@@ -1,16 +1,14 @@
-/** What happens to the ice: the rubbing, the waking and the name. Each method is one beat, and says when to make a sound. */
+/** What happens to the ice: the rubbing, the thaw and the name. Each method is one beat, and says when to make a sound. */
 import { gpuOf } from "../../gpu/device.ts"
 import { clamp, type Rgb } from "../../look/colour.ts"
 import type { Face } from "../../print/card.ts"
 import type { Act } from "../../stage/layout.ts"
-import { white } from "../../stage/scene.ts"
 import { mix, smooth } from "../../stage/spring.ts"
 import type { Offset } from "../../stage/theatre.ts"
 import { animate, bezier, type Cue, easeOut, Timeline, track, wait } from "../../stage/timeline.ts"
-import { beats, rings, score } from "../../stage/wakeScore.ts"
-import { poses } from "./layout.ts"
+import { beats as light, rings as pulses, score } from "../../stage/wakeScore.ts"
+import { letters, level, poses } from "./layout.ts"
 import { IceScene } from "./scene.ts"
-import { picture } from "./shape.ts"
 import { finger as wide, type Spot } from "./wipe.ts"
 
 const powder: Rgb = [0.93, 0.97, 1]
@@ -19,18 +17,36 @@ const enough = 0.42
 /** The way of a finger for somebody who has none on it, and how long it takes. */
 const sweep = {
   seconds: 0.95,
-  way: [{ x: -0.56, y: 0.62 }, { x: 0.5, y: 0.5 }, { x: -0.5, y: 0.18 }, { x: 0.52, y: 0.04 }, { x: -0.3, y: -0.3 }]
+  way: [{ x: -0.5, y: 0.5 }, { x: 0.5, y: 0.38 }, { x: -0.48, y: 0.06 }, { x: 0.5, y: -0.08 }, { x: -0.3, y: -0.42 }]
 } as const
-/** How far the cracks go for each time it stirs, and how far they get while the wallet waits. */
-const strain = { step: 0.11, most: 0.5 } as const
+/** How far the splits go for each time it creaks, and how far they get while the wallet waits. */
+const strain = { step: 0.1, most: 0.42 } as const
 
-/** What the ice does while the light rises. It follows the same clock as the light: see wakeScore.ts. */
+/**
+ * The thaw, in seconds from the wallet's yes. It breaks when the light does in every style, because the sound that rises is as long as that.
+ * Then time nearly stops, and goes on again when it starts to rain.
+ */
+const beats = {
+  burst: light.burst,
+  still: light.burst + 0.3,
+  rain: light.burst + 1.25,
+  name: light.burst + 1.7,
+  gaze: light.burst + 1.9,
+  end: light.burst + 2.5
+} as const
+/** How far the eye goes round while everything hangs in the air, in radians. */
+const round = 0.85
+
+/** How each part moves. Nothing goes down before the burst. */
 const parts = {
-  heat: track([0.1, 0], [1.4, 0.42], [2.15, 0.85], [beats.burst, 1.5]),
-  /** The cold leaves the picture before the ice does. */
-  thaw: track([0.3, 1], [2.3, 0.35]),
-  wide: track([0.4, 1], [2.1, 1.4], [beats.burst, 2]),
-  crouch: track([1.75, 1], [2.4, 0.9], [2.56, 1.07], [beats.burst, 1.05], [beats.land + 0.1, 1])
+  heat: track([0, 0.06], [1.4, 0.3], [2.2, 0.62], [beats.burst, 1.25]),
+  /** The colours come back from the middle of the picture. */
+  thaw: track([0.15, 0.05], [2.3, 1.25]),
+  aurora: track([0.3, 0], [beats.burst, 0.34], [beats.burst + 0.9, 1.15], [beats.end, 1]),
+  size: track([0, 0], [2.2, 1]),
+  /** It goes on turning slowly, and comes to rest with its front to the eye. */
+  orbit: bezier(0.2, 0.34, 0.5, 1),
+  rise: bezier(0.2, 0.9, 0.3, 1)
 } as const
 
 /** @internal */
@@ -94,157 +110,145 @@ export class IceStage extends IceScene {
 
   /** Enough of it is clear: the rest melts away, and there they are. */
   async open(on: { readonly clear: () => void }): Promise<void> {
-    const { ice: { eyes, uniforms, wipe }, isCalm, p, s } = this
+    const { ice: { ring, uniforms, wipe }, isCalm, p, s } = this
     this.isOffering = false
     p.leanX.target = 0
     p.leanY.target = 0
-    eyes.mesh.isVisible = true
     on.clear()
-    const seconds = isCalm ? 0.3 : 0.95
+    const seconds = isCalm ? 0.3 : 1.15
     this.fade(uniforms.uMelt.value, 1, { seconds, ease: easeOut, onUpdate: (v) => (uniforms.uMelt.value = v) })
-    this.fade(uniforms.uWet.value, 0.7, { seconds, onUpdate: (v) => (uniforms.uWet.value = v) })
+    this.fade(uniforms.uWet.value, 0.9, { seconds: 0.5, onUpdate: (v) => (uniforms.uWet.value = v) })
     if (!isCalm) {
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 6; i++) {
         wipe.drip(
-          { x: (i - 2) * 0.27 + (Math.random() - 0.5) * 0.2, y: 0.2 - Math.random() * 0.7 },
+          { x: (i - 2.5) * 0.24 + (Math.random() - 0.5) * 0.2, y: 0.4 - Math.random() * 0.8 },
           0.026 + Math.random() * 0.016
         )
       }
-      s.thump.velocity -= 1.2
+      p.bob.velocity -= 0.22
+      ring({ x: 0, z: 0.1 }, 0.8)
+      // It lights up from inside as the last of the frost goes.
+      p.flicker.jump(0)
+      p.flicker.velocity = 1.6
     }
-    await wait(isCalm ? 0.1 : 0.34)
+    await wait(isCalm ? 0.3 : 0.7)
     this.isHeld = false
     s.dim.target = 0
-    this.fade(0, 1, { seconds: 0.55, ease: easeOut, onUpdate: (v) => (eyes.uniforms.uSeen.value = v) })
-    await wait(isCalm ? 0.25 : 0.42)
+    this.fade(0.9, 0.4, { seconds: 2.2, onUpdate: (v) => (uniforms.uWet.value = v) })
     this.pose("asleep")
   }
 
-  /** Puts what is typed in the frost. */
+  /** Puts what is typed on the water. */
   print(face: Face): void {
     this.isTyping = face.caret !== undefined
     this.ice.print(face)
   }
 
-  /** Asked to wake: it creaks, and cracks a little further for as long as the wallet takes. */
+  /** Asked to wake: it creaks, and splits a little further for as long as the wallet takes. */
   override stir(): void {
     if (this.isCalm) return
-    const { p, s } = this
-    this.jolt(1.8, 0.16)
-    p.swing.velocity += (Math.random() < 0.5 ? -1 : 1) * 0.16
-    s.thump.velocity -= 2.2
-    p.flicker.jump(0.75)
+    const { ice, p } = this
+    this.jolt(1.6, 0.14)
+    p.swing.velocity += (Math.random() < 0.5 ? -1 : 1) * 0.12
+    p.bob.velocity -= 0.1
+    p.flicker.jump(0.34)
     p.flicker.target = 0
     const from = this.cracked
-    this.cracked = Math.min(strain.most, (from || 0.1) + strain.step * (from > 0.3 ? 0.4 : 1))
-    this.crackTo(from, this.cracked, 0.09)
-    this.chips({ x: (Math.random() - 0.5) * 0.4, y: picture.y + (Math.random() - 0.5) * 0.3 }, 7, 0.7)
+    this.cracked = Math.min(strain.most, (from || 0.12) + strain.step * (from > 0.3 ? 0.4 : 1))
+    this.crackTo(from, this.cracked, 0.12)
+    ice.ring({ x: 0, z: 0.1 }, 0.7)
+    this.chips(5, 0.8)
   }
 
   /** The wallet said yes, and all of it runs without a stop. */
   async wake(on: {
-    readonly eyes: () => void
-    readonly turn: () => void
     /** Another crack runs through it, so many dB louder than the first. */
     readonly split: (trim: number) => void
     readonly burst: () => void
+    /** Everything that hung in the air comes down. */
+    readonly rain: () => void
     readonly gaze: () => void
   }): Promise<void> {
     if (this.isCalm) return this.wakeCalmly(on)
-    const { ice: { eyes, uniforms }, p, s, unit, wall } = this
-    const { uNight } = wall.uniforms
+    const { ice, p, s, scale } = this
+    const { uniforms } = ice
     this.pose("waking")
     p.flicker.target = 0
-    const from = s.size.value / unit
-    const full = poses.waking.size
-    const settled = poses.naming.size
-    const start = Math.max(0.1, this.cracked)
-    // They wake up looking down, and then they see you.
-    p.gazeX.jump(-0.35)
-    p.gazeY.jump(-0.8)
-    /** The cracks jump with each ring of light, and creep in between. */
-    const far = [0.12, 0.34, 0.62, 1]
+    const start = Math.max(0.12, this.cracked)
+    /** The splits jump with each pulse of light, and creep in between. */
+    const far = [0.16, 0.4, 0.7, 1]
     const cues: ReadonlyArray<Cue> = [
-      ...rings.map((at, i): Cue => [at, () => {
-        wall.pulse()
+      ...pulses.map((at, i): Cue => [at, () => {
         on.split(1 + i * 2)
-        s.thump.velocity -= 1.4
-        this.jolt(1.6 + i * 0.7, 0.16)
-        p.swing.velocity += (i % 2 === 0 ? 1 : -1) * 0.12
-        const to = mix(start, 1.35, far[i] ?? 1)
-        this.crackTo(this.cracked, to, 0.12)
+        ice.ring({ x: 0, z: 0.1 }, 0.8 + i * 0.15)
+        this.jolt(1.4 + i * 0.7, 0.16)
+        p.swing.velocity += (i % 2 === 0 ? 1 : -1) * 0.09
+        const to = mix(start, 1.1, far[i] ?? 1)
+        this.crackTo(this.cracked, to, 0.16)
         this.cracked = to
-        this.chips(
-          { x: (Math.random() - 0.5) * 0.9, y: picture.y + (Math.random() - 0.5) * 0.9 },
-          6 + i * 4,
-          0.7 + i * 0.2
-        )
+        this.chips(5 + i * 4, 0.8 + i * 0.2)
       }]),
-      [beats.eyes, on.eyes],
-      [beats.crouch - 0.12, () => {
-        p.gazeX.target = 0
-        p.gazeY.target = 0.08
-      }],
-      [beats.burst - 0.38, on.turn],
       [beats.burst, () => {
         on.burst()
         this.burst()
       }],
-      [beats.land, () => {
-        s.thump.velocity -= 6
-        this.jolt(2.2, 0.16)
+      [beats.rain, on.rain],
+      [beats.name, () => {
+        p.named.target = 1
+        ice.ring({ x: 0, z: letters.z }, 0.7)
       }],
       [beats.gaze, on.gaze]
     ]
     this.wakeUp = new Timeline(cues, beats.end, this.speed, (t) => {
+      p.aurora.jump(parts.aurora(t))
       if (t < beats.burst) {
-        this.charge = score.charge(t)
-        this.gather = score.gather(t)
-        this.tremble = score.tremble(t)
-        this.lamp = mix(1, 0.3 + this.charge * 0.12, score.night(t))
-        uNight.value = score.night(t)
-        s.lids.jump(score.lids(t))
-        s.glow.jump(score.glow(t))
+        this.tremble = score.tremble(t) * 0.8
         this.heat = parts.heat(t)
-        eyes.shineUniforms.uFlare.value = score.flare(t)
-        uniforms.uCold.value = parts.thaw(t)
-        uniforms.uWide.value = parts.wide(t)
+        uniforms.uThaw.value = parts.thaw(t)
+        s.size.jump(mix(poses.asleep.size, poses.waking.size, parts.size(t)) * 2 * scale)
+        return
       }
-      this.crouch = parts.crouch(t)
-      const drawn = mix(from, full * 1.05, score.swell(t))
-      if (t < beats.land + 0.45) {
-        s.size.jump(mix(drawn, settled, smooth(beats.burst, beats.land + 0.4, t)) * unit)
-      }
+      const done = clamp((t - beats.burst) / (beats.end - beats.burst))
+      this.orbit = round * (parts.orbit(done) - 1)
+      this.rain = Math.max(0, t - beats.rain)
+      const up = parts.rise(clamp((t - beats.burst) / 1.5))
+      s.y.jump(mix(poses.waking.y, poses.naming.y, up) * scale)
+      // It comes out of the light small, and grows to what it is.
+      s.size.jump(poses.naming.size * mix(0.8, 1, up) * 2 * scale)
     })
     const isDone = await this.wakeUp.run()
     if (!isDone) return
     this.wakeUp = null
+    this.orbit = 0
     this.pose("naming")
   }
 
   /** The name lands: a beat of stillness, then light runs through it and it is there for good. */
   async stamp(hit: () => void): Promise<void> {
-    const { ice: { uniforms, wipe } } = this
+    const { ice: { drops, ring, uniforms }, p, s } = this
     this.isTyping = false
     if (this.isCalm) {
       hit()
       this.pose("awake")
       return
     }
-    this.s.dim.target = 0.35
-    this.s.push.target = 0.8
+    s.push.target = 0.6
     await wait(0.3)
     hit()
     this.pose("awake")
-    this.s.dim.jump(0)
-    this.s.push.velocity -= 6
-    this.s.thump.velocity -= 5
-    this.jolt(3, 0.2)
-    this.wall.pulse()
-    this.fade(2, 0, { seconds: 0.75, ease: easeOut, onUpdate: (v) => (uniforms.uWritten.value = v) })
-    this.confetti(54, 760)
-    for (const x of [-0.31, 0.12, 0.4]) {
-      wipe.drip({ x: x + (Math.random() - 0.5) * 0.1, y: -0.74 }, 0.02 + Math.random() * 0.008)
+    s.push.velocity -= 5
+    p.bob.velocity += 0.16
+    p.aurora.jump(1.5)
+    p.aurora.target = 1
+    ring({ x: 0, z: letters.z }, 1)
+    ring({ x: 0, z: letters.z - 0.3 }, 0.6)
+    this.fade(1, 0, { seconds: 1, ease: easeOut, onUpdate: (v) => (uniforms.uWritten.value = v) })
+    // Water jumps up along the letters.
+    for (let i = 0; i < 26; i++) {
+      drops.jump(
+        { x: ((i + Math.random()) / 26 - 0.5) * 1.5, y: level + 0.02, z: letters.z + 0.05 },
+        0.007 + Math.random() * 0.011
+      )
     }
     await wait(0.25)
   }
@@ -255,11 +259,11 @@ export class IceStage extends IceScene {
   }
 
   private rubTo(to: Spot, speed: number): boolean {
-    const { ice: { uniforms, wipe }, finger: last, isCalm, p, unit } = this
+    const { finger: last, ice: { uniforms, wipe }, isCalm, p, unit } = this
     const from = last ?? to
     this.finger = to
     this.wiped = wipe.rub(from, to)
-    uniforms.uWet.value = Math.max(uniforms.uWet.value, Math.min(0.5, this.wiped * 1.4))
+    uniforms.uWet.value = Math.max(uniforms.uWet.value, Math.min(0.8, this.wiped * 2))
     p.leanY.target = clamp(to.x, -1, 1) * 0.12
     p.leanX.target = -clamp(to.y, -1, 1) * 0.09
     if (isCalm) return this.wiped > enough
@@ -267,13 +271,12 @@ export class IceStage extends IceScene {
     this.powdered += Math.hypot(to.x - from.x, to.y - from.y) * 26
     for (; this.powdered > 1; this.powdered--) {
       const a = Math.random() * Math.PI * 2
-      const at = this.onStage({ x: to.x + Math.cos(a) * wide * 0.8, y: to.y + Math.sin(a) * wide * 0.8 })
       this.bits.emit("dot", {
-        ...at,
+        ...this.onStage({ x: to.x + Math.cos(a) * wide * 0.8, y: to.y + Math.sin(a) * wide * 0.8 }),
         vx: (Math.random() - 0.5) * 70 * unit + (to.x - from.x) * 900 * unit,
         vy: Math.random() * 60 * unit + (to.y - from.y) * 700 * unit,
-        size: (2.5 + Math.random() * 5) * unit,
-        life: 0.5 + Math.random() * 0.8,
+        size: (2 + Math.random() * 4) * unit,
+        life: 0.5 + Math.random() * 0.6,
         drag: 2.2,
         gravity: 520
       }, powder)
@@ -287,87 +290,57 @@ export class IceStage extends IceScene {
 
   /** A point of its front, on the stage. */
   private onStage({ x, y }: Spot): { readonly x: number; readonly y: number; readonly z: number } {
-    const { position, scale } = this.ice.group
+    const { ice: { uniforms: { uAt, uSize } }, scale } = this
 
-    return { x: position.x + x * scale.x, y: position.y + y * scale.y, z: position.z + 0.3 * scale.z }
+    return { x: (uAt.value.x + x * uSize.value) * scale, y: (uAt.value.y + y * uSize.value) * scale, z: 0.5 * scale }
   }
 
-  /** Cracks run at once. Ice does not creep. */
+  /** A split runs at once. Ice does not creep. */
   private crackTo(from: number, to: number, seconds: number): void {
     const { uCrack } = this.ice.uniforms
     this.fade(from, to, { seconds, ease: easeOut, onUpdate: (v) => (uCrack.value = Math.max(uCrack.value, v)) })
   }
 
-  /** Without movement: the light goes down, the eyes open, and it comes up on who it is. */
-  private async wakeCalmly(on: {
-    readonly eyes: () => void
-    readonly burst: () => void
-    readonly gaze: () => void
-  }): Promise<void> {
-    const { uDay, uNight } = this.wall.uniforms
+  /** Splinters jump off one of its sides, and fall in the water. */
+  private chips(count: number, power: number): void {
+    const { ice: { shards, uniforms: { uAt } } } = this
+    const side = Math.random() < 0.5 ? -1 : 1
+    shards.chip({ x: uAt.value.x + side * 0.7, y: uAt.value.y + (Math.random() - 0.2) * 0.8, z: 0.4 }, count, power)
+  }
+
+  /** Without movement: a light comes up in it, and when that is gone there is the crystal. */
+  private async wakeCalmly(on: { readonly burst: () => void; readonly gaze: () => void }): Promise<void> {
+    const { uGlow } = this.ice.uniforms
     this.act = "waking"
-    await animate(0, 1, { seconds: 0.4, onUpdate: (v) => (uNight.value = v) })
-    this.s.lids.target = 1
-    on.eyes()
-    await wait(0.6)
-    this.thaw()
+    await animate(0, 1.4, { seconds: 0.6, onUpdate: (v) => (uGlow.value = v) })
     on.burst()
-    await animate(0, 1, { seconds: 0.5, onUpdate: (v) => (uDay.value = v) })
-    this.pose("naming")
+    this.ice.reset(true)
+    this.pose("naming", true)
+    await animate(1.4, 0, { seconds: 0.7, onUpdate: (v) => (uGlow.value = v) })
     on.gaze()
     await wait(0.3)
   }
 
-  /** The block is gone, and the clear slab that was in it is there. */
-  private thaw(): void {
-    const { ice, isCalm } = this
+  /** It cannot hold the light any more. The block is in pieces, and the crystal that was in it is there. */
+  private burst(): void {
+    const { ice, p, s } = this
+    const { uniforms } = ice
+    const { x, y } = uniforms.uAt.value
     ice.reset(true)
+    ice.shards.burst({ x, y, z: 0 }, ice.colours(), Math.random)
+    this.act = "naming"
     this.cracked = 0
     this.heat = 0
-    if (isCalm) return
-    // It is wet from what melted, and dries.
-    this.fade(1, 0, { seconds: 2.4, onUpdate: (v) => (ice.uniforms.uWet.value = v * 0.8) })
-    for (let i = 0; i < 6; i++) {
-      ice.wipe.drip({ x: (i - 2.5) * 0.28, y: 0.75 - Math.random() * 0.8 }, 0.022 + Math.random() * 0.018)
-    }
-  }
-
-  /** It cannot hold the light any more, and lets go of all of it. */
-  private burst(): void {
-    const { ice: { eyes, shards, uniforms }, p } = this
-    this.thaw()
-    shards.release(Math.random)
-    eyes.shineUniforms.uFlare.value = 0
-    p.mist.jump(1)
-    this.letGo()
-    this.chips({ x: 0, y: picture.y }, 60, 2.6)
-    this.fade(1, 0, {
-      seconds: 0.5,
-      ease: bezier(0.1, 0.7, 0.3, 1),
-      onUpdate: (v) => (uniforms.uFlash.value = v)
-    })
-  }
-
-  /** Splinters that jump off where it cracked. */
-  private chips(from: Spot, count: number, power: number): void {
-    const { unit } = this
-    if (this.isCalm) return
-    for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2
-      const v = (80 + Math.random() * 300) * power * unit
-      const at = this.onStage(from)
-      this.bits.emit(i % 3 === 0 ? "glint" : "fleck", {
-        x: at.x + Math.cos(a) * 24 * unit * power,
-        y: at.y + Math.sin(a) * 24 * unit * power,
-        z: at.z,
-        vx: Math.cos(a) * v,
-        vy: Math.sin(a) * v + 110 * unit,
-        size: (i % 3 === 0 ? 7 + Math.random() * 7 : 2 + Math.random() * 5) * unit,
-        life: 0.45 + Math.random() * 0.6,
-        drag: 1.7,
-        gravity: 1100
-      }, i % 2 === 0 ? white : powder)
-    }
+    this.tremble = 0
+    this.rain = 0
+    s.roll.jump(0)
+    p.swing.jump(0)
+    p.flicker.jump(0)
+    this.jolt(4, 0.26)
+    for (const [power, z] of [[1.6, 0], [1.1, 0.4], [0.9, -0.5]] as const) ice.ring({ x: 0, z }, power)
+    this.fade(3.4, 0, { seconds: 0.8, ease: bezier(0.1, 0.7, 0.3, 1), onUpdate: (v) => (uniforms.uGlow.value = v) })
+    // It is wet, and dries.
+    this.fade(0.9, 0, { seconds: 3.2, onUpdate: (v) => (uniforms.uWet.value = v) })
   }
 }
 

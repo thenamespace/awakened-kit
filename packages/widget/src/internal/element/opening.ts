@@ -181,12 +181,12 @@ const rubbing: Create = (root, awakening) => {
     byKey: () => void byKey(),
     reach: { left: 24, right: 24 },
     cursor: "grab",
-    say: ({ frostHint, frostTap, iceFlip, rub: label, rubTitle, sealedText }) => ({
+    say: ({ iceHint, iceTap, iceFlip, rub: label, rubTitle, sealedText }) => ({
       label,
       title: rubTitle,
       text: sealedText,
-      write: frostHint,
-      tap: frostTap,
+      write: iceHint,
+      tap: iceTap,
       flip: iceFlip
     })
   }

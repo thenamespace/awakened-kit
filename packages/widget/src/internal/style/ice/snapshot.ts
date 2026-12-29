@@ -4,22 +4,22 @@ import { gpuOf } from "../../gpu/device.ts"
 import { makeCanvas } from "../../look/canvas.ts"
 import type { Look } from "../../look/look.ts"
 import { inTurn, take } from "../../stage/darkroom.ts"
-import { createIce } from "./block.ts"
 import { cover } from "./cover.ts"
-import { picture } from "./shape.ts"
+import { half } from "./hull.ts"
+import { createIce } from "./ice.ts"
 
 /** As large as the picture of a pack, so both fit in a list. The ice fills most of it. */
-const frame = { w: 308, h: 400, ice: 296 } as const
+const frame = { w: 308, h: 400, ice: 268 } as const
 
 const createStand = () => {
-  const { group, ...ice } = createIce()
-  const k = frame.ice / 2
+  const ice = createIce()
   ice.reset(false)
-  group.scale.set(k, k, k)
   // Turned enough to see how thick it is.
-  group.rotation.set(0.07, -0.3, 0.02)
+  ice.place({ x: 0, y: 0, z: 0 }, 1, [0.05, -0.24, 0.02], frame.ice / 2)
+  // It is on its own here, without any water.
+  ice.uniforms.uLevel.value = -9
 
-  return { ...ice, group }
+  return ice
 }
 
 let stand: ReturnType<typeof createStand> | null = null
@@ -45,10 +45,10 @@ export const drawClosed = async (look: Look, width: number): Promise<HTMLCanvasE
     stand ??= createStand()
     stand.setLook(look)
     // In a list they have to be told apart, so more of the picture is seen than there is on the stage.
-    stand.uniforms.uFrost.value *= 0.65
-    stand.uniforms.uCold.value = 0.5
-    stand.uniforms.uSharp.value = Math.max(0, Math.log2((720 * frame.w) / (frame.ice * picture.half * width)))
+    stand.uniforms.uFrost.value *= 0.55
+    stand.uniforms.uCold.value = 0.4
+    stand.uniforms.uFar.value = Math.max(0, Math.log2((720 * frame.w) / (frame.ice * half.block * width)))
 
-    return take(gpu, stand.group, cameraFor(frame.w, frame.h), { look, width, height: (width * frame.h) / frame.w })
+    return take(gpu, stand.block, cameraFor(frame.w, frame.h), { look, width, height: (width * frame.h) / frame.w })
   })
 }

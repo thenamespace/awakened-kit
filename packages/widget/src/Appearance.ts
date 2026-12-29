@@ -352,7 +352,8 @@ export interface Page {
 }
 
 /**
- * The block of ice, and the slab that is left of it once somebody woke up in it. The whole picture is in it, so it suits every NFT.
+ * A block of ice that floats on dark water, with the NFT frozen in it. Awake it is a crystal with the picture in it. The whole picture is
+ * shown, so it suits every NFT.
  *
  * @stability unstable
  * @category models
@@ -366,7 +367,7 @@ export interface Ice {
    */
   readonly type?: "clear" | "cloudy" | "tinted" | "black" | undefined
   /**
-   * `block` comes from a mould, and `chunk` was chopped off.
+   * `block` is worn round by the water, and `chunk` broke off with hard sides.
    *
    * @default "block"
    */
@@ -419,7 +420,8 @@ export const iceShapes = ["block", "chunk"] as const
 export const crystals = ["ferns", "stars", "plain"] as const
 
 /**
- * The styles: what an NFT wakes up in. `card` is a pack that is torn open, with a card inside. `ice` is a block of ice: the frost on it is rubbed off, and it breaks.
+ * The styles: what an NFT wakes up in. `card` is a pack that is torn open, with a card inside. `ice` is a
+ * block of ice on dark water: the frost on it is rubbed off, it breaks, and a crystal is left.
  *
  * @stability unstable
  * @category constants
@@ -458,8 +460,6 @@ export interface Shared {
    */
   readonly cutout?: string | null | undefined
   readonly colors?: Colors.Colors | undefined
-  readonly eyes?: Eyes | undefined
-  readonly light?: Light.Light | undefined
   readonly button?: Button | undefined
   readonly page?: Page | undefined
   readonly sound?: Sound.Sound | undefined
@@ -485,6 +485,8 @@ export interface CardAppearance extends Shared {
   readonly pattern?: Pattern.Pattern | ReadonlyArray<Pattern.Pattern> | null | undefined
   readonly material?: Material.Name | Material.Material | undefined
   readonly print?: Print | undefined
+  readonly eyes?: Eyes | undefined
+  readonly light?: Light.Light | undefined
   readonly card?: Card | undefined
 }
 
@@ -498,8 +500,10 @@ export interface CardAppearance extends Shared {
 export interface IceAppearance extends Shared {
   /** What the NFT wakes up in. */
   readonly style: "ice"
-  /** The font of what is written in the frost, and the brand on a picture that is shared. */
+  /** The font of the name and the facts, and the brand on a picture that is shared. */
   readonly print?: Pick<Print, "brand" | "font" | "letters" | "logo" | "weight"> | undefined
+  /** The aurora over the water: its colours, how bright it is, and how fast the ice wakes. */
+  readonly light?: Pick<Light.Light, "colors" | "speed" | "strength"> | undefined
   readonly ice?: Ice | undefined
 }
 

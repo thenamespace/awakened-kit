@@ -117,11 +117,10 @@ const ices: Readonly<Record<Theme, Ice>> = {
 }
 
 /** The same for the ice, on which nothing is printed. */
-const asIce = ({ colors, eyes, light, print }: CardAppearance, theme: Theme): IceAppearance => ({
+const asIce = ({ colors, light, print }: CardAppearance, theme: Theme): IceAppearance => ({
   style: "ice",
   colors,
-  eyes,
-  light,
+  light: { colors: light?.colors, strength: light?.strength },
   print: { font: print?.font, letters: print?.letters, weight: print?.weight },
   ice: ices[theme]
 })

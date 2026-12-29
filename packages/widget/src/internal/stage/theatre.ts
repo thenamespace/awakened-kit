@@ -65,6 +65,8 @@ export abstract class Theatre {
     const restore = this.seeAll()
     this.painter.paint(this.scene, this.camera)
     restore()
+    // Safari shows the last picture for a moment when the canvas appears, so that is an empty one.
+    this.painter.paint(new Node(), this.camera)
     await this.painter.done()
   }
 
